@@ -1,9 +1,11 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { supportInfo, type Tone } from "@/lib/scale";
 import type { CharacterVariant } from "@/lib/characters";
 import { Character } from "./character";
-import { BUTTON_CLS, type ButtonVariant } from "./form-styles";
+import { buttonCls, iconButtonCls, type ButtonSize, type ButtonVariant } from "./form-styles";
+import { STATUS_ICONS, type StatusKind } from "./icons";
 
 export function PageHeader({ title, lede, actions, level = 1 }: { title: string; lede?: string; actions?: ReactNode; level?: 1 | 2 }) {
   const Heading = level === 1 ? "h1" : "h2";
@@ -111,6 +113,54 @@ export function EmptyState({ title, hint, character = "resources", action }: { t
   );
 }
 
-export function ButtonLink({ href, variant = "primary", className = "", children }: { href: string; variant?: ButtonVariant; className?: string; children: ReactNode }) {
-  return <Link href={href} className={`${BUTTON_CLS[variant]} ${className}`}>{children}</Link>;
+export function ButtonLink({ href, variant = "primary", size = "md", icon: Icon, className = "", children, ...rest }: Omit<ComponentProps<typeof Link>, "className" | "children"> & { href: string; variant?: ButtonVariant; size?: ButtonSize; icon?: LucideIcon; className?: string; children: ReactNode }) {
+  return <Link href={href} className={`${buttonCls(variant, size)} ${className}`} {...rest}>{Icon ? <Icon size={size === "lg" ? 18 : 16} aria-hidden /> : null}{children}</Link>;
+}
+
+type TipSide = "top" | "bottom" | "end" | "right";
+const ICON_PX: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
+
+/** Botão só com o ícone: o nome vai no aria-label e numa dica (mouse e teclado). */
+export function IconButton({ label, icon: Icon, variant = "ghost", size = "md", tip = "top", className = "", type = "button", ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { label: string; icon: LucideIcon; variant?: ButtonVariant; size?: ButtonSize; tip?: TipSide }) {
+  return (
+    <button type={type} aria-label={label} className={`${iconButtonCls(variant, size)} ${className}`} {...rest}>
+      <Icon size={ICON_PX[size]} aria-hidden />
+      <span className="tip" data-side={tip} aria-hidden>{label}</span>
+    </button>
+  );
+}
+
+/** Link só com o ícone, com nome acessível e dica. */
+export function IconLink({ href, label, icon: Icon, variant = "ghost", size = "md", tip = "top", className = "", ...rest }: Omit<ComponentProps<typeof Link>, "className" | "children"> & { href: string; label: string; icon: LucideIcon; variant?: ButtonVariant; size?: ButtonSize; tip?: TipSide; className?: string }) {
+  return (
+    <Link href={href} aria-label={label} className={`${iconButtonCls(variant, size)} ${className}`} {...rest}>
+      <Icon size={ICON_PX[size]} aria-hidden />
+      <span className="tip" data-side={tip} aria-hidden>{label}</span>
+    </Link>
+  );
+}
+
+const STATUS_TONE: Record<StatusKind, Tone> = { done: "good", doing: "info", todo: "neutral", soon: "mid", late: "alert", warn: "mid", lock: "neutral", off: "neutral", info: "info" };
+
+/** Situação: ícone, texto e cor juntos (nunca só a cor). */
+export function StatusBadge({ kind, children, className = "" }: { kind: StatusKind; children: ReactNode; className?: string }) {
+  const Icon = STATUS_ICONS[kind];
+  return (
+    <span className={`status-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${BADGE_TONES[STATUS_TONE[kind]]} ${className}`}>
+      <Icon size={14} aria-hidden className="shrink-0" />{children}
+    </span>
+  );
+}
+
+/** Grupo de botões que trocam a vista (Lista | Cartões, 7 dias | 30 dias | Ano). */
+export function Segmented({ label, items, className = "" }: { label: string; items: { href: string; label: ReactNode; icon?: LucideIcon; current: boolean; key?: string }[]; className?: string }) {
+  return (
+    <nav aria-label={label} className={`inline-flex max-w-full gap-1 rounded-control bg-surface-muted p-1 ${className}`}>
+      {items.map(({ href, label: text, icon: Icon, current, key }) => (
+        <Link key={key ?? href} href={href} scroll={false} aria-current={current ? "page" : undefined} className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-ink-soft transition-colors hover:text-ink aria-[current=page]:bg-paper-raised aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-e1">
+          {Icon ? <Icon size={16} aria-hidden /> : null}{text}
+        </Link>
+      ))}
+    </nav>
+  );
 }

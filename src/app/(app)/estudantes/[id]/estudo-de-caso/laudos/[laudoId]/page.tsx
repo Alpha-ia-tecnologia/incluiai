@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Sprout, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Sprout, Trash2, X } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { parseCaseStudy } from "@/lib/case-study";
@@ -194,7 +194,7 @@ export default async function HealthReportPage({
                   </PendingButton>
                   {!nothingNew ? (
                     <button type="submit" name="intent" value="descartar" className={BUTTON_CLS.quiet}>
-                      Descartar as sugestões
+                      <X size={16} aria-hidden /> Descartar as sugestões
                     </button>
                   ) : null}
                 </div>

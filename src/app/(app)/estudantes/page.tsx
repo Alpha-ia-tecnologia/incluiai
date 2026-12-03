@@ -16,7 +16,7 @@ import { Character } from "@/components/character";
 import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
 import { percentOf } from "@/lib/series";
-import { ArrowLeft, ArrowRight, FileSpreadsheet, Layers, Plus, Search, Sprout } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileSpreadsheet, Layers, Plus, Search, Sprout, X } from "lucide-react";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
 
 const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
@@ -163,7 +163,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 );
               })}
             </div>
-          ) : !nominal && !searching ? null : <EmptyState character="learning" title="Nenhum estudante encontrado" hint="Confira o nome digitado ou use “Limpar filtros” para ver todos os estudantes disponíveis." action={<Link href={resetHref} className={BUTTON_CLS.quiet}>Limpar filtros</Link>} />}
+          ) : !nominal && !searching ? null : <EmptyState character="learning" title="Nenhum estudante encontrado" hint="Confira o nome digitado ou use “Limpar filtros” para ver todos os estudantes disponíveis." action={<Link href={resetHref} className={BUTTON_CLS.quiet}><X size={16} aria-hidden /> Limpar filtros</Link>} />}
         </>
       ) : <EmptyState character="learning" title="Cadastre o primeiro estudante" hint="Comece com nome, escola e turma. Depois, você poderá completar as informações de aprendizagem." action={<Link href="/estudantes/novo" className={BUTTON_CLS.primary}><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />}
 

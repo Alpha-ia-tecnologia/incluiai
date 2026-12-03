@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { type ChoiceOption } from "@/lib/form-options";
-import { inputCls, labelCls } from "@/components/form-styles";
+import { buttonCls, inputCls, labelCls } from "@/components/form-styles";
 import { FieldError, errorIdOf } from "@/components/form-kit";
 import { joinItems, splitItems } from "@/lib/format";
 
@@ -196,8 +196,8 @@ export function MultiChoiceField({
         <div id={`${id}-outro`} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <label htmlFor={`${id}-texto`} className="sr-only">{label} — outra opção</label>
           <input ref={draftRef} id={`${id}-texto`} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onDraftKey} placeholder={otherPlaceholder} className={inputCls} />
-          <button type="button" onClick={addDraft} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand-soft px-4 text-sm font-medium text-brand-strong hover:bg-lilac">
-            <Plus size={15} aria-hidden /> Adicionar
+          <button type="button" onClick={addDraft} className={`${buttonCls("secondary")} shrink-0`}>
+            <Plus size={16} aria-hidden /> Adicionar
           </button>
         </div>
       ) : null}

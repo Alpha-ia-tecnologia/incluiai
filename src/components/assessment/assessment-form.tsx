@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { ClipboardCheck } from "lucide-react";
+import { Save } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import { Field, FormResult } from "@/components/form-kit";
 import { AREAS, ITEMS, type Answers } from "@/lib/assessment";
@@ -32,7 +32,7 @@ export function AssessmentForm({ action, previous }: { action: (previous: Action
       </Field>
       <FormResult result={result} />
       <div className="save-bar flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={BUTTON_CLS.primary}><ClipboardCheck size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar a sondagem"}</button>
+        <button type="submit" disabled={pending} className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar a sondagem"}</button>
       </div>
     </form>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Check, ChevronDown, Send, Trophy } from "lucide-react";
+import { Check, ChevronDown, Plus, Send, Trophy } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import { CHECKIN_OPTIONS } from "@/lib/family-contact";
 import { FAMILY_ACHIEVEMENT_OPTIONS, FAMILY_MEMBER_OPTIONS } from "@/lib/form-options";
@@ -33,7 +33,7 @@ function ShareRound({ action, firstName, weekly, previous, again }: Props & { ag
     return (
       <div className="grid justify-items-start gap-3">
         <p role="status" className="flex items-center gap-2 text-sm font-medium text-green"><Check size={16} aria-hidden /> Obrigado! A escola vai ver o que vocês contaram.</p>
-        <button type="button" onClick={again} className={BUTTON_CLS.secondary}>Contar mais uma coisa</button>
+        <button type="button" onClick={again} className={BUTTON_CLS.secondary}><Plus size={16} aria-hidden /> Contar mais uma coisa</button>
       </div>
     );
   }

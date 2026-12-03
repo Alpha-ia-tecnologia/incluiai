@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Users } from "lucide-react";
+import { Save } from "lucide-react";
 import { setDuaCollaborators } from "@/actions/dua";
 import { FormResult } from "@/components/form-kit";
 import { BUTTON_CLS, hintCls, labelCls } from "@/components/form-styles";
@@ -36,7 +36,7 @@ export function CollaboratorsForm({ planningId, options, selected }: { planningI
       </fieldset>
       <div>
         <button type="submit" disabled={pending || !options.length} aria-busy={pending} className={BUTTON_CLS.quiet}>
-          <Users size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar colaboradores"}
+          <Save size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar colaboradores"}
         </button>
         <FormResult result={result} />
       </div>

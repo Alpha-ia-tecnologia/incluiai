@@ -2,7 +2,7 @@
 
 import { useActionState, useId } from "react";
 import { useRouter } from "next/navigation";
-import { Download, KeyRound, ScanQrCode, ShieldCheck } from "lucide-react";
+import { ArrowRight, Download, KeyRound, ScanQrCode, ShieldCheck } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import { confirmTwoFactorSetup, finishSecondStepSetup } from "@/actions/two-factor";
 import { ActionForm } from "@/components/action-form";
@@ -105,7 +105,7 @@ function RecoveryCodes({ codes, finish }: { codes: string[]; finish: "refresh" |
         <PrintButton label="Imprimir os códigos" />
         {finish === "enter" ? (
           <ActionForm action={finishSecondStepSetup}>
-            <button type="submit" className={BUTTON_CLS.primary}>Já guardei: entrar na plataforma</button>
+            <button type="submit" className={BUTTON_CLS.primary}>Já guardei: entrar na plataforma <ArrowRight size={16} aria-hidden /></button>
           </ActionForm>
         ) : (
           <button type="button" onClick={() => router.refresh()} className={BUTTON_CLS.primary}>Já guardei os códigos</button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { buttonCls } from "@/components/form-styles";
 import type { Dashboard } from "@/lib/dashboard";
 import { plural } from "@/lib/format";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
@@ -192,7 +193,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
                   </span>
                   <span className="flex flex-wrap items-center gap-3">
                     <span className="text-sm tabular-nums text-ink"><strong className="font-semibold">{school.withAlerts}</strong> de {plural(school.students, "estudante", "estudantes")} com aviso</span>
-                    {scope.schoolId ? null : <Link href={`/painel?escola=${school.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-sm text-ink transition-colors hover:border-ink-soft">Ver a escola <ArrowRight size={15} aria-hidden /></Link>}
+                    {scope.schoolId ? null : <Link href={`/painel?escola=${school.id}`} className={buttonCls("quiet", "sm")}>Ver a escola <ArrowRight size={16} aria-hidden /></Link>}
                   </span>
                 </li>
               ))}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search, ShieldCheck, UserPlus } from "lucide-react";
+import { ListFilter, ShieldCheck, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { manageableAccounts } from "@/lib/accounts";
 import { accountSchool, assignableRoles, isAccountManager, isLinkedRole, roleLabel } from "@/lib/roles";
@@ -67,7 +67,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             <option value="desativadas">Desativadas</option>
           </select>
         </div>
-        <button type="submit" className={BUTTON_CLS.quiet}><Search size={16} aria-hidden /> Filtrar</button>
+        <button type="submit" className={BUTTON_CLS.quiet}><ListFilter size={16} aria-hidden /> Filtrar</button>
       </form>
 
       {shown.length ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useMemo, type FormEvent, type ReactNode } from "react";
-import { LoaderCircle, Sprout } from "lucide-react";
+import { LoaderCircle, NotebookPen, Sprout } from "lucide-react";
 import { choiceCls, inputCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 import { SUPPORT_LEVELS } from "@/lib/scale";
 import { suggestedRecord, type GameResult } from "@/lib/games/registry";
@@ -64,7 +64,7 @@ export function GameRecordForm({ student, result, note, actions }: {
       <FormResult result={pending ? null : outcome} />
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <button type="submit" disabled={pending} className={`${BUTTON_CLS.primary} disabled:cursor-wait`}>
-          {pending ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}
+          {pending ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <NotebookPen size={16} aria-hidden />}
           {pending ? "Registrando…" : "Registrar a aula"}
         </button>
         {actions}

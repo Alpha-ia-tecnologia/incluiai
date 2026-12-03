@@ -1,0 +1,100 @@
+import {
+  ArrowLeft, ArrowRight, ArrowUpDown, Ban, BookOpen, Bot, CalendarDays, CalendarPlus, ChartColumn, CircleAlert, CircleCheck, CircleDashed,
+  CircleDot, CircleHelp, ClipboardList, Clock, Copy, Ellipsis, ExternalLink, FileDown, FileSearch, FileSpreadsheet, FileText, FileUp,
+  FolderCheck, Heart, History, House, IdCard, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LogOut, Mic,
+  NotebookPen, PanelLeftClose, PanelLeftOpen, Paperclip, Pencil, Plus, Printer, Puzzle, RefreshCw, Route, Save, School, Search, Send,
+  Settings, Shapes, ShieldCheck, Sparkles, Stethoscope, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserCog, UserPlus, Users,
+  UserX, Volume2, X, type LucideIcon,
+} from "lucide-react";
+
+// Dicionário de ícones: cada conceito tem um ícone só em toda a plataforma
+// (menu, abas, botões, etiquetas e estados vazios). Telas e componentes pegam
+// o ícone daqui, sem escolher por conta própria.
+// Tamanhos: 16 px em botões e etiquetas, 20 px no menu, 24 px em estados vazios.
+// Ícone ao lado de texto leva aria-hidden; ícone sozinho precisa de nome e dica
+// (IconButton, em ui.tsx).
+
+export const AREA_ICONS = {
+  inicio: House,
+  estudantes: Users,
+  planejamento: Layers,
+  jornada: Route,
+  assistente: Sparkles,
+  recursos: Library,
+  jogos: Shapes,
+  calendario: CalendarDays,
+  painel: ChartColumn,
+  dossie: FolderCheck,
+  censo: ClipboardList,
+  escolas: School,
+  pessoas: UserCog,
+  ia: Bot,
+  ajuda: CircleHelp,
+  familia: Heart,
+  orientacoes: Stethoscope,
+  seguranca: ShieldCheck,
+  configuracoes: Settings,
+} satisfies Record<string, LucideIcon>;
+
+export const PART_ICONS = {
+  resumo: LayoutGrid,
+  estudoDeCaso: FileSearch,
+  plano: Target,
+  comoAprende: Lightbulb,
+  atividade: Puzzle,
+  registro: NotebookPen,
+  evolucao: TrendingUp,
+  linhaDoTempo: Route,
+  relatorios: FileText,
+  carteirinha: IdCard,
+  materiais: BookOpen,
+} satisfies Record<string, LucideIcon>;
+
+export const ACTION_ICONS = {
+  salvar: Save,
+  criar: Plus,
+  novaPessoa: UserPlus,
+  editar: Pencil,
+  excluir: Trash2,
+  desativar: UserX,
+  imprimir: Printer,
+  baixarPdf: FileDown,
+  exportarPlanilha: FileSpreadsheet,
+  importar: FileUp,
+  enviar: Send,
+  ouvir: Volume2,
+  configuracoes: Settings,
+  senha: KeyRound,
+  buscar: Search,
+  filtrar: ListFilter,
+  ordenar: ArrowUpDown,
+  mais: Ellipsis,
+  voltar: ArrowLeft,
+  avancar: ArrowRight,
+  abrirFora: ExternalLink,
+  copiar: Copy,
+  atualizar: RefreshCw,
+  desfazer: Undo2,
+  anexar: Paperclip,
+  ditar: Mic,
+  marcarData: CalendarPlus,
+  sair: LogOut,
+  recolherMenu: PanelLeftClose,
+  abrirMenu: PanelLeftOpen,
+  historico: History,
+  fechar: X,
+} satisfies Record<string, LucideIcon>;
+
+// Situação: ícone, texto e cor sempre juntos, nunca só a cor.
+export type StatusKind = "done" | "doing" | "todo" | "soon" | "late" | "warn" | "lock" | "off" | "info";
+export const STATUS_ICONS: Record<StatusKind, LucideIcon> = {
+  done: CircleCheck,
+  doing: CircleDot,
+  todo: CircleDashed,
+  soon: Clock,
+  late: CircleAlert,
+  warn: TriangleAlert,
+  lock: Lock,
+  off: Ban,
+  info: Info,
+};

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CloudUpload, Sprout, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, CloudUpload, Pencil, RotateCcw, Save, Sprout, TriangleAlert, Undo2 } from "lucide-react";
 import { saveDuaDraft, openDuaNewVersion } from "@/actions/dua";
 import type { DuaContent, ReviewState } from "@/lib/dua/domain";
 import type { PlanningAccess } from "@/lib/dua/access";
@@ -153,7 +153,7 @@ export function DuaEditor(props: EditorProps) {
           </p>
           {props.access.edit ? (
             <button type="button" onClick={openNewVersion} disabled={opening} className={BUTTON_CLS.primary}>
-              {opening ? "Abrindo…" : `Abrir a versão ${props.version + 1} para editar`}
+              <Pencil size={16} aria-hidden />{opening ? "Abrindo…" : `Abrir a versão ${props.version + 1} para editar`}
             </button>
           ) : null}
         </div>
@@ -211,8 +211,8 @@ function SaveIndicator({ status, readOnly, onKeepMine, onUseTheirs, onRetry }: {
         <p className="flex items-start gap-2 font-medium"><TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" /> {status.byName} salvou este planejamento enquanto você editava. Suas últimas alterações ainda não foram gravadas.</p>
         <p className="mt-1 leading-relaxed">Escolha antes de continuar: ficar com a versão salva por {status.byName} (as suas alterações desde então se perdem) ou gravar a sua por cima da dele(a).</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={onUseTheirs} className={BUTTON_CLS.quiet}>Ficar com a versão de {status.byName}</button>
-          <button type="button" onClick={onKeepMine} className={BUTTON_CLS.quiet}>Gravar a minha por cima</button>
+          <button type="button" onClick={onUseTheirs} className={BUTTON_CLS.quiet}><Undo2 size={16} aria-hidden /> Ficar com a versão de {status.byName}</button>
+          <button type="button" onClick={onKeepMine} className={BUTTON_CLS.quiet}><Save size={16} aria-hidden /> Gravar a minha por cima</button>
         </div>
       </div>
     );
@@ -222,7 +222,7 @@ function SaveIndicator({ status, readOnly, onKeepMine, onUseTheirs, onRetry }: {
     return (
       <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-coral-soft p-3 text-sm text-coral">
         <span>Não foi possível salvar: {status.message}</span>
-        <button type="button" onClick={onRetry} className={BUTTON_CLS.quiet}>Tentar salvar de novo</button>
+        <button type="button" onClick={onRetry} className={BUTTON_CLS.quiet}><RotateCcw size={16} aria-hidden /> Tentar salvar de novo</button>
       </div>
     );
   }

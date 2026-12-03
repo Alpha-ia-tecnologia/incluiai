@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { Check, KeyRound, RotateCcw } from "lucide-react";
+import { Check, KeyRound, RotateCcw, Save } from "lucide-react";
 import { retryProvisioning, suggestColors, updateMunicipality } from "@/actions/platform";
 import { UFS } from "@/lib/tenancy-core";
 import { BrandEditor } from "@/components/plataforma/brand-editor";
@@ -43,7 +43,7 @@ export function MunicipalityEditForm({ defaults }: { defaults: Defaults }) {
       {state.error ? <p role="alert" className="text-sm font-medium text-coral">{state.error}</p> : null}
       {state.saved ? <p role="status" className="flex items-center gap-2 text-sm font-medium text-green"><Check size={16} aria-hidden /> Alterações salvas. O ambiente do município já mostra a marca nova.</p> : null}
       <div>
-        <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando…"><Check size={16} aria-hidden /> Salvar as alterações</PendingButton>
+        <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando…"><Save size={16} aria-hidden /> Salvar as alterações</PendingButton>
       </div>
     </form>
   );

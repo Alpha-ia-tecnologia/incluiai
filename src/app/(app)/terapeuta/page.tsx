@@ -20,7 +20,7 @@ import {
   ACCESSIBILITY_RESOURCE_OPTIONS, COMMUNICATION_OPTIONS, FACILITATOR_OPTIONS, POSITIONING_OPTIONS,
   SCHOOL_GUIDANCE_OPTIONS, SHARED_GOAL_OPTIONS, STRATEGIES_TO_TRY_OPTIONS,
 } from "@/lib/form-options";
-import { Check, FileText } from "lucide-react";
+import { Check, FileText, Send } from "lucide-react";
 import { ColumnChart, StatusPill } from "@/components/viz/charts";
 import { DataBoard, StatTile } from "@/components/viz/cards";
 import { monthlyCounts } from "@/lib/series";
@@ -119,7 +119,7 @@ export default async function TherapistPage({ searchParams }: { searchParams: Pr
           <MultiChoiceField name="sharedGoals" label="Objetivos compartilhados escola-família *" options={SHARED_GOAL_OPTIONS} required />
           <div>
             <button type="submit" className={BUTTON_CLS.primary}>
-              Enviar para a equipe escolar
+              <Send size={16} aria-hidden /> Enviar para a equipe escolar
             </button>
           </div>
         </ActionForm>

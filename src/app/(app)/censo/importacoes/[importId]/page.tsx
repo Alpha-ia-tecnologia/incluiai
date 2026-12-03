@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BookmarkCheck, FileX2, Link2, ShieldCheck, TriangleAlert, UserPlus } from "lucide-react";
+import { ArrowLeft, BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { loadImport, maskCpf } from "@/lib/census";
 import { brMoment, type FieldDiff, type PlanItem } from "@/lib/census-core";
@@ -24,7 +24,7 @@ function Warnings({ item }: { item: PlanItem }) {
 }
 
 function Undo({ importId, personKey }: { importId: string; personKey: string }) {
-  return <ActionForm action={undoCensusDecision.bind(null, importId, personKey)}><button type="submit" className={BUTTON_CLS.quiet}>Desfazer a decisão</button></ActionForm>;
+  return <ActionForm action={undoCensusDecision.bind(null, importId, personKey)}><button type="submit" className={BUTTON_CLS.quiet}><Undo2 size={16} aria-hidden /> Desfazer a decisão</button></ActionForm>;
 }
 
 export default async function CensusImportPage({ params }: { params: Promise<{ importId: string }> }) {
@@ -162,7 +162,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
             ]}
           />
           <CensusApplyForm action={applyCensusImport.bind(null, importId)} blocked={plan.totals.review ? `Resolva ${plan.totals.review === 1 ? "a revisão" : `as ${plan.totals.review} revisões`} acima para aplicar.` : null} />
-          <ActionForm action={discardCensusImport.bind(null, importId)} className="mt-3"><button type="submit" className={BUTTON_CLS.quiet}>Descartar a prévia</button></ActionForm>
+          <ActionForm action={discardCensusImport.bind(null, importId)} className="mt-3"><button type="submit" className={BUTTON_CLS.danger}><Trash2 size={16} aria-hidden /> Descartar a prévia</button></ActionForm>
           {decided.length ? <p className="mt-3 text-sm text-ink-soft">{decided.length === 1 ? "1 decisão de revisão registrada" : `${decided.length} decisões de revisão registradas`}.</p> : null}
         </Card>
       </div>

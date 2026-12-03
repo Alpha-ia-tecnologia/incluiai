@@ -6,10 +6,10 @@ import { can } from "@/lib/roles";
 import { createSchool, createClass, deleteClass } from "@/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { SHIFTS } from "@/lib/scale";
-import { PageHeader, Card, SectionTitle, Badge, EmptyState, ButtonLink } from "@/components/ui";
+import { PageHeader, Card, SectionTitle, Badge, EmptyState, ButtonLink, IconButton } from "@/components/ui";
 import { ChoiceField } from "@/components/choice-field";
 import { CLASS_NAME_OPTIONS, GRADE_YEAR_OPTIONS, REGION_OPTIONS } from "@/lib/form-options";
-import { MapPin, School as SchoolIcon, Users, UserPlus, Trash2 } from "lucide-react";
+import { MapPin, Save, School as SchoolIcon, Users, UserPlus, Trash2 } from "lucide-react";
 import { inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
 
 const shiftOptions = Object.entries(SHIFTS).map(([value, label]) => ({ value, label }));
@@ -53,7 +53,7 @@ export default async function RegistriesPage() {
               <ChoiceField name="region" label="Região / território *" options={regionOptions} required otherPlaceholder="Ex.: Distrito Industrial" />
             </div>
             <div className={footerCls}>
-              <button type="submit" className={BUTTON_CLS.primary}>Salvar escola</button>
+              <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar escola</button>
             </div>
           </ActionForm>
         </Card>
@@ -73,7 +73,7 @@ export default async function RegistriesPage() {
               <ChoiceField name="shift" label="Turno *" options={shiftOptions} defaultValue="manha" required otherPlaceholder="Ex.: Noite" />
             </div>
             <div className={footerCls}>
-              <button type="submit" className={BUTTON_CLS.primary}>Salvar turma</button>
+              <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar turma</button>
             </div>
           </ActionForm>
         </Card>
@@ -120,9 +120,7 @@ export default async function RegistriesPage() {
                               <td className="py-1 pr-3">{SHIFTS[c.shift] ?? c.shift}</td>
                               <td className="py-1 text-right">
                                 <ActionForm action={remove}>
-                                  <button type="submit" aria-label={`Excluir a turma ${c.name} da escola ${s.name}`} title="Excluir turma" className="inline-flex size-11 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-coral-soft hover:text-coral">
-                                    <Trash2 size={16} aria-hidden />
-                                  </button>
+                                  <IconButton type="submit" label={`Excluir a turma ${c.name} da escola ${s.name}`} icon={Trash2} variant="danger" tip="end" />
                                 </ActionForm>
                               </td>
                             </tr>

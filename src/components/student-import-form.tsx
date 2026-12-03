@@ -2,7 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import Link from "next/link";
-import { Check, FileSpreadsheet, Upload } from "lucide-react";
+import { Check, FileSpreadsheet, FileUp, Users } from "lucide-react";
 import { importStudents } from "@/actions/student-import";
 import { Field, FormResult } from "@/components/form-kit";
 import { inputCls, linkCls, BUTTON_CLS } from "@/components/form-styles";
@@ -29,8 +29,8 @@ function ImportSteps({ schools, fixedSchool, onRestart }: { schools: { id: strin
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/estudantes" className={BUTTON_CLS.primary}>Ver os estudantes</Link>
-          <button type="button" onClick={onRestart} className={BUTTON_CLS.quiet}>Importar outra planilha</button>
+          <Link href="/estudantes" className={BUTTON_CLS.primary}><Users size={16} aria-hidden /> Ver os estudantes</Link>
+          <button type="button" onClick={onRestart} className={BUTTON_CLS.quiet}><FileUp size={16} aria-hidden /> Importar outra planilha</button>
         </div>
       </div>
     );
@@ -83,10 +83,10 @@ function ImportSteps({ schools, fixedSchool, onRestart }: { schools: { id: strin
           <input type="hidden" name="schoolId" value={state.schoolId} />
           {ready.length ? (
             <button type="submit" disabled={pending} className={BUTTON_CLS.primary}>
-              <Upload size={16} aria-hidden /> {pending ? "Importando…" : ready.length === 1 ? "Importar 1 estudante" : `Importar ${ready.length} estudantes`}
+              <FileUp size={16} aria-hidden /> {pending ? "Importando…" : ready.length === 1 ? "Importar 1 estudante" : `Importar ${ready.length} estudantes`}
             </button>
           ) : null}
-          <button type="button" onClick={onRestart} className={BUTTON_CLS.quiet}>Escolher outro arquivo</button>
+          <button type="button" onClick={onRestart} className={BUTTON_CLS.quiet}><FileUp size={16} aria-hidden /> Escolher outro arquivo</button>
         </form>
       </div>
     );

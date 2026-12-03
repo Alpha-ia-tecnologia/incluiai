@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, CircleAlert, CircleHelp, Expand, LoaderCircle, MessageSquarePlus, MessageSquareText, Sparkles, Sprout, Trash2, X } from "lucide-react";
+import { ArrowUp, Check, CircleAlert, CircleHelp, Expand, LoaderCircle, MessageSquarePlus, MessageSquareText, RotateCcw, Sparkles, Sprout, Trash2, X } from "lucide-react";
 import type { ActionView, AssistantEvent, ConversationDetail, ConversationView, MessageView, ToolStep } from "@/lib/assistant/types";
 import type { GardenOutcome } from "@/lib/assistant/garden-scenes";
 import { conversationHref, doneLabel } from "@/lib/assistant/catalog";
 import { ChatWait } from "@/components/garden-wait/garden-wait";
 import { Character } from "@/components/character";
-import { BUTTON_CLS } from "@/components/form-styles";
+import { BUTTON_CLS, buttonCls, iconButtonCls } from "@/components/form-styles";
+import { IconButton } from "@/components/ui";
 import { Markdown } from "./markdown";
 
 type Live = { text: string; steps: ToolStep[] };
@@ -415,7 +416,7 @@ export function AssistantChat({ layout, enabled, suggestions, initial, conversat
               ) : message.role === "sistema" ? (
                 <div className="mx-auto max-w-[90%] rounded-xl bg-surface-muted px-3 py-2 text-center text-sm leading-relaxed text-ink-soft">
                   <Markdown text={message.text} />
-                  {index === messages.length - 1 && isLocal(message, "erro") && !live && !dropOpen ? <button type="button" onClick={retry} className="mt-1 inline-flex min-h-11 items-center rounded-full px-3 font-medium text-brand-strong underline underline-offset-4 hover:bg-paper-raised">Usar a mesma mensagem</button> : null}
+                  {index === messages.length - 1 && isLocal(message, "erro") && !live && !dropOpen ? <button type="button" onClick={retry} className={`${buttonCls("ghost", "sm")} mt-1`}><RotateCcw size={16} aria-hidden /> Usar a mesma mensagem</button> : null}
                   {index === messages.length - 1 && (isLocal(message, "interrompida") || dropOpen) ? recheck : null}
                 </div>
               ) : (
@@ -499,18 +500,18 @@ export function AssistantChat({ layout, enabled, suggestions, initial, conversat
             <div className="min-w-0"><p className="text-sm font-semibold">Assistente</p><p className="truncate text-sm text-ink-soft">{conversation?.title ?? "Nova conversa"}</p></div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={reset} disabled={!!live} aria-label="Nova conversa" title="Nova conversa" className="flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-surface-muted disabled:opacity-50"><MessageSquarePlus size={18} aria-hidden /></button>
+            <IconButton onClick={reset} disabled={!!live} label="Nova conversa" icon={MessageSquarePlus} size="sm" tip="bottom" className="text-ink-soft" />
             <Link
               href={conversationHref(conversation?.id)}
               onClick={(event) => { if (live) event.preventDefault(); }}
               aria-disabled={live ? "true" : undefined}
               aria-label="Abrir em página inteira"
-              title={live ? "Disponível quando a resposta chegar" : "Abrir em página inteira"}
-              className="flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-surface-muted aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              className={`${iconButtonCls("ghost", "sm")} text-ink-soft aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
             >
-              <Expand size={17} aria-hidden />
+              <Expand size={16} aria-hidden />
+              <span className="tip" data-side="bottom" aria-hidden>{live ? "Disponível quando a resposta chegar" : "Abrir em página inteira"}</span>
             </Link>
-            <button type="button" onClick={onClose} aria-label="Fechar o assistente" className="flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-surface-muted"><X size={18} aria-hidden /></button>
+            <IconButton onClick={onClose} label="Fechar o assistente" icon={X} size="sm" tip="end" className="text-ink-soft" />
           </div>
         </header>
         {thread}

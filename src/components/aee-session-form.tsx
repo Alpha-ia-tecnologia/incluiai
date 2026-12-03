@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Save } from "lucide-react";
+import { NotebookPen } from "lucide-react";
 import { saveAeeSessionAction } from "@/actions/aee-sessions";
 import { AEE_SESSION_STATUS, AEE_SESSION_STATUSES, type AeeSessionStatus } from "@/lib/scale";
 import { Field, FormResult } from "@/components/form-kit";
@@ -70,7 +70,7 @@ export function AeeSessionForm({ studentId, today }: { studentId: string; today:
 
       <div>
         <button type="submit" disabled={pending} className={BUTTON_CLS.primary}>
-          <Save size={16} aria-hidden /> {pending ? "Salvando…" : "Registrar atendimento"}
+          <NotebookPen size={16} aria-hidden /> {pending ? "Salvando…" : "Registrar atendimento"}
         </button>
         <FormResult result={result} />
       </div>

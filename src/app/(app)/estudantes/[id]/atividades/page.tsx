@@ -22,9 +22,9 @@ import { DataBoard, DataCard } from "@/components/viz/cards";
 type ActivityWithImage = Activity & { image: { altText: string; kind: string; createdAt: Date } | null };
 import { ChoiceField } from "@/components/choice-field";
 import { LESSON_TOPIC_OPTIONS, REJECT_REASON_OPTIONS } from "@/lib/form-options";
-import { ArrowRight, CircleCheck, Clock, FilePen, FileUp, ImagePlus, ShieldCheck, Trash2, Wand2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Clock, FilePen, FileUp, ImagePlus, ShieldCheck, Trash2, Wand2, X } from "lucide-react";
 import { Assurances, Steps } from "@/components/explain";
-import { inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
+import { inputCls, labelCls, BUTTON_CLS, buttonCls } from "@/components/form-styles";
 import { GENERATE_IMAGES_FIELD } from "@/lib/form-options";
 import { ActivityViews } from "./activity-views";
 
@@ -75,7 +75,7 @@ function ActivityCardView({ activity, studentId, imagesOn }: { activity: Activit
             Imagem gerada por IA (OpenAI). Confira antes de usar com o estudante.
             {imagesOn && activity.status !== "rejeitada" ? (
               <ActionForm action={removeImage} className="print:hidden">
-                <button type="submit" className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-ink-soft hover:bg-coral-soft hover:text-coral"><Trash2 size={13} aria-hidden /> Remover imagem</button>
+                <button type="submit" className={buttonCls("danger", "sm")}><Trash2 size={16} aria-hidden /> Remover imagem</button>
               </ActionForm>
             ) : null}
           </figcaption>
@@ -137,13 +137,13 @@ function ActivityCardView({ activity, studentId, imagesOn }: { activity: Activit
       {activity.status === "sugerida" ? (
         <div className="mt-4 space-y-3">
           <ActionForm action={accept}>
-            <button type="submit" className={`${BUTTON_CLS.primary} w-full sm:w-auto`}>Usar esta atividade</button>
+            <button type="submit" className={`${BUTTON_CLS.primary} w-full sm:w-auto`}><CircleCheck size={16} aria-hidden /> Usar esta atividade</button>
           </ActionForm>
           <details className="rounded-xl border border-line px-4">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-ink-soft">Esta sugestão não serve para a aula?</summary>
             <ActionForm action={reject} className="grid gap-3 pb-4">
               <ChoiceField name="reason" label="Conte o motivo (opcional)" options={REJECT_REASON_OPTIONS} placeholder="Escolha um motivo" otherPlaceholder="Ex.: a turma terá passeio neste dia" />
-              <div><button type="submit" className="min-h-11 rounded-full border border-line px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-coral-soft hover:text-coral">Rejeitar sugestão</button></div>
+              <div><button type="submit" className={BUTTON_CLS.dangerOutline}><X size={16} aria-hidden /> Rejeitar sugestão</button></div>
             </ActionForm>
           </details>
         </div>

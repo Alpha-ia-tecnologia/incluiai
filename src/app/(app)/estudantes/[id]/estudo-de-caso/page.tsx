@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CheckCircle2, ChevronDown, ClipboardList, Pencil, Save, Sprout } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, CircleCheck, ClipboardList, Pencil, Save, Sprout } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { saveCaseStudyAction } from "@/actions/case-study";
@@ -296,7 +296,7 @@ export default async function CaseStudyPage({
                     <Save size={16} aria-hidden /> Salvar rascunho
                   </button>
                   <button type="submit" name="intent" value="concluir" className={BUTTON_CLS.primary}>
-                    <CheckCircle2 size={16} aria-hidden /> Concluir estudo de caso
+                    <CircleCheck size={16} aria-hidden /> Concluir estudo de caso
                   </button>
                 </>
               )}

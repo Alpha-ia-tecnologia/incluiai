@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Flag, Lightbulb, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Flag, Lightbulb, RotateCcw, Shapes, Volume2, VolumeX } from "lucide-react";
 import { Character } from "@/components/character";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { useSpeech } from "@/components/speech";
@@ -167,7 +167,7 @@ function GameEnd({ game, level, detail, result, student, backHref, onReplay }: {
   const again = (
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" onClick={onReplay} className={BUTTON_CLS.secondary}><RotateCcw size={16} aria-hidden /> Jogar de novo</button>
-      <Link href={backHref} className={BUTTON_CLS.quiet}>Outro jogo</Link>
+      <Link href={backHref} className={BUTTON_CLS.quiet}><Shapes size={16} aria-hidden /> Outro jogo</Link>
     </div>
   );
   return (

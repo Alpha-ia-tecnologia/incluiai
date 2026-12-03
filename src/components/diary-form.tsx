@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type FormEvent, type Ref } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, LoaderCircle, Sprout } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle, NotebookPen, Plus, Save, Sprout, TrendingUp } from "lucide-react";
 import { CRITERION_MET, PARTICIPATION, SUPPORT_LEVELS } from "@/lib/scale";
 import { roleLabel, rolesWith } from "@/lib/roles";
 import { RECOMMENDATION_OPTIONS, WHAT_WORKED_OPTIONS } from "@/lib/form-options";
@@ -10,7 +10,7 @@ import { lessonOutcome, lessonProblems, missingAnswers, supportFromInput, type L
 import { VoiceNote } from "@/components/voice-note";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { Field, FieldError, FormResult, errorIdOf } from "@/components/form-kit";
-import { BUTTON_CLS, inputCls, labelCls, choiceCls } from "@/components/form-styles";
+import { BUTTON_CLS, buttonCls, inputCls, labelCls, choiceCls } from "@/components/form-styles";
 import { SupportSteps } from "@/components/viz/support-steps";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -240,8 +240,8 @@ export function DiaryForm({
 
       <div className="save-bar flex flex-col items-start gap-3 border-t border-line pt-5">
         <p role="status" aria-live="polite" className="text-sm leading-relaxed text-brand-strong">{pending ? "Salvando seu registro…" : null}</p>
-        <button type="submit" disabled={pending} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-strong disabled:cursor-wait disabled:opacity-60 sm:w-auto">
-          {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : null}
+        <button type="submit" disabled={pending} className={`${buttonCls("primary", "lg")} w-full disabled:cursor-wait sm:w-auto`}>
+          {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Save size={18} aria-hidden />}
           {pending ? "Salvando…" : "Salvar registro"}
         </button>
       </div>
@@ -274,9 +274,9 @@ function SavedLessonCard({ headingRef, saved, objectiveLabel, studentId, student
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Link href="/estudantes?acao=registrar" className={BUTTON_CLS.primary}>Registrar outro estudante</Link>
-        <button type="button" onClick={onAnother} className={BUTTON_CLS.secondary}>Outra aula de {studentName}</button>
-        <Link href={`/estudantes/${studentId}/linha-do-tempo`} className={BUTTON_CLS.quiet}>Ver evolução</Link>
+        <Link href="/estudantes?acao=registrar" className={BUTTON_CLS.primary}><NotebookPen size={16} aria-hidden /> Registrar outro estudante</Link>
+        <button type="button" onClick={onAnother} className={BUTTON_CLS.secondary}><Plus size={16} aria-hidden /> Outra aula de {studentName}</button>
+        <Link href={`/estudantes/${studentId}/linha-do-tempo`} className={BUTTON_CLS.quiet}><TrendingUp size={16} aria-hidden /> Ver evolução</Link>
       </div>
     </section>
   );

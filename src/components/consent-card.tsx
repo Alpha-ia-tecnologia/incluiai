@@ -1,4 +1,4 @@
-import { Bot, CheckCircle2, CircleSlash, Eye, HeartHandshake, IdCard, Languages, QrCode, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Undo2, UserCheck, type LucideIcon } from "lucide-react";
+import { Bot, CheckCircle2, CircleSlash, Eye, HeartHandshake, IdCard, Languages, QrCode, RefreshCw, ShieldCheck, ShieldOff, SlidersHorizontal, Sparkles, Trash2, Undo2, UserCheck, type LucideIcon } from "lucide-react";
 import { setFamilyConsent } from "@/actions/consent";
 import { CONSENT_LABEL, type ConsentField, type StudentConsent } from "@/lib/consent";
 import { formatDate } from "@/lib/dates";
@@ -96,7 +96,7 @@ export function ConsentCard({ studentId, firstName, consent, canDecide }: {
               {canDecide ? (
                 <ActionForm action={toggle} className="mt-3">
                   <PendingButton className={granted ? BUTTON_CLS.quiet : BUTTON_CLS.primary} pendingText="Salvando a decisão…">
-                    {granted ? "Retirar a autorização" : "Autorizar"}<span className="sr-only">: {title}</span>
+                    {granted ? <ShieldOff size={16} aria-hidden /> : <ShieldCheck size={16} aria-hidden />}{granted ? "Retirar a autorização" : "Autorizar"}<span className="sr-only">: {title}</span>
                   </PendingButton>
                 </ActionForm>
               ) : null}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, IdCard, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChevronDown, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { studentConsent } from "@/lib/consent";
 import { formatDate } from "@/lib/dates";
@@ -50,7 +50,7 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
                 <CardPreferencesForm action={saveCardPreferences.bind(null, id)} firstName={firstName} settings={cardView.settings} guardian={cardView.guardian} hasProfile={cardView.settings.hasProfile} />
                 <ActionForm action={rotateStudentCard.bind(null, id)} className="mt-4 border-t border-line pt-4">
                   <p className="mb-2 text-sm text-ink-soft">Perderam a carteirinha? Troquem o código: a antiga deixa de abrir.</p>
-                  <PendingButton className={BUTTON_CLS.quiet} pendingText="Trocando o código…">Trocar o código</PendingButton>
+                  <PendingButton className={BUTTON_CLS.quiet} pendingText="Trocando o código…"><RefreshCw size={16} aria-hidden /> Trocar o código</PendingButton>
                 </ActionForm>
               </div>
             ) : null}

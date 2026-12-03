@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { EyeOff, Link2 } from "lucide-react";
+import { EyeOff, Link2, Save } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import { FormResult } from "@/components/form-kit";
 import { choiceCls, BUTTON_CLS } from "@/components/form-styles";
@@ -31,7 +31,7 @@ export function NoticePrefsForm({ action, notifyByEmail, weeklyCheckIn, emailOn,
         ]}
       />
       <FormResult result={result} success="Preferências salvas." />
-      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}>Salvar as preferências</button></div>
+      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}><Save size={16} aria-hidden /> Salvar as preferências</button></div>
     </form>
   );
 }

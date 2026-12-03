@@ -326,8 +326,8 @@ export function ChatReview<C>({ chat, fields, context, sections, empty, title, t
       {notice}
 
       <div className="mt-6 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <button type="button" onClick={chat.askReset} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line px-4 py-2.5 text-sm font-medium text-ink-soft hover:border-coral/40 hover:bg-coral-soft hover:text-coral">
-          <RotateCcw size={15} aria-hidden /> {resetLabel}
+        <button type="button" onClick={chat.askReset} className={BUTTON_CLS.dangerOutline}>
+          <RotateCcw size={16} aria-hidden /> {resetLabel}
         </button>
         <button type="button" onClick={chat.submit} disabled={chat.pending} className={BUTTON_CLS.primary}>
           <Save size={16} aria-hidden />
@@ -343,8 +343,8 @@ export function ChatResetConfirm<C>({ chat, text, confirmLabel }: { chat: Chat<C
   return (
     <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-coral/30 bg-coral-soft px-4 py-3">
       <span className="mr-2 text-sm font-medium text-coral">{text}</span>
-      <button type="button" onClick={chat.cancelReset} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-soft hover:bg-paper-raised">Cancelar</button>
-      <button type="button" onClick={chat.reset} className="inline-flex min-h-11 items-center rounded-full bg-coral px-4 text-sm font-medium text-white">{confirmLabel}</button>
+      <button type="button" onClick={chat.cancelReset} className={BUTTON_CLS.quiet}>Cancelar</button>
+      <button type="button" onClick={chat.reset} className={`${BUTTON_CLS.dangerOutline} border-coral`}><RotateCcw size={16} aria-hidden /> {confirmLabel}</button>
     </div>
   );
 }

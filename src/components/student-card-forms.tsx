@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
-import { ImageUp, LoaderCircle } from "lucide-react";
+import { ImageUp, LoaderCircle, Save } from "lucide-react";
 import { PendingButton } from "@/components/pending-button";
 import { Field, FormResult } from "@/components/form-kit";
 import { choiceCls, inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
@@ -125,7 +125,7 @@ export function CardPreferencesForm({ action, firstName, settings, guardian, has
       </fieldset>
       <FormResult result={pending ? null : result} success="Carteirinha atualizada." />
       <button type="submit" disabled={pending} className={`${BUTTON_CLS.primary} disabled:cursor-wait`}>
-        {pending ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}
+        {pending ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Save size={16} aria-hidden />}
         {pending ? "Salvando…" : "Salvar a carteirinha"}
       </button>
     </form>

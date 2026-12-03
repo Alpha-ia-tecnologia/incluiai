@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CalendarCheck } from "lucide-react";
+import { NotebookPen } from "lucide-react";
 import { createDuaApplication } from "@/actions/dua";
 import { APPLICATION_CONTEXTS, type ApplicationContext } from "@/lib/dua/domain";
 import { CONTEXTS } from "@/lib/scale";
@@ -103,7 +103,7 @@ export function NewApplicationForm({ planningId, versions, defaultClassName, def
         </div>
         <div className="sm:col-span-2">
           <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_CLS.primary}>
-            <CalendarCheck size={16} aria-hidden /> {pending ? "Registrando…" : "Registrar a aplicação"}
+            <NotebookPen size={16} aria-hidden /> {pending ? "Registrando…" : "Registrar a aplicação"}
           </button>
         </div>
       </form>

@@ -9,6 +9,8 @@ import { roleLabel } from "@/lib/roles";
 import { weeklyCounts } from "@/lib/series";
 import { stepsByObjective } from "@/lib/support-steps";
 import { PageHeader, Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
+import { buttonCls } from "@/components/form-styles";
+import { ACTION_ICONS } from "@/components/icons";
 import { ColumnChart } from "@/components/viz/charts";
 import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
 import { CriterionBar, ParticipationDonut, SupportMeter } from "@/components/viz/student-viz";
@@ -53,7 +55,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
     <>
       <PageHeader level={2}
         title="Registrar aula ou atendimento"
-        actions={entries.length > 0 ? <a href="#historico-registros" className="inline-flex min-h-11 items-center rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-brand-strong hover:bg-brand-soft">Ver registros anteriores</a> : undefined}
+        actions={entries.length > 0 ? <a href="#historico-registros" className={buttonCls("quiet")}><ACTION_ICONS.historico size={16} aria-hidden /> Ver registros anteriores</a> : undefined}
       />
 
       {checkIn ? (

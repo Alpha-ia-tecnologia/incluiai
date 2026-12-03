@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, History, RotateCcw, ShieldCheck, UserCheck, UserX } from "lucide-react";
+import { ArrowLeft, History, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 import { getCurrentUser, twoFactorRequired } from "@/lib/auth";
 import { linkableStudents, managedAccount, schoolsFor } from "@/lib/accounts";
 import { accountEvents } from "@/lib/account-security";
@@ -74,7 +74,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                   {twoFactorRequired(account.role) ? " No próximo acesso, ela liga de novo (obrigatório para a equipe)." : " Ela pode ligar de novo em Segurança da conta."}
                 </p>
                 <ActionForm action={resetAccountTwoFactor.bind(null, id)}>
-                  <button type="submit" className={BUTTON_CLS.secondary}>Desligar as duas etapas</button>
+                  <button type="submit" className={BUTTON_CLS.dangerOutline}><ShieldOff size={16} aria-hidden /> Desligar as duas etapas</button>
                 </ActionForm>
               </details>
             ) : null}

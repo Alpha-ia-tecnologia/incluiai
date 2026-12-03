@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Save, Trash2 } from "lucide-react";
 import { addDuaStudentVoice, removeDuaStudentVoice } from "@/actions/dua";
 import {
   STUDENT_VOICE_KINDS, STUDENT_VOICE_LABEL, VOICE_ORIGINS, VOICE_ORIGIN_LABEL,
@@ -103,7 +103,7 @@ export function StudentVoice({ planningId, studentId, supportId, entries, canEdi
             </fieldset>
             <div>
               <button type="submit" disabled={pending} className={BUTTON_CLS.quiet}>
-                <Plus size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar registro"}
+                <Save size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar registro"}
               </button>
             </div>
             <FormResult result={addition.result} />

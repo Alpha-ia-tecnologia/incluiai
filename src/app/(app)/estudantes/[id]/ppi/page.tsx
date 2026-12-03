@@ -24,7 +24,7 @@ import { Field } from "@/components/form-kit";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { ObjectiveFields } from "@/components/objective-fields";
 import { BnccTag } from "@/components/bncc-tag";
-import { Archive, ArrowRight, CalendarCheck, CircleCheck, ClipboardList, Cog, FilePen, FilePlus, History, ListChecks, ScanSearch, ShieldCheck, Sparkles, Target, Trash2, UserCheck } from "lucide-react";
+import { Archive, ArrowRight, CalendarCheck, CircleCheck, ClipboardList, Cog, FilePen, FilePlus, History, ListChecks, NotebookPen, Save, ScanSearch, ShieldCheck, Sparkles, Target, Trash2, TriangleAlert, UserCheck } from "lucide-react";
 import { Assurances, HowToRead, Steps } from "@/components/explain";
 import { requireStudentPage } from "@/lib/page-context";
 import { teachingContext } from "@/lib/roles";
@@ -103,7 +103,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 <input id="reviewDate" name="reviewDate" type="date" required className={inputCls} />
               </div>
               <div className="save-bar flex flex-wrap items-center gap-3">
-                <button type="submit" className={BUTTON_CLS.primary}>Salvar plano e definir objetivos <ArrowRight size={16} aria-hidden /></button>
+                <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar plano e definir objetivos</button>
               </div>
             </div>
           </ActionForm>
@@ -318,7 +318,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           </summary>
           <ActionForm action={updateDocuments} className="mt-4 flex flex-col gap-5">
             <PlanDocumentFields idPrefix="editar" defaults={{ ...plan, aeeServices: plan.aeeServices ?? suggested.aeeServices ?? null, assessmentAccessibility: plan.assessmentAccessibility ?? suggested.assessmentAccessibility ?? null }} />
-            <div className="save-bar flex flex-wrap items-center gap-3"><PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o PAEE e o PEI…"><CircleCheck size={16} aria-hidden /> Salvar o PAEE e o PEI</PendingButton></div>
+            <div className="save-bar flex flex-wrap items-center gap-3"><PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o PAEE e o PEI…"><Save size={16} aria-hidden /> Salvar o PAEE e o PEI</PendingButton></div>
           </ActionForm>
         </details>
       ) : null}
@@ -363,9 +363,9 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
               )}
               {editable && obj.status === "ativo" ? (
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}>Registrar aula<span className="sr-only">: {obj.action}</span></Link>
-                  <ActionForm action={markDone}><button type="submit" className="inline-flex min-h-11 items-center rounded-full bg-green-soft px-4 text-sm font-medium text-green hover:opacity-80">Marcar como alcançado</button></ActionForm>
-                  <ActionForm action={markReview}><button type="submit" className="inline-flex min-h-11 items-center rounded-full bg-amber-soft px-4 text-sm font-medium text-amber hover:opacity-80">Marcar para revisão</button></ActionForm>
+                  <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}><NotebookPen size={16} aria-hidden /> Registrar aula<span className="sr-only">: {obj.action}</span></Link>
+                  <ActionForm action={markDone}><button type="submit" className={BUTTON_CLS.quiet}><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</button></ActionForm>
+                  <ActionForm action={markReview}><button type="submit" className={BUTTON_CLS.quiet}><TriangleAlert size={16} aria-hidden className="text-amber" /> Marcar para revisão</button></ActionForm>
                 </div>
               ) : null}
             </Card>
@@ -427,7 +427,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
               </select>
             </div>
             <div className="sm:col-span-2">
-              <button type="submit" className={BUTTON_CLS.primary}>Salvar objetivo no plano</button>
+              <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar objetivo no plano</button>
             </div>
           </ActionForm>
         </Card>
@@ -560,7 +560,7 @@ function ProposalReview({ studentId, studentName, proposal, analysis, trace, sou
           </PendingButton>
         </ActionForm>
         <ActionForm action={discard}>
-          <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm text-ink-soft hover:bg-coral-soft hover:text-coral"><Trash2 size={16} aria-hidden /> Descartar proposta</button>
+          <button type="submit" className={BUTTON_CLS.danger}><Trash2 size={16} aria-hidden /> Descartar proposta</button>
         </ActionForm>
       </div>
     </Card>

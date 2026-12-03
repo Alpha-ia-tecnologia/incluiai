@@ -11,7 +11,7 @@ import { ProfileChat } from "@/components/profile-chat";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { ActionForm } from "@/components/action-form";
 import { parseCaseStudy } from "@/lib/case-study";
-import { MessageSquareText, ListChecks } from "lucide-react";
+import { ListChecks, MessageSquareText, Save } from "lucide-react";
 import { inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
 import { param, readProfileSaved, type SearchParams } from "@/lib/search-params";
 
@@ -214,7 +214,7 @@ export default async function ProfilePage({
 
           <div className="save-bar flex flex-wrap items-center gap-3">
             <button type="submit" className={BUTTON_CLS.primary}>
-              Salvar informações
+              <Save size={16} aria-hidden /> Salvar informações
             </button>
           </div>
         </div>

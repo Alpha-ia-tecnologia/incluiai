@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Check, FileUp, FileX2, RefreshCw, ShieldCheck } from "lucide-react";
+import { Check, FileUp, FileX2, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import type { MonitorConfig } from "@/lib/census-core";
 import { isoToBr } from "@/lib/dates";
@@ -60,7 +60,7 @@ export function CensusDecisionForm({ action, personKey, candidates, canCreate }:
         <textarea id={id("motivo")} name="reason" rows={2} maxLength={200} className={textareaCls} />
       </div>
       <FormResult result={result} />
-      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}>Salvar a decisão</button></div>
+      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}><Save size={16} aria-hidden /> Salvar a decisão</button></div>
     </form>
   );
 }
@@ -118,7 +118,7 @@ export function CensusWindowForm({ action, config }: { action: Action; config: M
         </div>
       </fieldset>
       <FormResult result={result} success="Janela salva. A próxima verificação já foi reagendada." />
-      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}>Salvar a janela</button></div>
+      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}><Save size={16} aria-hidden /> Salvar a janela</button></div>
     </form>
   );
 }
@@ -137,7 +137,7 @@ export function FndeForm({ action, value, year }: { action: Action; value: numbe
         </div>
       </div>
       <FormResult result={result} success="Número do FNDE salvo." />
-      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}>Salvar</button></div>
+      <div><button type="submit" disabled={pending} className={BUTTON_CLS.secondary}><Save size={16} aria-hidden /> Salvar</button></div>
     </form>
   );
 }
@@ -150,7 +150,7 @@ export function InepForm({ action, id, label, name, length, value }: { action: A
         <label htmlFor={id} className={labelCls}>{label}</label>
         <input id={id} name={name} inputMode="numeric" pattern={`\\d{${length}}`} maxLength={length} required defaultValue={value ?? ""} className={`${inputBoxCls} w-40`} />
       </div>
-      <button type="submit" disabled={pending} className={BUTTON_CLS.secondary}>Salvar</button>
+      <button type="submit" disabled={pending} className={BUTTON_CLS.secondary}><Save size={16} aria-hidden /> Salvar</button>
       <div className="basis-full"><FormResult result={result} success="Salvo." /></div>
     </form>
   );

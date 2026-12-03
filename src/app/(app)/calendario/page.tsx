@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { recordJourneyMark } from "@/lib/user-journey";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, Lightbulb, Megaphone, MessageCircle, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, Megaphone, MessageCircle, ShieldCheck, Users } from "lucide-react";
+import { IconLink, ButtonLink } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { Character } from "@/components/character";
 import { Assurances } from "@/components/explain";
@@ -79,12 +80,12 @@ export default async function CalendarPage({
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Link href={calendarHref(monthKey(prev.year, prev.month), tema)} aria-label={`Mês anterior: ${MONTH_NAMES[prev.month - 1]} de ${prev.year}`} className="flex size-11 items-center justify-center rounded-full border border-line bg-paper-raised transition-colors hover:bg-brand-soft print:hidden"><ChevronLeft size={20} aria-hidden /></Link>
+          <IconLink href={calendarHref(monthKey(prev.year, prev.month), tema)} label={`Mês anterior: ${MONTH_NAMES[prev.month - 1]} de ${prev.year}`} icon={ChevronLeft} variant="quiet" className="print:hidden" />
           <h2 className="min-w-0 text-center text-xl font-medium tracking-tight sm:min-w-48">{monthTitle}</h2>
-          <Link href={calendarHref(monthKey(next.year, next.month), tema)} aria-label={`Próximo mês: ${MONTH_NAMES[next.month - 1]} de ${next.year}`} className="flex size-11 items-center justify-center rounded-full border border-line bg-paper-raised transition-colors hover:bg-brand-soft print:hidden"><ChevronRight size={20} aria-hidden /></Link>
+          <IconLink href={calendarHref(monthKey(next.year, next.month), tema)} label={`Próximo mês: ${MONTH_NAMES[next.month - 1]} de ${next.year}`} icon={ChevronRight} variant="quiet" className="print:hidden" />
         </div>
         <div className="flex items-center gap-2 print:hidden">
-          {!isCurrentMonth ? <Link href={calendarHref(monthKey(today.year, today.month), tema)} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-brand-strong hover:bg-brand-soft">Voltar para o mês atual</Link> : null}
+          {!isCurrentMonth ? <ButtonLink href={calendarHref(monthKey(today.year, today.month), tema)} variant="ghost" icon={CalendarDays}>Voltar para o mês atual</ButtonLink> : null}
           <PrintButton label="Imprimir mês" />
         </div>
       </div>

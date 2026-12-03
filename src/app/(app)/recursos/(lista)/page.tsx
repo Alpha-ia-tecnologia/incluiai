@@ -11,7 +11,7 @@ import { HowToRead } from "@/components/explain";
 import { Character } from "@/components/character";
 import { STAGES } from "@/lib/scale";
 import { COMPLEXITY_LABELS, RESOURCE_TYPES, resourcePresentation, resourceTypeLabel } from "@/lib/resource-bank";
-import { Search, ListChecks } from "lucide-react";
+import { Search, ListChecks, ListFilter, X } from "lucide-react";
 import { Meter, RingStat, SIGNAL } from "@/components/viz/charts";
 import { percentOf } from "@/lib/series";
 
@@ -75,8 +75,8 @@ export default async function ResourcesPage({
             </select>
           </div>
           <div className="flex items-end gap-2">
-            <button type="submit" className={BUTTON_CLS.primary}>Filtrar</button>
-            <Link href="/recursos" className="inline-flex h-11 items-center justify-center rounded-full px-4 text-sm text-ink-soft transition-colors hover:bg-surface-muted">Limpar</Link>
+            <button type="submit" className={BUTTON_CLS.quiet}><ListFilter size={16} aria-hidden /> Filtrar</button>
+            <Link href="/recursos" className={BUTTON_CLS.ghost}><X size={16} aria-hidden /> Limpar</Link>
           </div>
         </form>
       </Card>

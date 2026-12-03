@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowRight, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
+import { buttonCls } from "@/components/form-styles";
 import { login } from "@/actions/auth";
 import { FormResult } from "@/components/form-kit";
 
@@ -35,7 +36,7 @@ export function LoginForm() {
           </div>
         </div>
         <FormResult result={result} />
-        <button type="submit" disabled={pending} className="flex w-full items-center justify-between rounded-full bg-brand px-6 py-4 text-sm font-medium text-white transition-colors hover:bg-brand-strong disabled:cursor-wait disabled:opacity-60">
+        <button type="submit" disabled={pending} className={`${buttonCls("primary", "lg")} w-full justify-between disabled:cursor-wait`}>
           <span>{pending ? "Entrando…" : "Entrar na plataforma"}</span>
           {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowRight size={18} strokeWidth={1.6} aria-hidden="true" />}
         </button>

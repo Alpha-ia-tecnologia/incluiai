@@ -51,7 +51,7 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   }, [pending]);
   return (
     <>
-      <button ref={buttonRef} type="submit" disabled={pending || disabled} aria-busy={pending} className={`${className} disabled:cursor-wait disabled:opacity-70`}>
+      <button ref={buttonRef} type="submit" disabled={pending || disabled} aria-busy={pending} className={`${className} disabled:cursor-wait disabled:opacity-70${pending && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
         {pending && !wait ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
         {children}
       </button>

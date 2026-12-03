@@ -136,7 +136,7 @@ function CreatedAccount({ created, onAnother }: { created: Created; onAnother: (
       </p>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <PrintButton label="Imprimir" />
-        <button type="button" onClick={onAnother} className={BUTTON_CLS.quiet}>Criar outra conta</button>
+        <button type="button" onClick={onAnother} className={BUTTON_CLS.quiet}><UserPlus size={16} aria-hidden /> Criar outra conta</button>
         <Link href={`/usuarios/${created.id}`} className={linkCls}>Abrir a conta</Link>
       </div>
     </div>
