@@ -5,7 +5,7 @@ import { can } from "@/lib/roles";
 import { aiProviders } from "@/lib/agents/capabilities";
 import { claudeSettings, deepseekSettings, openaiSettings } from "@/lib/env-config";
 import { Assurances, HowToRead } from "@/components/explain";
-import { PageHeader } from "@/components/ui";
+import { SettingsFrame } from "@/components/settings-frame";
 import { StatusPill } from "@/components/viz/charts";
 
 export default async function AiSettingsPage() {
@@ -24,10 +24,10 @@ export default async function AiSettingsPage() {
   ];
 
   return (
-    <>
-      <PageHeader title="Configuração da IA" lede="O que está ligado nesta instalação. A troca é feita pela equipe técnica, na configuração do servidor." />
+    <SettingsFrame role={user.role} current="ia">
       <section aria-labelledby="servicos-titulo" className="ui-card max-w-3xl">
         <h2 id="servicos-titulo" className="text-xl font-medium tracking-tight">Serviços de IA</h2>
+        <p className="mt-1 text-sm text-ink-soft">O que está ligado nesta instalação. A troca é feita pela equipe técnica, na configuração do servidor.</p>
         <ul className="mt-2 divide-y divide-line">
           {providers.map((provider) => (
             <li key={provider.key} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
@@ -49,6 +49,6 @@ export default async function AiSettingsPage() {
           </ul>
         </HowToRead>
       </section>
-    </>
+    </SettingsFrame>
   );
 }

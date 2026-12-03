@@ -15,6 +15,7 @@ import { PrintButton } from "@/components/print-button";
 import { CreatedNotice } from "@/components/created-notice";
 import { HealthReportsNote } from "@/components/health-report-note";
 import { ActionForm } from "@/components/action-form";
+import { FormSteps } from "@/components/form-steps";
 import { hintCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 import { splitItems, firstName as firstNameOf } from "@/lib/format";
 import { caseStudyHref, readCaseStudy, type SearchParams } from "@/lib/search-params";
@@ -209,8 +210,17 @@ export default async function CaseStudyPage({
       ) : null}
       {reportsNote}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
-        <ActionForm action={save} className="min-w-0 xl:col-start-1">
+      <div className="grid gap-6 xl:grid-cols-[264px_minmax(0,1fr)]">
+        <FormSteps
+          label="Partes do estudo de caso"
+          title="Passos do estudo"
+          className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-1 xl:row-start-1 xl:block"
+          steps={[
+            ...essentialGroups.map((group, index) => ({ href: `#essencial-${index + 1}`, label: group.title, filled: answered(group.fields), total: group.fields.length })),
+            ...deeperSections.map((section) => ({ href: `#secao-${section.id}`, label: section.title, filled: answered(section.fields), total: section.fields.length, optional: true })),
+          ]}
+        />
+        <ActionForm action={save} className="min-w-0 xl:col-start-2 xl:row-start-1">
           <div className="space-y-5">
             {clinicalNote}
             {!caseStudy ? (
@@ -239,7 +249,7 @@ export default async function CaseStudyPage({
               </div>
               <div className="space-y-6">
                 {essentialGroups.map((group, index) => (
-                  <fieldset key={group.title} className="min-w-0 rounded-2xl border border-line p-4 sm:p-5">
+                  <fieldset key={group.title} id={`essencial-${index + 1}`} className="min-w-0 scroll-mt-6 rounded-2xl border border-line p-4 sm:p-5">
                     <legend className="px-1 text-sm font-semibold text-ink">{index + 1}. {group.title}</legend>
                     <p className="mb-4 text-sm leading-relaxed text-ink-soft">{group.hint}</p>
                     <div className="grid gap-6 md:grid-cols-2">
@@ -303,24 +313,6 @@ export default async function CaseStudyPage({
             </div>
           </div>
         </ActionForm>
-
-        <nav aria-label="Partes do estudo de caso" className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block">
-          <p className="mb-3 text-sm font-medium">Partes do estudo</p>
-          <ol className="space-y-1">
-            {[
-              { href: "#secao-essencial", label: "Essencial", filled: essentialFilled, total: essentialFields.length },
-              { href: "#aprofundar", label: "Aprofundar (opcional)", filled: deeperFilled, total: deeperFields.length },
-            ].map((part, index) => (
-              <li key={part.href}>
-                <a href={part.href} className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm hover:bg-surface-muted">
-                  <span aria-hidden className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs ${part.filled === part.total ? "bg-brand text-white" : part.filled ? "bg-brand-soft text-brand-strong" : "border border-line text-ink-soft"}`}>{index + 1}</span>
-                  <span className="min-w-0 flex-1">{part.label}</span>
-                  <span className="text-sm tabular-nums text-ink-soft">{part.filled}/{part.total}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
       </div>
     </>
   );

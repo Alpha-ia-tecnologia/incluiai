@@ -10,7 +10,8 @@ import { changeOwnPassword } from "@/actions/account";
 import { PasswordForm } from "@/components/password-form";
 import { ActionForm } from "@/components/action-form";
 import { roleLabel } from "@/lib/roles";
-import { PageHeader, Card, SectionTitle, Badge } from "@/components/ui";
+import { Card, SectionTitle, Badge } from "@/components/ui";
+import { SettingsFrame } from "@/components/settings-frame";
 import { CodeForm } from "@/components/two-factor-forms";
 import { TwoFactorSetup } from "@/components/two-factor-setup";
 import { BUTTON_CLS } from "@/components/form-styles";
@@ -33,8 +34,7 @@ export default async function AccountSecurityPage({ searchParams }: { searchPara
   const usedRecovery = readRecoveryCodeUsed(query);
 
   return (
-    <>
-      <PageHeader title="Segurança da conta" />
+    <SettingsFrame role={session.role} current="seguranca">
 
       {usedRecovery && user.totpEnabledAt ? (
         <p role="status" className="mb-6 flex max-w-3xl items-start gap-2 rounded-xl bg-amber-soft px-4 py-3 text-sm leading-relaxed text-amber">
@@ -145,6 +145,6 @@ export default async function AccountSecurityPage({ searchParams }: { searchPara
           </Card>
         ) : null}
       </div>
-    </>
+    </SettingsFrame>
   );
 }

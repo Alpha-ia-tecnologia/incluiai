@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
-import { Check, Home, Layers, LoaderCircle, Sparkles, Sprout, TriangleAlert, Users } from "lucide-react";
+import { ArrowRight, Check, Home, Layers, LoaderCircle, Palette, PanelLeft, Save, Sparkles, Sprout, TriangleAlert, Users } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { StatusPill } from "@/components/viz/charts";
 import { hintCls, inputCls, labelCls, linkCls, BUTTON_CLS } from "@/components/form-styles";
@@ -177,8 +177,8 @@ export function BrandEditor({ suggest, initial, municipalityName }: {
                           {swatch.hex === primary ? <Badge tone="info">principal</Badge> : null}
                           {swatch.hex === menu ? <Badge>menu</Badge> : null}
                           <span className="flex gap-1.5">
-                            <button type="button" onClick={() => setByHand("primary", swatch.hex)} aria-label={`Usar ${swatch.hex} como cor principal`} className={`${BUTTON_CLS.quiet} px-3`}>Principal</button>
-                            <button type="button" onClick={() => setByHand("menu", swatch.hex)} aria-label={`Usar ${swatch.hex} como cor do menu`} className={`${BUTTON_CLS.quiet} px-3`}>Menu</button>
+                            <button type="button" onClick={() => setByHand("primary", swatch.hex)} aria-label={`Usar ${swatch.hex} como cor principal`} className={`${BUTTON_CLS.quiet} px-3`}><Palette size={16} aria-hidden /> Principal</button>
+                            <button type="button" onClick={() => setByHand("menu", swatch.hex)} aria-label={`Usar ${swatch.hex} como cor do menu`} className={`${BUTTON_CLS.quiet} px-3`}><PanelLeft size={16} aria-hidden /> Menu</button>
                           </span>
                         </li>
                       ))}
@@ -201,7 +201,7 @@ export function BrandEditor({ suggest, initial, municipalityName }: {
             {adjustments.map(([role, chosen, used, what, why]) => (
               <div key={role} className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-amber-soft px-3 py-2.5 text-sm text-amber">
                 <p className="min-w-0 flex-1">{what} (<span className="font-mono">{used}</span> em vez de <span className="font-mono">{chosen}</span>) {why}.</p>
-                <button type="button" onClick={() => setByHand(role, used)} className={`${BUTTON_CLS.quiet} px-3`}>Usar {used}</button>
+                <button type="button" onClick={() => setByHand(role, used)} className={`${BUTTON_CLS.quiet} px-3`}><Check size={16} aria-hidden /> Usar {used}</button>
               </div>
             ))}
           </fieldset>
@@ -229,8 +229,8 @@ export function BrandEditor({ suggest, initial, municipalityName }: {
               <p className="font-display text-lg font-semibold text-ink">Acompanhamento da rede</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">Texto de apoio, como nas telas da plataforma.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className={BUTTON_CLS.primary}>Salvar</span>
-                <span className={BUTTON_CLS.secondary}>Ver detalhes</span>
+                <span className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar</span>
+                <span className={BUTTON_CLS.secondary}>Ver detalhes <ArrowRight size={16} aria-hidden /></span>
               </div>
               <p className="mt-4 text-sm text-ink">Um <span className={linkCls}>link no texto</span> leva a outra tela.</p>
               <div className="mt-4 flex flex-wrap gap-2">
