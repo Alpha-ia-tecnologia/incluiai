@@ -101,7 +101,6 @@ export default async function MaterialsPage({ params, searchParams }: { params: 
 
       {summaries.length === 0 ? (
         <EmptyState
-          character="ideas"
           title="Os materiais aparecerão aqui"
           hint={!team ? "Aparecem aqui quando a equipe criar." : profile ? "Escolha o tipo acima e toque em Criar material." : "Preencha Como aprende para começar."}
           action={team && !profile ? <ButtonLink href={`/estudantes/${id}/perfil`}>Preencher Como aprende</ButtonLink> : undefined}

@@ -2,9 +2,8 @@ import Link from "next/link";
 import { recordJourneyMark } from "@/lib/user-journey";
 import { redirect } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, Megaphone, MessageCircle, ShieldCheck, Users } from "lucide-react";
-import { IconLink, ButtonLink } from "@/components/ui";
+import { IconLink, ButtonLink, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
-import { Character } from "@/components/character";
 import { Assurances } from "@/components/explain";
 import { PrintButton } from "@/components/print-button";
 import { CALENDAR_THEMES, MONTHLY_CAMPAIGNS, dateRangeLabel, monthEvents, relativeLabel, type CalendarEvent, type CalendarTheme } from "@/lib/commemorative-dates";
@@ -72,11 +71,7 @@ export default async function CalendarPage({
 
   return (
     <>
-      <section aria-labelledby="calendar-title" className="mb-8 grid grid-cols-[minmax(0,1fr)_80px] items-center gap-x-4 gap-y-3 rounded-3xl surface-navy p-5 sm:grid-cols-[minmax(0,1fr)_160px] sm:gap-x-7 sm:p-7 lg:grid-cols-[minmax(0,1fr)_176px] print:bg-transparent print:p-0">
-        <h1 id="calendar-title" className="min-w-0 font-display text-3xl font-bold leading-[1.15] tracking-tight text-on-navy sm:text-4xl">Calendário inclusivo.</h1>
-        <Character variant="planning" className="w-20 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:w-40 lg:w-44" preload />
-        <p className="col-span-2 max-w-2xl text-sm text-on-navy-soft sm:col-span-1">Datas da educação especial e inclusiva, com ideias para toda a turma.</p>
-      </section>
+      <PageHeader title="Calendário inclusivo" lede="Datas da educação especial e inclusiva, com ideias para toda a turma." />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">

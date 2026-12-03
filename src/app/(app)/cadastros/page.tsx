@@ -50,7 +50,7 @@ export default async function RegistriesPage() {
       />
 
       {schools.length === 0 ? (
-        <EmptyState character="resources" title="Nenhuma escola cadastrada" hint="Cadastre a primeira escola abaixo; depois, as turmas." />
+        <EmptyState title="Nenhuma escola cadastrada" hint="Cadastre a primeira escola abaixo; depois, as turmas." />
       ) : (
         <table className="data-table">
           <caption className="sr-only">Turmas de cada escola da rede</caption>

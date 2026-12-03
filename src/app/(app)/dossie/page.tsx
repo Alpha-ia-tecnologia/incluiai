@@ -202,7 +202,7 @@ export default async function SchoolDossierPage({ searchParams }: { searchParams
             </ul>
           </>
         ) : (
-          <EmptyState character="care" title={filter ? "Nenhum estudante com pendência" : "Nenhum estudante"} hint={filter ? "Todos os dossiês estão sem pendências." : "Os estudantes da escola aparecem aqui."} />
+          <EmptyState icon={AREA_ICONS.dossie} title={filter ? "Nenhum estudante com pendência" : "Nenhum estudante"} hint={filter ? "Todos os dossiês estão sem pendências." : "Os estudantes da escola aparecem aqui."} />
         )}
       </section>
     </>

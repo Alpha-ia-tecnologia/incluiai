@@ -685,7 +685,7 @@ if (!ONLY_WAIT) {
     await page.goto(`${BASE}/assistente`, { waitUntil: "networkidle2" });
     check("assistente: página própria", (await page.evaluate(() => document.querySelector("h1")?.textContent)) === "Assistente");
     await page.goto(`${BASE}/recursos`, { waitUntil: "networkidle2" });
-    check("banco de recursos renderiza", await page.evaluate(() => document.querySelector("h1")?.textContent === "Recursos para incluir."));
+    check("banco de recursos renderiza", await page.evaluate(() => document.querySelector("h1")?.textContent === "Banco de recursos"));
     const bank = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('a[href^="/recursos/"]')];
       return { cards: cards.length, withPhoto: cards.filter((card) => card.querySelector('img[src*="activities"]')).length };

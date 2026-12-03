@@ -123,7 +123,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ) : null}
 
       {o.students === 0 ? (
-        <EmptyState character="resources" title="Ainda não há estudantes ativos neste recorte" hint="Quando houver estudantes cadastrados, os indicadores aparecem aqui." action={<Link href="/estudantes/novo" className="task-action">Cadastrar estudante</Link>} />
+        <EmptyState icon={AREA_ICONS.painel} title="Ainda não há estudantes ativos neste recorte" hint="Quando houver estudantes cadastrados, os indicadores aparecem aqui." action={<Link href="/estudantes/novo" className="task-action">Cadastrar estudante</Link>} />
       ) : view === "geral" ? (
         <>
           <LegacyAnchor anchors={LEGACY_ANCHORS} />

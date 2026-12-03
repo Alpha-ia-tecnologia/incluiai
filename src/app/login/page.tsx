@@ -9,7 +9,6 @@ import { isPlatformArea } from "@/lib/prisma";
 import { currentBrand } from "@/lib/tenant";
 import { LoginForm } from "@/components/login-form";
 import { PlatformLogin } from "@/components/plataforma/platform-login";
-import { Character } from "@/components/character";
 import { roleLabel } from "@/lib/roles";
 import { demoAccounts } from "@/lib/accounts";
 import { DEMO_PASSWORD } from "../../../prisma/demo-data.mjs";
@@ -99,7 +98,12 @@ export default async function LoginPage() {
 
           <div className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_180px] lg:grid-cols-[minmax(0,1fr)_144px] xl:grid-cols-[minmax(0,1fr)_180px]">
             <p className="font-display text-3xl font-bold leading-[1.14] tracking-[-0.045em] text-on-navy sm:text-4xl lg:text-3xl xl:text-4xl">Muitas conexões.<br />Um só propósito.</p>
-            <Character variant="care" className="w-full" preload />
+            {/* A marca do município no lugar do personagem: quem entra reconhece a própria rede. */}
+            <span aria-hidden className="flex aspect-square w-full items-center justify-center rounded-3xl bg-paper-raised p-4 sm:p-6">
+              {brand?.logoUrl
+                ? <Image src={brand.logoUrl} alt="" width={160} height={160} unoptimized className="size-full object-contain" />
+                : <Sprout className="size-3/5 text-brand" strokeWidth={1.5} />}
+            </span>
           </div>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-on-navy-soft">Toda trajetória é única. Juntos, construímos caminhos para que cada estudante possa aprender e se desenvolver.</p>
 

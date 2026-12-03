@@ -3,7 +3,6 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, ClipboardCheck, Pencil, RotateCcw, Save, Send } from "lucide-react";
-import { Character } from "@/components/character";
 import { BUTTON_CLS } from "@/components/form-styles";
 import type { ActionResult } from "@/lib/action-result";
 import { brDay } from "@/lib/dates";
@@ -11,6 +10,7 @@ import {
   answerText, chatFormData, chipsAnswer, draftsFor, firstMissing, isAnswered, optionsOf,
   type ChatAnswer, type ChatAnswers, type ChatField, type Drafts,
 } from "@/lib/guided-chat";
+import { AREA_ICONS } from "@/components/icons";
 
 const NO_DRAFTS: Drafts = { text: "", chips: [], otherOpen: false };
 
@@ -129,7 +129,7 @@ export function ChatHeader({ title, badge, done = false, subtitle, counter, prog
   return (
     <header className="border-b border-line bg-gradient-to-r from-brand-soft/80 to-paper-raised px-5 py-4 sm:px-7">
       <div className="flex items-center gap-3">
-        <Character variant="ideas" className="w-12" />
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-paper-raised text-action-ink inset-ring inset-ring-line"><AREA_ICONS.assistente size={22} /></span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-base font-semibold text-ink">{title}</h2>
@@ -149,7 +149,7 @@ export function ChatHeader({ title, badge, done = false, subtitle, counter, prog
 export function ChatQuestion<C>({ field }: { field: ChatField<C> }) {
   return (
     <div className="flex items-start gap-3">
-      <Character variant="ideas" className="w-10" />
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-action-soft text-action-ink"><AREA_ICONS.assistente size={18} /></span>
       <div className="min-w-0">
         <p id={`pergunta-${field.key}`} className="max-w-xl rounded-2xl rounded-tl-sm bg-paper px-4 py-3 text-sm leading-relaxed text-ink shadow-sm">{field.question}</p>
         {field.hint ? <p className="mt-2 px-1 text-sm leading-relaxed text-ink-soft">{field.hint}</p> : null}

@@ -30,7 +30,7 @@ export default async function NoticesPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState character="care" title="Nenhum aviso ainda" hint="As novidades do acompanhamento aparecem aqui." />
+          <EmptyState title="Nenhum aviso ainda" hint="As novidades do acompanhamento aparecem aqui." />
         )}
         <Card>
           <SectionTitle>Como receber os avisos</SectionTitle>

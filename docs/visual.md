@@ -5,7 +5,10 @@ segue a apresentação da plataforma (outubro de 2026): azul-marinho e azul, a
 faixa azul-claro, amarelo e verde, personagens em azul-claro e a fonte Noto
 Sans, com títulos e números em negrito. Desde novembro de 2026, o marinho
 também é superfície: ele ancora cada tela (menu e herói) e o conteúdo fica em
-cartões brancos sobre um fundo cinza-azulado. Estas regras organizam o uso.
+cartões brancos sobre um fundo cinza-azulado. Desde dezembro de 2026, as telas
+da equipe têm tom de ferramenta de trabalho: cabeçalho sóbrio, botões
+retangulares, listas em tabela e personagens só onde o acolhimento é a função
+(`docs/plano-interface-profissional.md`). Estas regras organizam o uso.
 
 ## Cores
 
@@ -116,10 +119,10 @@ Uma escala só, nada abaixo de 12 px:
 
 | Classe | Raio | Uso |
 | --- | --- | --- |
-| `rounded-xl` | 12 | campos, botões quadrados, blocos dentro de cartões |
+| `rounded-control` (e `rounded-md`, `-lg`, `-xl`) | 10 | botões, campos, itens de menu, blocos dentro de cartões |
 | `rounded-2xl` | 22 | cartões |
 | `rounded-3xl` | 30 | quadros (`dash-board`) e heróis |
-| `rounded-full` | pílula | botões, selos, abas em pílula |
+| `rounded-full` | pílula | selos, filtros (`Segmented`), avatares e marcadores; nunca botão de ação |
 
 Valem em toda largura: no celular o cartão continua em 22 e o quadro em 30 (o
 respiro do quadro aperta para 8 px, concêntrico com o cartão). A moldura da
@@ -164,11 +167,16 @@ névoa, o painel aberto do Assistente e a barra de salvar presa no rodapé.
 - **`src/components/ui.tsx`:**
   - `PageHeader`: `level={2}` para o título de uma aba dentro da ficha do
     estudante, que já tem o h1 com o nome;
-  - `PageHero`: faixa em marinho com o personagem, nas telas principais;
-    `standalone` quando ela é a página inteira (erro, "não encontrado", aviso).
+  - `PageHeader`: o cabeçalho das telas da equipe: título, uma linha de
+    contexto e as ações à direita (no celular, a principal primeiro);
+  - `PageHero`: faixa em marinho com o personagem, só no portal da família, nas
+    telas da terapeuta e na Ajuda; `standalone` quando ela é a página inteira
+    (erro, "não encontrado", aviso).
     Sem sobretítulo: o título fala sozinho (o `eyebrow` só leva o selo de
     estado no painel da plataforma);
-  - `EmptyState`: com `character` e `action`;
+  - `EmptyState`: ícone num círculo (o do assunto da tela, de
+    `src/components/icons.ts`), título, dica e `action`; `character` só nas
+    telas de acolhimento (família, terapeuta, Minha jornada);
   - `ButtonLink`;
   - `Card`, `Badge`, `SectionTitle`.
 - **Lista de seleção:** o `<select>` nativo ganha a seta e o espaço da
@@ -292,9 +300,13 @@ um assunto:
 | Lâmpada | `ideas` | materiais, assistente, sugestões da IA, conversas guiadas |
 | Tela | `resources` | recursos, painel, cadastros, "não encontrado" |
 
-Use os personagens no herói das telas principais, nos estados vazios e nos
-momentos de conclusão (planejamento validado, conquistas). Pose ou personagem
-novo só com aprovação.
+Use os personagens só onde o acolhimento é a função: portal da família, telas
+da terapeuta, Ajuda, Minha jornada (com as boas-vindas da jornada no Início),
+jogos e telas de aviso (erro, "não encontrado", carteirinha). Nas telas da
+equipe, cabeçalho e estado vazio usam ícone, não personagem; a assinatura
+(degraus de quadrados) segue no cabeçalho da ficha do estudante. A tabela de
+assuntos acima vale dentro desses lugares. Pose ou personagem novo só com
+aprovação.
 
 ## Ficha do estudante
 

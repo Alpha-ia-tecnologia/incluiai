@@ -113,7 +113,7 @@ export default async function PlanningListPage({ searchParams }: { searchParams:
         </form>
         <p className="mb-3 text-sm text-ink-soft" role="status">{plural(plannings.length, "planejamento", "planejamentos")}{query ? ` para “${query}”` : ""}.</p>
         {plannings.length === 0 ? (
-          <EmptyState character="planning" title={query || mine ? "Nenhum planejamento encontrado." : "Nenhum planejamento ainda."} hint={query || mine ? "Tente outra busca." : "Comece em “Planejar atividade com DUA”, acima."} />
+          <EmptyState title={query || mine ? "Nenhum planejamento encontrado." : "Nenhum planejamento ainda."} hint={query || mine ? "Tente outra busca." : "Comece em “Planejar atividade com DUA”, acima."} />
         ) : (
           <ul className="grid min-w-0 gap-3 md:grid-cols-2">
             {plannings.map((item) => (

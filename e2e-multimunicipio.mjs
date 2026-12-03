@@ -33,6 +33,7 @@ const { check, finish } = report();
 const browser = await launchChrome({ args: [`--host-resolver-rules=MAP *.${DOMAIN} 127.0.0.1, MAP ${DOMAIN} 127.0.0.1`] });
 const newSession = () => openSession(browser, { width: 1280, height: 900 });
 const pathOf = (page) => new URL(page.url()).pathname;
+const headingOf = (page) => page.$eval("h1", (h1) => h1.textContent.trim()).catch(() => null);
 const isSession = (cookie) => cookie.name === SESSION_COOKIE;
 
 // Regras do visual-check: axe (WCAG 2.2 AA), um h1, sem rolagem horizontal a 320 px.
@@ -138,7 +139,7 @@ let cityCookies = [];
   for (const name of ["password", "confirm"]) await fill(page, `input[name="${name}"]`, "girassol na varanda azul");
   await clickByText(page, "Salvar a senha e continuar");
   await until(page, () => !location.pathname.startsWith("/login") && Boolean(document.querySelector("h1")));
-  check("município novo: a Secretaria entra no início", pathOf(page) === "/" && (await textOf(page)).includes("O que vamos fazer hoje?"), page.url());
+  check("município novo: a Secretaria entra no início", pathOf(page) === "/" && (await headingOf(page)) === "Início", page.url());
   const tokens = await page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);
     return { brand: style.getPropertyValue("--brand").trim().toLowerCase(), navy: style.getPropertyValue("--navy").trim().toLowerCase() };
@@ -237,7 +238,7 @@ await audit("login com a marca do município", `${CITY}/login`);
   back.on("pageerror", (error) => visitor.errors.push(error.message.slice(0, 200)));
   await back.goto(`${CITY}/indisponivel`, { waitUntil: "networkidle2" });
   check("reativar: a página de aviso volta ao início", pathOf(back) === "/", back.url());
-  check("reativar: a sessão de antes volta a valer", (await textOf(back)).includes("O que vamos fazer hoje?"), back.url());
+  check("reativar: a sessão de antes volta a valer", (await headingOf(back)) === "Início", back.url());
   check("suspender e reativar: sem erros de cliente", [...errors, ...visitor.errors].length === 0, [...errors, ...visitor.errors].join("; "));
   await visitor.ctx.close();
   await ctx.close();

@@ -46,9 +46,23 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
   await settle(wide.page);
   // Página muito longa não cabe numa captura inteira: fica só a parte de cima.
   if (OUT) await wide.page.screenshot({ path: join(OUT, `${label}.png`), fullPage: true }).catch(() => wide.page.screenshot({ path: join(OUT, `${label}.png`) }));
-  await wide.page.evaluate(() => document.querySelectorAll("details").forEach((item) => { item.open = true; }));
+  // Os menus (<details> com .menu-panel) abrem um de cada vez, como a pessoa usa:
+  // abertos todos juntos, um cobre o outro e o axe acusa alvo pequeno que não existe.
+  await wide.page.evaluate(() => document.querySelectorAll("details:not(:has(> .menu-panel))").forEach((item) => { item.open = true; }));
   await wide.page.addScriptTag({ path: AXE });
-  const violations = await wide.page.evaluate(async (tags) => (await window.axe.run(document, { runOnly: { type: "tag", values: tags } })).violations.map((v) => `${v.id}(${v.nodes.length}) ${v.nodes[0].target.join(" ")}`), TAGS);
+  const violations = await wide.page.evaluate(async (tags) => {
+    const run = async (context) => (await window.axe.run(context, { runOnly: { type: "tag", values: tags } })).violations;
+    const found = await run(document);
+    for (const menu of document.querySelectorAll("details:has(> .menu-panel)")) {
+      if (!menu.checkVisibility()) continue;
+      menu.open = true;
+      found.push(...(await run(menu)));
+      menu.open = false;
+    }
+    const byId = new Map();
+    for (const { id, nodes } of found) byId.set(id, [...(byId.get(id) ?? []), ...nodes]);
+    return [...byId].map(([id, nodes]) => `${id}(${nodes.length}) ${nodes[0].target.join(" ")}`);
+  }, TAGS);
   const h1 = await wide.page.evaluate(() => document.querySelectorAll("h1").length);
   // Tipografia: 12 px é só de selo e gráfico (frase, rótulo e título ficam em 14 px ou mais;
   // a carteirinha tem o tamanho do cartão impresso) e o placeholder tem contraste de texto.

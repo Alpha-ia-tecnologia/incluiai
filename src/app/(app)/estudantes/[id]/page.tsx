@@ -122,8 +122,8 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
           <SectionTitle>O que estamos trabalhando</SectionTitle>
           {objectives.length === 0 ? (
             <EmptyState
-              character="planning"
-              title="Vamos escolher o que trabalhar?"
+              icon={PART_ICONS.plano}
+              title="Nenhum objetivo definido"
               hint="No Plano de ensino, defina uma aprendizagem para acompanhar com o estudante."
               action={<Link href={`/estudantes/${id}/ppi`} className="task-action">Abrir plano de ensino</Link>}
             />

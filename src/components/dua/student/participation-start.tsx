@@ -26,7 +26,7 @@ export function ParticipationStart({ studentId, plannings }: { studentId: string
   return (
     <form onSubmit={open} className="grid min-w-0 gap-4" aria-busy={pending}>
       <fieldset className="min-w-0">
-        <legend className={labelCls}>Como você quer começar?</legend>
+        <legend className={labelCls}>Escolha como começar</legend>
         <div className="grid gap-1">
           <label className={`flex min-h-11 items-center gap-2 text-sm ${plannings.length ? "text-ink" : "text-ink-soft"}`}>
             <input type="radio" name="modo" value="existente" checked={mode === "existente"} disabled={!plannings.length} onChange={() => setMode("existente")} className="size-4 accent-[var(--brand)]" />

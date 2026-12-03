@@ -118,7 +118,7 @@ export default async function ApplicationsPage({ params }: { params: Promise<{ i
             ))}
           </ul>
         ) : (
-          <EmptyState character="planning" title="Nenhuma aplicação registrada" hint={validatedOptions.length ? "Registre a primeira no formulário acima." : "Registre aqui depois da validação."} />
+          <EmptyState title="Nenhuma aplicação registrada" hint={validatedOptions.length ? "Registre a primeira no formulário acima." : "Registre aqui depois da validação."} />
         )}
       </section>
     </div>

@@ -212,7 +212,7 @@ export default async function CensusPage() {
               </tbody>
             </table>
           ) : (
-            <EmptyState character="care" title="Nenhuma verificação ainda" hint="Aparecem nos horários da janela ou em Verificar agora." />
+            <EmptyState title="Nenhuma verificação ainda" hint="Aparecem nos horários da janela ou em Verificar agora." />
           )}
         </section>
       </div>

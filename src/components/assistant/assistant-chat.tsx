@@ -8,10 +8,10 @@ import type { ActionView, AssistantEvent, ConversationDetail, ConversationView, 
 import type { GardenOutcome } from "@/lib/assistant/garden-scenes";
 import { conversationHref, doneLabel } from "@/lib/assistant/catalog";
 import { ChatWait } from "@/components/garden-wait/garden-wait";
-import { Character } from "@/components/character";
 import { BUTTON_CLS, buttonCls, iconButtonCls } from "@/components/form-styles";
 import { IconButton } from "@/components/ui";
 import { Markdown } from "./markdown";
+import { AREA_ICONS } from "@/components/icons";
 
 type Live = { text: string; steps: ToolStep[] };
 // Estado do turno para o botão flutuante; globals.css desenha a marca pelo data-activity.
@@ -380,7 +380,7 @@ export function AssistantChat({ layout, enabled, suggestions, initial, conversat
 
   const welcome = (
     <div className="flex min-h-full flex-col items-center justify-center gap-4 py-2 text-center">
-      {layout === "popup" ? <Character variant="ideas" className="w-16" /> : null}
+      {layout === "popup" ? <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-action-soft text-action-ink"><AREA_ICONS.assistente size={26} /></span> : null}
       <div className="max-w-md">
         <p className="text-base font-medium text-ink">{enabled ? "Olá! Como posso ajudar?" : "Olá! Sou o assistente da plataforma."}</p>
         <p className="mt-1 text-sm leading-relaxed text-ink-soft">

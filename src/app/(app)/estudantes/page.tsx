@@ -334,7 +334,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             </>
           ) : !nominal && !searching ? null : <EmptyState title="Nenhum estudante encontrado" hint="Confira o nome digitado ou tire algum filtro para ver mais estudantes." action={<ButtonLink href={resetHref} variant="quiet" icon={X}>Limpar filtros</ButtonLink>} />}
         </>
-      ) : <EmptyState title="Cadastre o primeiro estudante" hint="Comece com nome, escola e turma. Depois, você poderá completar as informações de aprendizagem." action={<ButtonLink href="/estudantes/novo" icon={NewIcon}>Cadastrar primeiro estudante</ButtonLink>} />}
+      ) : <EmptyState icon={AREA_ICONS.estudantes} title="Cadastre o primeiro estudante" hint="Comece com nome, escola e turma. Depois, você poderá completar as informações de aprendizagem." action={<ButtonLink href="/estudantes/novo" icon={NewIcon}>Cadastrar primeiro estudante</ButtonLink>} />}
 
       {nominal && classes.length && !registering && !action ? (
         <details className="mt-10 rounded-2xl border border-line bg-paper-raised">

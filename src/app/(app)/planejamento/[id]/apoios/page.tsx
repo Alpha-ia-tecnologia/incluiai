@@ -134,7 +134,7 @@ export default async function SupportsPage({ params, searchParams }: { params: P
             ))}
           </ol>
         ) : (
-          <EmptyState character="planning" title="Nenhum apoio individual que você possa ver" hint="Escolha um estudante acima para planejar o apoio dele nesta atividade." />
+          <EmptyState title="Nenhum apoio individual que você possa ver" hint="Escolha um estudante acima para planejar o apoio dele nesta atividade." />
         )}
       </section>
     </div>

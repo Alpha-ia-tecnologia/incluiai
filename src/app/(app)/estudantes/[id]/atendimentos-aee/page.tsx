@@ -95,7 +95,7 @@ export default async function AeeSessionsPage({ params }: { params: Promise<{ id
               })}
             </ul>
           ) : (
-            <EmptyState character="care" title="Nenhum atendimento registrado" hint={canRecord ? "Registre acima depois de cada atendimento previsto." : undefined} />
+            <EmptyState title="Nenhum atendimento registrado" hint={canRecord ? "Registre acima depois de cada atendimento previsto." : undefined} />
           )}
         </section>
       </div>

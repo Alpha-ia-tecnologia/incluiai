@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-19T03:45:33+00:00",
+  "generatedAt": "2026-12-03T12:00:00+00:00",
   "title": "Design System: IncluiEdu",
   "extensions": {
     "colorMeta": {
@@ -597,12 +597,16 @@
         "purpose": "Número em destaque (hoje, só nos jogos)."
       },
       "headline": {
-        "displayName": "Título de página",
-        "purpose": "h1 no computador (heróis e cabeçalhos)."
+        "displayName": "Título do herói",
+        "purpose": "Título do herói marinho (família, terapeuta, telas de aviso, boas-vindas), 40 px."
+      },
+      "headline-page": {
+        "displayName": "Headline de página",
+        "purpose": "Título de página comum (PageHeader, h1) no computador, 32 px; número do placar do Painel."
       },
       "headline-mobile": {
         "displayName": "Título de página no celular",
-        "purpose": "h1 no celular, onde palavras longas não cabem a 40 px."
+        "purpose": "h1 no celular (24 px), onde palavras longas não cabem."
       },
       "title": {
         "displayName": "Título de seção",
@@ -610,7 +614,7 @@
       },
       "body-reading": {
         "displayName": "Leitura",
-        "purpose": "Texto corrido, títulos de cartão, menu lateral."
+        "purpose": "Texto corrido, títulos de cartão e de caixa, botão grande."
       },
       "body": {
         "displayName": "Interface",
@@ -629,12 +633,12 @@
       {
         "name": "e1",
         "value": "0 2px 8px rgb(11 53 80 / 0.03)",
-        "purpose": "Repouso: marcas pequenas sobre gráficos e trilhas, itens soltos sem borda, período escolhido no Painel."
+        "purpose": "Repouso: marcas pequenas sobre gráficos e trilhas, itens soltos sem borda, opção escolhida no grupo segmentado."
       },
       {
         "name": "e2",
         "value": "0 8px 24px rgb(11 53 80 / 0.08)",
-        "purpose": "Flutuante: cartão-link no hover, barra do celular, Assistente, menus."
+        "purpose": "Flutuante: cartão-link no hover, barra do celular, menus (conta, Mais, Exportar, ⋯ das linhas)."
       },
       {
         "name": "sticky",
@@ -659,7 +663,7 @@
       {
         "name": "shell-assistant",
         "value": "0 24px 70px rgb(11 53 80 / 0.22)",
-        "purpose": "Exceção da moldura: o painel aberto do Assistente, por cima do conteúdo."
+        "purpose": "Exceção da moldura: o que abre por cima de todo o conteúdo (painel do Assistente e busca rápida)."
       },
       {
         "name": "shell-save-bar",
@@ -718,12 +722,17 @@
       {
         "name": "desktop",
         "value": "1279px",
-        "purpose": "Coluna lateral do início desce."
+        "purpose": "Lateral do Início desce; tabelas de lista viram cartões."
       },
       {
         "name": "wide",
         "value": "1720px",
         "purpose": "Moldura centrada (máx. 1680 px)."
+      },
+      {
+        "name": "short",
+        "value": "max-height: 860px",
+        "purpose": "Itens do menu lateral encolhem para 36 px; o menu da coordenação cabe sem rolar."
       }
     ]
   },
@@ -732,25 +741,33 @@
       "name": "Botão primário",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "A ação da tela: pílula azul com texto branco, 44 px de altura.",
-      "html": "<button class=\"ds-btn-primary\">Salvar registro</button>",
-      "css": ".ds-btn-primary { font-family: var(--font-noto), system-ui, sans-serif; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 9999px; padding: 10px 20px; background: var(--brand); color: #fff; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 160ms ease; } .ds-btn-primary:hover { background: var(--brand-strong); } .ds-btn-primary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; } .ds-btn-primary:disabled { opacity: 0.6; pointer-events: none; }"
+      "description": "A ação mais importante da área: retângulo azul de cantos de 10 px, texto branco, ícone à esquerda; 36, 44 ou 52 px de altura.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/></svg> Salvar registro</button> <button class=\"ds-btn ds-btn-primary ds-btn-sm\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> Novo</button>",
+      "css": ".ds-btn { font-family: var(--font-noto), system-ui, sans-serif; position: relative; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; } .ds-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; } .ds-btn:disabled { opacity: 0.6; pointer-events: none; } .ds-btn-sm { min-height: 36px; padding: 6px 12px; } .ds-btn-sm::after { content: ''; position: absolute; inset: -4px; } .ds-btn-primary { background: var(--brand); color: #fff; } .ds-btn-primary:hover { background: var(--brand-strong); }"
     },
     {
       "name": "Botão secundário",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Ação de apoio: pílula azul-brisa com texto azul firme.",
-      "html": "<button class=\"ds-btn-secondary\">Ditar texto</button>",
-      "css": ".ds-btn-secondary { font-family: var(--font-noto), system-ui, sans-serif; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 9999px; padding: 10px 20px; background: var(--brand-soft); color: var(--brand-strong); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 160ms ease; } .ds-btn-secondary:hover { background: var(--lilac); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }"
+      "description": "Ação frequente ao lado da principal: azul-brisa com texto azul firme, cantos de 10 px.",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> Nova orientação</button>",
+      "css": ".ds-btn-secondary { font-family: var(--font-noto), system-ui, sans-serif; position: relative; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; background: var(--brand-soft); color: var(--brand-strong); } .ds-btn-secondary:hover { background: var(--lilac); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }"
     },
     {
       "name": "Botão discreto",
       "kind": "button",
       "refersTo": "button-quiet",
-      "description": "Cancelar, filtrar e navegar: pílula branca com borda fina.",
-      "html": "<button class=\"ds-btn-quiet\">Cancelar</button>",
-      "css": ".ds-btn-quiet { font-family: var(--font-noto), system-ui, sans-serif; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 9999px; padding: 10px 16px; background: var(--paper-raised); color: var(--ink); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: border-color 160ms ease; } .ds-btn-quiet:hover { border-color: var(--ink-soft); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }"
+      "description": "Ação de apoio (Imprimir, Exportar, Abrir plano, cancelar): branco com borda fina, cantos de 10 px.",
+      "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/></svg> Imprimir</button>",
+      "css": ".ds-btn-quiet { font-family: var(--font-noto), system-ui, sans-serif; position: relative; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; border: 1px solid var(--line); background: var(--paper-raised); color: var(--ink); } .ds-btn-quiet:hover { border-color: var(--ink-soft); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }"
+    },
+    {
+      "name": "Botão fantasma e só ícone",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "Ações em linhas de tabela e barras de ferramentas: sem fundo, azul-brisa no hover; o só ícone tem nome acessível e dica.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg> Limpar filtros</button> <button class=\"ds-icon-btn\" aria-label=\"Mais ações: Ana Souza\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg><span class=\"ds-tip\" aria-hidden=\"true\">Mais ações: Ana Souza</span></button>",
+      "css": ".ds-btn-ghost { font-family: var(--font-noto), system-ui, sans-serif; position: relative; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; background: transparent; color: var(--brand-strong); } .ds-btn-ghost:hover, .ds-icon-btn:hover { background: var(--brand-soft); } .ds-btn-ghost:focus-visible, .ds-icon-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; } .ds-icon-btn { position: relative; display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: transparent; color: var(--brand-strong); cursor: pointer; transition: background 160ms ease; } .ds-tip { font-family: var(--font-noto), system-ui, sans-serif; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; border-radius: 8px; background: var(--ink-strong); padding: 4px 8px; color: #fff; font-size: 0.75rem; font-weight: 500; pointer-events: none; opacity: 0; transition: opacity 120ms ease; } .ds-icon-btn:hover > .ds-tip, .ds-icon-btn:focus-visible > .ds-tip { opacity: 1; }"
     },
     {
       "name": "Campo de texto",
@@ -758,7 +775,7 @@
       "refersTo": "input",
       "description": "Campo com rótulo acima e dica ligada; foco com borda azul e halo azul-céu.",
       "html": "<label class=\"ds-field\"><span class=\"ds-label\">Conte o que você observou</span><span class=\"ds-hint\">Opcional</span><input class=\"ds-input\" placeholder=\"Ex.: reconheceu o próprio nome\"></label>",
-      "css": ".ds-field { font-family: var(--font-noto), system-ui, sans-serif; display: block; max-width: 420px; } .ds-label { display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: var(--ink); } .ds-hint { display: block; margin-bottom: 8px; font-size: 0.75rem; color: var(--ink-soft); } .ds-input { font-family: var(--font-noto), system-ui, sans-serif; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; background: var(--paper); color: var(--ink); font-size: 0.875rem; transition: border-color 160ms ease, box-shadow 160ms ease; } .ds-input::placeholder { color: var(--ink-soft); opacity: 0.7; } .ds-input:focus { outline: none; border-color: var(--brand); box-shadow: var(--shadow-glow); }"
+      "css": ".ds-field { font-family: var(--font-noto), system-ui, sans-serif; display: block; max-width: 420px; } .ds-label { display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: var(--ink); } .ds-hint { display: block; margin-bottom: 8px; font-size: 0.75rem; color: var(--ink-soft); } .ds-input { font-family: var(--font-noto), system-ui, sans-serif; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; background: var(--paper); color: var(--ink); font-size: 0.875rem; transition: border-color 160ms ease, box-shadow 160ms ease; } .ds-input::placeholder { color: var(--ink-soft); opacity: 0.7; } .ds-input:focus { outline: none; border-color: var(--brand); box-shadow: var(--shadow-glow); }"
     },
     {
       "name": "Lista de seleção",
@@ -766,7 +783,7 @@
       "refersTo": "input",
       "description": "O select nativo com a seta azul da plataforma.",
       "html": "<select class=\"ds-select\"><option>Escolha o apoio que o estudante precisou</option><option>Instrução verbal</option></select>",
-      "css": ".ds-select { font-family: var(--font-noto), system-ui, sans-serif; width: 100%; max-width: 420px; min-height: 44px; appearance: none; border: 1px solid var(--line); border-radius: 12px; padding: 8px 40px 8px 14px; background: var(--paper) var(--select-arrow) no-repeat right 14px center / 16px; color: var(--ink); font-size: 0.875rem; } .ds-select:focus { outline: none; border-color: var(--brand); box-shadow: var(--shadow-glow); }"
+      "css": ".ds-select { font-family: var(--font-noto), system-ui, sans-serif; width: 100%; max-width: 420px; min-height: 44px; appearance: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 40px 8px 14px; background: var(--paper) var(--select-arrow) no-repeat right 14px center / 16px; color: var(--ink); font-size: 0.875rem; } .ds-select:focus { outline: none; border-color: var(--brand); box-shadow: var(--shadow-glow); }"
     },
     {
       "name": "Cartão",
@@ -788,17 +805,41 @@
       "name": "Selo suave",
       "kind": "chip",
       "refersTo": "badge-neutral",
-      "description": "Badge: situação de um registro, prazo na fila do Início, rótulos e contagens. Rótulo nunca em cor de estado.",
-      "html": "<span class=\"ds-badge ds-badge-info\">AEE 2x por semana</span> <span class=\"ds-badge ds-badge-neutral\">em 3 dias</span> <span class=\"ds-badge ds-badge-alert\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg> há 18 dias</span> <span class=\"ds-badge ds-badge-good\">Validado</span>",
+      "description": "Badge: rótulos e contagens. Rótulo nunca em cor de estado; a situação de um registro usa a Situação (StatusBadge).",
+      "html": "<span class=\"ds-badge ds-badge-info\">AEE 2x por semana</span> <span class=\"ds-badge ds-badge-neutral\">3 objetivos</span> <span class=\"ds-badge ds-badge-alert\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg> há 18 dias</span> <span class=\"ds-badge ds-badge-good\">Validado</span>",
       "css": ".ds-badge { font-family: var(--font-noto), system-ui, sans-serif; display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; } .ds-badge-info { background: var(--brand-soft); color: var(--brand-strong); } .ds-badge-neutral { background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--ink-soft); } .ds-badge-alert { background: var(--coral-soft); color: var(--coral); } .ds-badge-good { background: var(--green-soft); color: var(--green); }"
     },
     {
-      "name": "Herói e menu no marinho",
+      "name": "Situação",
+      "kind": "chip",
+      "refersTo": "status-badge-done",
+      "description": "StatusBadge: a situação de um registro ou tarefa, com ícone, palavra e cor juntos.",
+      "html": "<span class=\"ds-status ds-status-done\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg> Concluído</span> <span class=\"ds-status ds-status-soon\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg> Vence em 3 dias</span> <span class=\"ds-status ds-status-late\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg> Registro atrasado</span>",
+      "css": ".ds-status { font-family: var(--font-noto), system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; } .ds-status-done { background: var(--green-soft); color: var(--green); } .ds-status-soon { background: var(--amber-soft); color: var(--amber); } .ds-status-late { background: var(--coral-soft); color: var(--coral); }"
+    },
+    {
+      "name": "Filtro aplicado",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Chip removível de um filtro de lista: pílula azul-brisa com X; tocar tira o filtro.",
+      "html": "<a class=\"ds-filter-chip\" href=\"#\">Escola Municipal Rio Claro <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg><span class=\"ds-sr\">: tirar este filtro</span></a>",
+      "css": ".ds-filter-chip { font-family: var(--font-noto), system-ui, sans-serif; position: relative; display: inline-flex; min-height: 32px; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 9999px; background: var(--brand-soft); padding: 0 10px 0 12px; font-size: 0.8125rem; font-weight: 500; color: var(--brand-strong); text-decoration: none; transition: background 160ms ease; } .ds-filter-chip::after { content: ''; position: absolute; inset: -6px 0; } .ds-filter-chip:hover { background: var(--lilac); } .ds-filter-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; } .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }"
+    },
+    {
+      "name": "Menu lateral e herói no marinho",
       "kind": "nav",
       "refersTo": "hero-navy",
-      "description": "O bloco marinho da tela: título em on-navy, apoio em on-navy-soft, ação e item ativo em azul-céu.",
-      "html": "<div class=\"ds-navy-wrap\"><nav class=\"ds-rail\" aria-label=\"Menu\"><a class=\"ds-rail-link\" aria-current=\"page\" href=\"#\">Início</a><a class=\"ds-rail-link\" href=\"#\">Estudantes</a><a class=\"ds-rail-link\" href=\"#\">Painel de indicadores</a></nav><section class=\"ds-hero\"><h1 class=\"ds-hero-title\">O que vamos fazer hoje?</h1><p class=\"ds-hero-lede\">Três estudantes esperam o registro desta semana.</p><a class=\"ds-hero-action\" href=\"#\">Registrar uma aula</a></section></div>",
-      "css": ".ds-navy-wrap { font-family: var(--font-noto), system-ui, sans-serif; display: flex; gap: 24px; flex-wrap: wrap; background: var(--paper); padding: 16px; } .ds-rail { display: flex; flex-direction: column; gap: 4px; width: 240px; border-radius: 22px; background: var(--navy); padding: 20px 12px; } .ds-rail-link { display: flex; min-height: 52px; align-items: center; border-radius: 12px; padding: 13px 14px; color: var(--on-navy-soft); font-size: 1rem; text-decoration: none; transition: background 160ms ease, color 160ms ease; } .ds-rail-link:hover { background: var(--navy-hover); color: var(--on-navy); } .ds-rail-link[aria-current=\"page\"] { background: var(--accent-sky); color: var(--ink-strong); font-weight: 500; } .ds-rail-link:focus-visible, .ds-hero-action:focus-visible { outline: 2px solid var(--accent-sky); outline-offset: 4px; } .ds-hero { flex: 1; min-width: 260px; border-radius: 30px; background: var(--navy); color: var(--on-navy); padding: 32px; } .ds-hero-title { margin: 0; font-size: 2.5rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; } .ds-hero-lede { margin: 12px 0 20px; color: var(--on-navy-soft); font-size: 1rem; } .ds-hero-action { display: inline-flex; min-height: 48px; align-items: center; border-radius: 9999px; padding: 12px 20px; background: var(--accent-sky); color: var(--ink-strong); font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background 160ms ease; } .ds-hero-action:hover { background: var(--on-navy); }"
+      "description": "O marinho da moldura: menu em grupos com itens de 42 px e ativo em azul-céu; herói só nas telas da família, da terapeuta e de aviso.",
+      "html": "<div class=\"ds-navy-wrap\"><nav class=\"ds-rail\" aria-label=\"Menu\"><p class=\"ds-rail-title\">Dia a dia</p><a class=\"ds-rail-link\" aria-current=\"page\" href=\"#\">Início</a><a class=\"ds-rail-link\" href=\"#\">Estudantes</a><p class=\"ds-rail-title\">Acompanhamento</p><a class=\"ds-rail-link\" href=\"#\">Painel de indicadores</a></nav><section class=\"ds-hero\"><h1 class=\"ds-hero-title\">Acompanhar a Ana</h1><p class=\"ds-hero-lede\">O que ela fez esta semana e o que está aprendendo.</p><a class=\"ds-hero-action\" href=\"#\">Contar para a escola</a></section></div>",
+      "css": ".ds-navy-wrap { font-family: var(--font-noto), system-ui, sans-serif; display: flex; gap: 24px; flex-wrap: wrap; background: var(--paper); padding: 16px; } .ds-rail { display: flex; flex-direction: column; gap: 2px; width: 248px; border-radius: 22px; background: var(--navy); padding: 18px 12px 12px; } .ds-rail-title { margin: 14px 12px 4px; font-size: 0.75rem; font-weight: 600; color: var(--on-navy-soft); } .ds-rail-title:first-child { margin-top: 0; } .ds-rail-link { display: flex; min-height: 42px; align-items: center; gap: 12px; border-radius: 10px; padding: 8px 12px; color: var(--on-navy-soft); font-size: 0.9375rem; white-space: nowrap; text-decoration: none; transition: background 160ms ease, color 160ms ease; } .ds-rail-link:hover { background: var(--navy-hover); color: var(--on-navy); } .ds-rail-link[aria-current=\"page\"] { background: var(--accent-sky); color: var(--ink-strong); font-weight: 500; } .ds-rail-link:focus-visible, .ds-hero-action:focus-visible { outline: 2px solid var(--accent-sky); outline-offset: 4px; } .ds-hero { flex: 1; min-width: 260px; border-radius: 30px; background: var(--navy); color: var(--on-navy); padding: 32px; } .ds-hero-title { margin: 0; font-size: 2.5rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; } .ds-hero-lede { margin: 12px 0 20px; color: var(--on-navy-soft); font-size: 1rem; } .ds-hero-action { display: inline-flex; min-height: 44px; align-items: center; border-radius: 10px; padding: 10px 16px; background: var(--accent-sky); color: var(--ink-strong); font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background 160ms ease; } .ds-hero-action:hover { background: var(--on-navy); }"
+    },
+    {
+      "name": "Abas de página",
+      "kind": "nav",
+      "refersTo": "page-tab",
+      "description": "Vistas do Painel (e o mesmo desenho nas abas da ficha): ícone e nome, a atual sublinhada em azul.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Vistas do painel\"><a class=\"ds-tab\" aria-current=\"page\" href=\"#\">Visão geral</a><a class=\"ds-tab\" href=\"#\">Objetivos</a><a class=\"ds-tab\" href=\"#\">Aulas</a><a class=\"ds-tab\" href=\"#\">Família</a></nav>",
+      "css": ".ds-tabs { font-family: var(--font-noto), system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 2px 4px; border-bottom: 1px solid var(--line); } .ds-tab { position: relative; display: inline-flex; min-height: 44px; align-items: center; gap: 6px; border-radius: 10px 10px 0 0; padding: 0 12px; font-size: 0.875rem; color: var(--ink-soft); text-decoration: none; transition: color 160ms ease, background 160ms ease; } .ds-tab:hover { color: var(--ink); background: var(--surface-muted); } .ds-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; } .ds-tab[aria-current=\"page\"] { color: var(--brand-strong); font-weight: 500; } .ds-tab[aria-current=\"page\"]::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--brand); }"
     },
     {
       "name": "Degraus de apoio",
@@ -811,13 +852,15 @@
   ],
   "narrative": {
     "northStar": "Menos apoio, mais autonomia",
-    "overview": "**Creative North Star: \"Menos apoio, mais autonomia\"**\n\nO IncluiEdu gira em torno da trajetória do estudante. A linha do apoio liga o registro de aula, a ficha, o Painel e o portal da família: cada tela responde, de um jeito ou de outro, se o estudante está precisando de menos ajuda do que antes. O sistema visual existe para tornar essa resposta legível num relance, no intervalo entre aulas e no celular. A assinatura do produto, os **Degraus de apoio**, é a forma gráfica dessa ideia: quadrados que sobem conforme o estudante ganha autonomia. Ela aparece no cabeçalho da ficha, nos cartões do Resumo, na Evolução, no cartão depois de salvar uma aula, no portal da família e no Painel, sempre com o mesmo desenho.\n\nO tom é **calmo e preciso**. O marinho e o azul seguram a tela; o conteúdo fica em cartões brancos sobre um papel cinza-azulado, com um único bloco marinho por tela (além do menu) ancorando a leitura. A cor de estado (verde, âmbar, laranja, coral) só aparece quando um limite é cruzado, e sempre acompanhada de palavras e ícone; rótulos (gostos, barreiras, serviços) nunca usam cor de estado. Os personagens em azul-claro aparecem só nas boas-vindas, nos estados vazios e nos momentos de conclusão. Nada de decoração nova. A densidade é de ferramenta de trabalho (modo Operate): varredura e consistência valem mais que expressão. O tom é pedagógico, nunca clínico.\n\n`docs/visual.md` é o caderno de regras detalhado do projeto (tokens, escala, cantos, kit de formulário, moldura no celular, \"Menos texto\", assinatura, personagens, movimento); este DESIGN.md é o resumo legível por máquina, e os dois dizem a mesma coisa.",
+    "overview": "O IncluiEdu gira em torno da trajetória do estudante. A linha do apoio liga o registro de aula, a ficha, o Painel e o portal da família: cada tela responde, de um jeito ou de outro, se o estudante está precisando de menos ajuda do que antes. O sistema visual existe para tornar essa resposta legível num relance, no intervalo entre aulas e no celular. A assinatura do produto, os **Degraus de apoio**, é a forma gráfica dessa ideia: quadrados que sobem conforme o estudante ganha autonomia. Ela aparece no cabeçalho da ficha, nos cartões do Resumo, na Evolução, no cartão depois de salvar uma aula, no portal da família e no Painel, sempre com o mesmo desenho.\n\nO tom é **calmo, preciso e profissional**. O marinho segura a moldura (menu lateral e barra do celular); o conteúdo fica em cartões e tabelas brancos sobre um papel cinza-azulado. As telas da equipe abrem com um cabeçalho sóbrio (título, uma linha de contexto e as ações à direita), não com um herói marinho. A cor de estado (verde, âmbar, laranja, coral) só aparece quando um limite é cruzado, e sempre acompanhada de palavras e ícone; rótulos (gostos, barreiras, serviços) nunca usam cor de estado. Cada conceito tem um ícone só, tirado do dicionário de ícones. Os personagens em azul-claro ficam onde o acolhimento é a função: portal da família, telas da terapeuta, Ajuda, Minha jornada, jogos e telas de aviso. A densidade é de ferramenta de trabalho (modo Operate): varredura e consistência valem mais que expressão. O tom é pedagógico, nunca clínico.\n\n`docs/visual.md` é o caderno de regras detalhado do projeto (tokens, escala, cantos, kit de formulário, moldura no celular, \"Menos texto\", assinatura, personagens, movimento); este DESIGN.md é o resumo legível por máquina. `docs/plano-interface-profissional.md` registra a reforma de interface (botões, ícones, estrutura, listas, ficha, Início, Painel, formulários, configurações e tom) que este arquivo descreve como ela ficou no código.",
     "keyCharacteristics": [
-      "Marinho como âncora: menu lateral, barra do celular e um herói por tela, com troca de papéis de cor (`surface-navy`).",
-      "Cartões brancos com borda fina sobre papel cinza-azulado; profundidade por tom, não por sombra.",
+      "Marinho como moldura: menu lateral em grupos e barra do celular; no conteúdo, só nas telas da família, da terapeuta, de aviso, nas boas-vindas da jornada e no login, com troca de papéis de cor (`surface-navy`).",
+      "Cabeçalho comum nas telas da equipe: título, data ou contexto numa linha, ações à direita (a principal por último).",
+      "Cartões e tabelas brancos com borda fina sobre papel cinza-azulado; profundidade por tom, não por sombra.",
       "Uma família tipográfica (Noto Sans), títulos e números em negrito; 12 px só em selo e gráfico.",
-      "Quatro cantos: 12, 22, 30 e pílula (a moldura da tela, 32, é a única exceção).",
-      "Cor de estado só quando um limite é cruzado, sempre com palavra e ícone; o nível de apoio e os rótulos são neutros.",
+      "Quatro cantos: 10 (botões, campos, blocos internos), 22, 30 e pílula (só selos, filtros e chips); a moldura da tela, 32, é a única exceção.",
+      "Um ícone por conceito, do dicionário em `src/components/icons.ts`; situação sempre com ícone, palavra e cor.",
+      "Cor de estado só quando um limite é cruzado; o nível de apoio e os rótulos são neutros.",
       "Os Degraus de apoio, com o mesmo desenho em toda tela que mostra apoio por aula.",
       "Menos texto: dizer uma vez, rótulo no lugar de frase, seção vazia some."
     ],
@@ -834,7 +877,7 @@
       },
       {
         "name": "The Um Marinho Rule",
-        "body": "Um bloco marinho por tela, além do menu. Dentro dele, texto só em `on-navy`/`on-navy-soft` e ação em azul-céu; nunca `ink`, `ink-soft` ou `brand` sobre o marinho. Os componentes leem os papéis (`action`, `surface-ink`…) que `surface-navy` troca, e não fixam cor dentro dele (na impressão, o marinho vira papel claro).",
+        "body": "No máximo um bloco marinho por tela, além do menu, e as telas da equipe não têm nenhum: abrem com o cabeçalho comum (`PageHeader`). O marinho no conteúdo fica para o herói da família, da terapeuta e das telas de aviso, para as boas-vindas da jornada e para o login. Dentro dele, texto só em `on-navy`/`on-navy-soft` e ação em azul-céu; nunca `ink`, `ink-soft` ou `brand` sobre o marinho. Os componentes leem os papéis (`action`, `surface-ink`…) que `surface-navy` troca, e não fixam cor dentro dele (na impressão, o marinho vira papel claro).",
         "section": "colors"
       },
       {
@@ -864,22 +907,22 @@
       },
       {
         "name": "The Um Próximo Passo Rule",
-        "body": "Cada tela da ficha tem uma só ação principal visível: o cartão de etapas no Resumo, o botão do cabeçalho nas outras abas.",
+        "body": "Cada tela tem uma só ação principal visível: na ficha, o botão do próximo passo no cabeçalho; no Início, o botão do dia; numa linha de tabela, uma ação, e o resto no menu ⋯.",
         "section": "layout"
       },
       {
         "name": "The Um Nome por Passo Rule",
-        "body": "Cada coisa tem um nome em todas as telas: os passos da trilha vêm de `TRAIL_STEPS` (abas, etapas, Minha jornada, Ajuda, Painel); o planejamento da turma é \"Planejamento com DUA\" (a vista do passo Atividade é \"Planejar com DUA\"); o que o terapeuta envia é \"orientação\". Botão pode usar o verbo; o passo se chama pelo substantivo.",
+        "body": "Cada coisa tem um nome em todas as telas: os passos da trilha vêm de `TRAIL_STEPS` (abas, Minha jornada, Ajuda, Painel); o planejamento da turma é \"Planejamento com DUA\" (no menu, \"Planejamento DUA\"; a vista do passo Atividade é \"Planejar com DUA\"); o que o terapeuta envia é \"orientação\". Botão pode usar o verbo; o passo se chama pelo substantivo.",
         "section": "layout"
       },
       {
         "name": "The Plano em Repouso Rule",
-        "body": "Cartões ficam planos e com borda em repouso; a sombra Flutuante é só para o que flutua ou responde ao hover. Nenhuma sombra dura deslocada.",
+        "body": "Cartões e tabelas ficam planos e com borda em repouso; a sombra Flutuante é só para o que flutua ou responde ao hover. Nenhuma sombra dura deslocada.",
         "section": "elevation"
       },
       {
         "name": "The Exceções da Moldura Rule",
-        "body": "Três peças da moldura têm sombra própria, e só elas: a moldura da aplicação sobre a névoa (`0 20px 70px`, 8%), o painel aberto do Assistente (`0 24px 70px`, 22%, por cima do conteúdo) e a barra de salvar presa no rodapé (a Flutuante mais uma sombra curta para cima). Nenhum componente novo copia esses valores.",
+        "body": "Só estas peças têm sombra própria: a moldura da aplicação sobre a névoa (`0 20px 70px`, 8%), o que abre por cima de todo o conteúdo (o painel do Assistente e a busca rápida: `0 24px 70px`, 22%) e a barra de salvar presa no rodapé (a Flutuante mais uma sombra curta para cima). Nenhum componente novo copia esses valores.",
         "section": "elevation"
       },
       {
@@ -891,29 +934,42 @@
         "name": "The Mesmo Desenho Rule",
         "body": "Onde houver nível de apoio por aula, a marca é `SupportSteps` (ou `StepSquare` num quadro agregado do Painel), nunca um gráfico de linha ou uma régua colorida próprios.",
         "section": "components"
+      },
+      {
+        "name": "The Um Ícone por Conceito Rule",
+        "body": "Ícone vem de `src/components/icons.ts`. Se um conceito novo precisa de ícone, ele entra no dicionário primeiro; nenhum \"Salvar\" com quatro ícones diferentes.",
+        "section": "components"
       }
     ],
     "dos": [
       "**Do** usar só os tokens de `src/app/globals.css` e os papéis de cor (`action`, `surface-ink`…), para que o marinho e o tema do município funcionem sem opção.",
-      "**Do** mostrar o nível de apoio em marinho e azul, e dar cor de estado só ao selo de tendência, sempre com palavra e ícone (The Cor pela Tendência Rule).",
+      "**Do** mostrar o nível de apoio em marinho e azul, e dar cor de estado só ao selo de tendência e à situação, sempre com palavra e ícone (The Cor pela Tendência Rule).",
       "**Do** usar os Degraus de apoio onde houver nível de apoio por aula: cabeçalho da ficha, Resumo, Registrar aula, cartão depois de salvar, Evolução, portal da família, Painel.",
-      "**Do** manter um bloco marinho por tela, além do menu, com ação em azul-céu dentro dele.",
+      "**Do** abrir as telas da equipe com o cabeçalho comum (`PageHeader`): título, uma linha de contexto e as ações à direita, a principal por último e as raras no \"Mais\".",
+      "**Do** usar `buttonCls`/`BUTTON_CLS`, `ButtonLink`, `IconButton` e `IconLink` para todo botão: canto de 10 px, uma ação principal por área, tamanho pequeno em tabelas e barras de ferramentas.",
+      "**Do** pegar todo ícone do dicionário (`AREA_ICONS`, `PART_ICONS`, `TAB_ICONS`, `ACTION_ICONS`, `STATUS_ICONS`, `EMPTY_ICON`) e mostrar situação com `StatusBadge` (ícone, texto e cor juntos).",
+      "**Do** mostrar listas em tabela (`.data-table`) com uma ação visível por linha e o resto no menu ⋯, filtros que aplicam sozinhos e chips removíveis; abaixo de 1280 px, cartões.",
       "**Do** usar o azul da marca para quantidade sem juízo nos gráficos e os sinais (lima, amarelo, laranja) só para estado, sempre com o valor também em texto.",
-      "**Do** usar `StatusPill` para o estado de um dado e `Badge` para a situação de um registro, rótulos e contagens.",
-      "**Do** garantir 44 px nos alvos de toque (botões, links soltos ou em lista, chips que agem, abas, `summary`, botões de ícone; link dentro de frase fica de fora), contraste de 4.5:1 no texto e no placeholder (3:1 em gráficos), foco visível e nenhuma rolagem lateral a 320 px.",
+      "**Do** usar `StatusPill` para o estado de um dado, `StatusBadge` para a situação de um registro ou tarefa e `Badge` para rótulos e contagens.",
+      "**Do** garantir 44 px nos alvos de toque (botões, inclusive o pequeno pela área ampliada, links soltos ou em lista, chips que agem, abas, `summary`, botões de ícone; link dentro de frase fica de fora), contraste de 4.5:1 no texto e no placeholder (3:1 em gráficos), foco visível e nenhuma rolagem lateral a 320 px.",
       "**Do** dizer uma vez: rótulo no lugar de frase, seção vazia some, explicação de leitura atrás de \"Como ler\"; um nome por coisa em todas as telas.",
       "**Do** escrever para a família em palavras do dia a dia (\"com uma dica falada ou visual\"), nunca com a escala de 0 a 5 nem com códigos.",
-      "**Do** usar personagens só nas boas-vindas, nos estados vazios e nos momentos de conclusão, sempre decorativos (`aria-hidden`)."
+      "**Do** usar personagens só no portal da família, nas telas da terapeuta, na Ajuda, em Minha jornada (com as boas-vindas da jornada no Início), nos jogos e nas telas de aviso, sempre decorativos (`aria-hidden`); nas telas da equipe, o estado vazio usa o ícone."
     ],
     "donts": [
       "**Don't** pintar nível de apoio de âmbar, laranja ou coral: precisar de apoio físico não é alerta.",
       "**Don't** dar cor de estado a rótulo (gosto, barreira, serviço, tipo).",
       "**Don't** chamar de \"Pede atenção\" a falta de avanço por algumas aulas; isso é Estável, com uma dica pedagógica.",
       "**Don't** criar hex novo, fonte nova, `text-lg` ou tamanho arbitrário, nem texto abaixo de 12 px; nem pôr frase, dica ou metadado em 12 px.",
-      "**Don't** pôr `ink`, `ink-soft` ou `brand` sobre o marinho, nem empilhar dois blocos marinhos.",
+      "**Don't** fazer botão em pílula nem criar estilo de botão local; a pílula é de selo, filtro e chip.",
+      "**Don't** escolher ícone por conta própria, usar dois ícones para o mesmo conceito nem informar situação só pela cor.",
+      "**Don't** pôr herói marinho nas telas da equipe, `ink`, `ink-soft` ou `brand` sobre o marinho, nem empilhar dois blocos marinhos.",
+      "**Don't** pôr personagem em cabeçalho ou estado vazio das telas da equipe.",
+      "**Don't** fazer nada flutuar sobre o conteúdo (o Assistente mora na barra de cima).",
       "**Don't** usar azul-céu, amarelo ou lima como cor de texto sobre branco.",
       "**Don't** pôr rótulo pequeno acima de título (nem no herói) nem introdução que repete o título.",
-      "**Don't** mostrar códigos (VERB, FIS-T) na assinatura nem informar estado só pela cor.",
+      "**Don't** mostrar códigos (VERB, FIS-T) na assinatura.",
+      "**Don't** repetir a mesma ação na tela (o próximo passo aparece uma vez) nem fazer lista em grade de cartões no computador.",
       "**Don't** criar sombra nova nem copiar as sombras da moldura em componente.",
       "**Don't** animar com opacidade na entrada, em laço ou piscando, nem na impressão; com `prefers-reduced-motion`, nada se move."
     ]

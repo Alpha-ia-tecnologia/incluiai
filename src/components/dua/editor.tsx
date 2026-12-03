@@ -12,7 +12,6 @@ import { StepBarriers } from "./step-barriers";
 import { StepOptions } from "./step-options";
 import { StepReview } from "./step-review";
 import { BUTTON_CLS } from "@/components/form-styles";
-import { Character } from "@/components/character";
 import { EDITOR_STEPS as STEPS, STEP_PARAM, stepToParam } from "./editor-steps";
 
 type SaveStatus = { kind: "salvo"; at: string | null } | { kind: "alterado" } | { kind: "salvando" } | { kind: "erro"; message: string } | { kind: "conflito"; byName: string; at: string; content: DuaContent; revision: number } | { kind: "validado"; message: string };
@@ -147,7 +146,6 @@ export function DuaEditor(props: EditorProps) {
     <div className="min-w-0">
       {props.state === "validado" ? (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green/20 bg-green-soft/60 p-4">
-          <Character variant="planning" className="hidden w-14 sm:block" />
           <p className="min-w-0 max-w-xl flex-1 text-sm leading-relaxed text-ink">
             <strong className="font-medium">A versão {props.version} está validada e não muda mais.</strong> As aplicações registradas continuam presas a ela. Para ajustar, abra a versão {props.version + 1}.
           </p>

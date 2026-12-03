@@ -129,7 +129,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
         </section>
       ) : null}
       {entries.length === 0 ? (
-        <EmptyState character="learning" title="O histórico começa aqui" hint="Planos, atendimentos e conquistas aparecem aqui." />
+        <EmptyState title="O histórico começa aqui" hint="Planos, atendimentos e conquistas aparecem aqui." />
       ) : (
         <>
           <h2 className="sr-only">Resumo do histórico</h2>

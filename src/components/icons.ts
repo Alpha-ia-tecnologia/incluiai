@@ -1,7 +1,7 @@
 import {
   ArrowLeft, ArrowRight, ArrowUpDown, Ban, BookOpen, Bot, CalendarCheck, CalendarDays, CalendarPlus, ChartColumn, ClipboardPen, CircleAlert, CircleCheck, CircleDashed,
   CircleDot, CircleHelp, ClipboardList, Clock, Copy, Download, Ellipsis, ExternalLink, FileDown, FileSearch, FileSpreadsheet, FileText, FileUp,
-  FolderCheck, Heart, History, House, IdCard, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LogOut, Mic,
+  FolderCheck, Heart, History, House, IdCard, Inbox, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LogOut, Mic,
   NotebookPen, PanelLeftClose, PanelLeftOpen, Paperclip, Pencil, Plus, Printer, Puzzle, RefreshCw, Route, Save, School, Search, Send,
   Settings, Shapes, ShieldCheck, Sparkles, Stethoscope, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserCog, UserPlus, Users,
   UserX, Volume2, X, type LucideIcon,
@@ -105,6 +105,9 @@ export const ACTION_ICONS = {
   historico: History,
   fechar: X,
 } satisfies Record<string, LucideIcon>;
+
+/** Estado vazio sem ícone próprio. */
+export const EMPTY_ICON: LucideIcon = Inbox;
 
 // Situação: ícone, texto e cor sempre juntos, nunca só a cor.
 export type StatusKind = "done" | "doing" | "todo" | "soon" | "late" | "warn" | "lock" | "off" | "info";

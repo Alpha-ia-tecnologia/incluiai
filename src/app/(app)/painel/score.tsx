@@ -31,7 +31,7 @@ export function ScoreStrip({ data }: { data: Dashboard }) {
         <div key={key} className="min-w-0 rounded-2xl border border-line bg-paper-raised px-5 py-4">
           <p className="flex items-center gap-2 text-sm text-ink-soft"><Icon size={16} aria-hidden className="shrink-0" />{label}</p>
           <p className="mt-2 text-sm text-ink-soft"><b className="font-display text-3xl font-bold tracking-tight text-ink tabular-nums">{value}</b> de {o.students}</p>
-          <p className="mt-1 text-xs leading-snug text-ink-soft">
+          <p className="mt-1 text-sm leading-snug text-ink-soft">
             {change === undefined ? `${o.students ? Math.round((value / o.students) * 100) : 0}% dos estudantes` : <Change value={change} />}
           </p>
         </div>

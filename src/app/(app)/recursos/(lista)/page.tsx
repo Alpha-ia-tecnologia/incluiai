@@ -5,10 +5,9 @@ import { redirect } from "next/navigation";
 import { searchResources } from "@/lib/resources";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
-import { Card, Badge, EmptyState } from "@/components/ui";
+import { Card, Badge, EmptyState, PageHeader } from "@/components/ui";
 import { labelCls, BUTTON_CLS } from "@/components/form-styles";
 import { HowToRead } from "@/components/explain";
-import { Character } from "@/components/character";
 import { STAGES } from "@/lib/scale";
 import { COMPLEXITY_LABELS, RESOURCE_TYPES, resourcePresentation, resourceTypeLabel } from "@/lib/resource-bank";
 import { Search, ListChecks, ListFilter, X } from "lucide-react";
@@ -40,11 +39,7 @@ export default async function ResourcesPage({
 
   return (
     <>
-      <section aria-labelledby="resources-title" className="mb-8 grid grid-cols-[minmax(0,1fr)_80px] items-center gap-x-4 gap-y-3 rounded-3xl surface-navy p-5 sm:grid-cols-[minmax(0,1fr)_160px] sm:gap-x-7 sm:p-7 lg:grid-cols-[minmax(0,1fr)_176px]">
-        <h1 id="resources-title" className="min-w-0 font-display text-3xl font-bold leading-[1.15] tracking-tight text-on-navy sm:text-4xl">Recursos para incluir.</h1>
-        <Character variant="ideas" className="w-20 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:w-40 lg:w-44" preload />
-        <p className="col-span-2 max-w-2xl text-sm text-on-navy-soft sm:col-span-1">Banco municipal de atividades e adaptações.</p>
-      </section>
+      <PageHeader title="Banco de recursos" lede="Banco municipal de atividades e adaptações." />
 
       <Card className="mb-8">
         <form className="grid items-end gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_12rem_auto]">
@@ -82,9 +77,9 @@ export default async function ResourcesPage({
       </Card>
       {resources.length === 0 ? (
         q || filters.etapa || filters.tipo ? (
-          <EmptyState character="resources" title="Nenhum recurso encontrado" hint="Ajuste ou limpe os filtros para ver o catálogo completo." />
+          <EmptyState title="Nenhum recurso encontrado" hint="Ajuste ou limpe os filtros para ver o catálogo completo." />
         ) : (
-          <EmptyState character="resources" title="O banco de recursos ainda está vazio" hint="Os recursos aparecem aqui assim que o catálogo da rede for carregado." />
+          <EmptyState title="O banco de recursos ainda está vazio" hint="Os recursos aparecem aqui assim que o catálogo da rede for carregado." />
         )
       ) : (
         <div>

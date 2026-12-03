@@ -240,7 +240,7 @@ export default async function ActivitiesPage({ params }: { params: Promise<{ id:
       </Card>
 
       <Card className="mb-6 max-w-3xl border-brand/30">
-        <SectionTitle>O que vamos trabalhar?</SectionTitle>
+        <SectionTitle>Preparar uma atividade</SectionTitle>
         {!profile ? (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-ink-soft">Primeiro, registre como o estudante aprende.</p>
@@ -302,7 +302,7 @@ export default async function ActivitiesPage({ params }: { params: Promise<{ id:
 
       <SectionTitle>Atividades que você já avaliou</SectionTitle>
       {others.length === 0 ? (
-        <EmptyState character="learning" title="Nenhuma atividade avaliada ainda" hint="As que você usar ou rejeitar ficam aqui." />
+        <EmptyState title="Nenhuma atividade avaliada ainda" hint="As que você usar ou rejeitar ficam aqui." />
       ) : (
         <div className="space-y-4">
           {others.map((a) => (

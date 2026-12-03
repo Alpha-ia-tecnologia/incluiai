@@ -60,7 +60,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ id: st
             </ul>
           </section>
         ) : (
-          <EmptyState character="planning" title="Nenhum relatório ainda" hint={team ? "Escolha o período acima." : "Aparece aqui depois de validado."} action={undefined} />
+          <EmptyState title="Nenhum relatório ainda" hint={team ? "Escolha o período acima." : "Aparece aqui depois de validado."} action={undefined} />
         )}
         <Assurances label="O que não entra no relatório" items={[{ icon: ShieldCheck, text: "Sem diagnóstico, saúde nem dados da família" }]} />
       </div>

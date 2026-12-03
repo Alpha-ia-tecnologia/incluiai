@@ -6,7 +6,7 @@ import { hueOf, initialsOf } from "@/lib/format";
 import type { CharacterVariant } from "@/lib/characters";
 import { Character } from "./character";
 import { buttonCls, iconButtonCls, type ButtonSize, type ButtonVariant } from "./form-styles";
-import { STATUS_ICONS, type StatusKind } from "./icons";
+import { EMPTY_ICON, STATUS_ICONS, type StatusKind } from "./icons";
 
 // Cabeçalho padrão das telas da equipe: título sóbrio, uma linha dizendo para que
 // serve a tela e as ações à direita (a principal por último; as raras no "Mais").
@@ -106,10 +106,16 @@ export function AIDisclaimer() {
   );
 }
 
-export function EmptyState({ title, hint, character = "resources", action }: { title: string; hint?: string; character?: CharacterVariant; action?: ReactNode }) {
+/**
+ * Estado vazio: ícone de 24 px em círculo suave, título, dica e ação. O
+ * personagem só entra onde a tela é da família, da terapeuta ou da jornada.
+ */
+export function EmptyState({ title, hint, icon: Icon = EMPTY_ICON, character, action }: { title: string; hint?: string; icon?: LucideIcon; character?: CharacterVariant; action?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-line bg-surface-muted/40 px-6 py-12 text-center">
-      <Character variant={character} className="mx-auto mb-4 w-24" />
+      {character
+        ? <Character variant={character} className="mx-auto mb-4 w-24" />
+        : <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-action-soft text-action-ink"><Icon size={24} aria-hidden /></span>}
       <p className="font-medium text-ink">{title}</p>
       {hint ? <p className="mx-auto mt-1 max-w-md text-sm text-ink-soft">{hint}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
@@ -170,7 +176,7 @@ export function Avatar({ name, hue, size = "md", className = "" }: { name: strin
 /** Grupo de botões que trocam a vista (Lista | Cartões, 7 dias | 30 dias | Ano). */
 export function Segmented({ label, items, className = "" }: { label: string; items: { href: string; label: ReactNode; icon?: LucideIcon; current: boolean; key?: string }[]; className?: string }) {
   return (
-    <nav aria-label={label} className={`inline-flex max-w-full gap-1 rounded-control bg-surface-muted p-1 ${className}`}>
+    <nav aria-label={label} className={`inline-flex max-w-full flex-wrap gap-1 rounded-control bg-surface-muted p-1 ${className}`}>
       {items.map(({ href, label: text, icon: Icon, current, key }) => (
         <Link key={key ?? href} href={href} scroll={false} aria-current={current ? "page" : undefined} className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-ink-soft transition-colors hover:text-ink aria-[current=page]:bg-paper-raised aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-e1">
           {Icon ? <Icon size={16} aria-hidden /> : null}{text}

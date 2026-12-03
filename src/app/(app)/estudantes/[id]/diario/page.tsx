@@ -10,7 +10,7 @@ import { weeklyCounts } from "@/lib/series";
 import { stepsByObjective } from "@/lib/support-steps";
 import { PageHeader, Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
 import { buttonCls } from "@/components/form-styles";
-import { ACTION_ICONS } from "@/components/icons";
+import { ACTION_ICONS, PART_ICONS } from "@/components/icons";
 import { ColumnChart } from "@/components/viz/charts";
 import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
 import { CriterionBar, ParticipationDonut, SupportMeter } from "@/components/viz/student-viz";
@@ -109,7 +109,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
           </DataBoard>
         ) : null}
         {entries.length === 0 ? (
-          <EmptyState character="learning" title="O primeiro registro começa aqui" hint="Ele aparece neste espaço depois de salvo." />
+          <EmptyState icon={PART_ICONS.registro} title="Nenhum registro ainda" hint="Ele aparece neste espaço depois de salvo." />
         ) : (
           <div className="space-y-3">
             {entries.map((entry) => (

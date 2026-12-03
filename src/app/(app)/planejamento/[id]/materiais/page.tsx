@@ -89,7 +89,7 @@ export default async function MaterialsPage({ params }: { params: Promise<{ id: 
             })}
           </ul>
         ) : (
-          <EmptyState character="ideas" title="Nenhum material preparado" hint={canCreate ? "Prepare o primeiro no formulário acima." : "Aparecem aqui quando a equipe preparar."} />
+          <EmptyState title="Nenhum material preparado" hint={canCreate ? "Prepare o primeiro no formulário acima." : "Aparecem aqui quando a equipe preparar."} />
         )}
       </section>
     </div>

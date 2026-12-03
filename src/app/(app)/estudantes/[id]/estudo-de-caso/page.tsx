@@ -9,7 +9,6 @@ import { CASE_STUDY_SECTIONS, CLINICAL_CASE_FIELDS, ESSENTIAL_GROUPS, parseCaseS
 import { formatDate } from "@/lib/dates";
 import { Badge, ButtonLink, Card, PageHeader } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
-import { Character } from "@/components/character";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { PrintButton } from "@/components/print-button";
 import { CreatedNotice } from "@/components/created-notice";
@@ -126,7 +125,6 @@ export default async function CaseStudyPage({
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand-strong"><CheckCircle2 size={17} aria-hidden /> Síntese do caso</h3>
             <p className="whitespace-pre-line break-words text-base leading-relaxed text-ink">{content.sintese}</p>
           </div>
-          <Character variant="planning" className="hidden w-20 sm:block" />
         </Card>
 
         {canEdit ? (

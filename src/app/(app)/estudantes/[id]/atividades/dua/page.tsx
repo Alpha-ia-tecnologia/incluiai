@@ -84,7 +84,7 @@ export default async function StudentDuaPage({ params }: { params: Promise<{ id:
               </ul>
             </>
           ) : (
-            <EmptyState character="planning" title="Nenhum apoio individual ainda" hint="Use “Planejar participação em atividade” para começar." />
+            <EmptyState title="Nenhum apoio individual ainda" hint="Use “Planejar participação em atividade” para começar." />
           )}
         </section>
 
@@ -100,7 +100,7 @@ export default async function StudentDuaPage({ params }: { params: Promise<{ id:
               </ul>
             </>
           ) : (
-            <EmptyState character="planning" title="Nenhuma evidência registrada" hint="Aparecem aqui depois que a atividade for aplicada." />
+            <EmptyState title="Nenhuma evidência registrada" hint="Aparecem aqui depois que a atividade for aplicada." />
           )}
         </section>
 

@@ -129,7 +129,7 @@ export default async function CensusSchoolPage({ params, searchParams }: { param
               ) : null}
             </>
           ) : (
-            <EmptyState character="care" title="Nenhum arquivo aplicado" hint="Importe o arquivo acima para conferir a dupla matrícula." />
+            <EmptyState title="Nenhum arquivo aplicado" hint="Importe o arquivo acima para conferir a dupla matrícula." />
           )}
         </section>
 

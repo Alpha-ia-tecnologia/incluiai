@@ -317,14 +317,17 @@ html[data-text-scale] .status-pill { white-space: normal; }
 a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2); }
 @layer components { .ui-card { border: 1px solid var(--line); border-radius: 22px; background: var(--paper-raised); padding: 22px; } }
 /* Dica do botão só de ícone (IconButton): aparece ao passar o mouse e no foco do
-   teclado. O nome acessível fica no aria-label; a dica é só visual. */
+   teclado. O nome acessível fica no aria-label; a dica é só visual. Escondida, ela
+   sai do layout (display: none): perto da borda, ainda que transparente, alargava a
+   página no celular. */
 @layer components {
   .tip-host { position: relative; }
-  .tip { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 50; transform: translateX(-50%); white-space: nowrap; border-radius: 8px; background: var(--ink-strong); padding: 4px 8px; color: #fff; font-size: 0.75rem; font-weight: 500; line-height: 1.35; pointer-events: none; opacity: 0; transition: opacity 120ms ease; }
+  .tip { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 50; transform: translateX(-50%); white-space: nowrap; border-radius: 8px; background: var(--ink-strong); padding: 4px 8px; color: #fff; font-size: 0.75rem; font-weight: 500; line-height: 1.35; pointer-events: none; display: none; opacity: 0; transition: opacity 120ms ease, display 120ms allow-discrete; }
   .tip[data-side="bottom"] { top: calc(100% + 6px); bottom: auto; }
   .tip[data-side="end"] { left: auto; right: 0; transform: none; }
   .tip[data-side="right"] { left: calc(100% + 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
-  .tip-host:hover > .tip, .tip-host:focus-visible > .tip { opacity: 1; transition-delay: 250ms; }
+  .tip-host:hover > .tip, .tip-host:focus-visible > .tip { display: block; opacity: 1; transition-delay: 250ms; }
+  @starting-style { .tip-host:hover > .tip, .tip-host:focus-visible > .tip { opacity: 0; } }
   .tip-host:focus-visible > .tip { transition-delay: 0ms; }
   /* Menu "Mais ações" e menus do topo: abre por baixo, alinhado à direita. */
   .menu-panel { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 15rem; max-width: min(20rem, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 14px; background: var(--paper-raised); padding: 6px; box-shadow: var(--shadow-e2); }
@@ -337,7 +340,7 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
    de cada linha não ficar cortado; abaixo de 1280 px a lista vira cartões. */
 @layer components {
   .data-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--paper-raised); font-size: 0.875rem; }
-  .data-table th { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface-muted); text-align: left; font-size: 0.8125rem; font-weight: 500; line-height: 1.2; color: var(--ink-soft); }
+  .data-table th { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface-muted); text-align: left; font-size: 0.875rem; font-weight: 500; line-height: 1.2; color: var(--ink-soft); }
   .data-table thead th:first-child { border-top-left-radius: 13px; }
   .data-table thead th:last-child { border-top-right-radius: 13px; }
   .data-table td { padding: 12px; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); vertical-align: middle; }
@@ -347,7 +350,7 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   .data-table tbody + tbody tr.table-group > th { border-top: 1px solid var(--line); }
   .data-table tbody:last-child tr.table-group:last-child > th { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
   .data-table tbody tr:not(.table-group):hover > * { background: color-mix(in oklab, var(--surface-muted) 45%, transparent); }
-  .filter-chip { position: relative; display: inline-flex; min-height: 32px; align-items: center; gap: 6px; border: 1px solid var(--color-action-soft-line); border-radius: 999px; background: var(--action-soft); padding: 0 10px 0 12px; font-size: 0.8125rem; font-weight: 500; color: var(--color-action-ink); transition: background 160ms ease; }
+  .filter-chip { position: relative; display: inline-flex; min-height: 32px; align-items: center; gap: 6px; border: 1px solid var(--color-action-soft-line); border-radius: 999px; background: var(--action-soft); padding: 0 10px 0 12px; font-size: 0.875rem; font-weight: 500; color: var(--color-action-ink); transition: background 160ms ease; }
   .filter-chip::after { content: ""; position: absolute; inset: -6px 0; }
   .filter-chip:hover { background: var(--color-action-soft-hover); }
 }

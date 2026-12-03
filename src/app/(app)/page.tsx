@@ -66,7 +66,7 @@ export default async function SchoolDashboard({ searchParams }: { searchParams: 
       <div className="dashboard-grid">
         <div className="grid min-w-0 content-start gap-5">
           {nominal && students === 0 ? (
-            <EmptyState character="learning" title="Vamos começar pelo primeiro estudante?" hint="O cadastro permite reunir informações, preparar o plano de ensino e acompanhar as aulas." action={<Link href="/estudantes/novo" className="task-action"><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />
+            <EmptyState icon={AREA_ICONS.estudantes} title="Nenhum estudante cadastrado" hint="O cadastro permite reunir informações, preparar o plano de ensino e acompanhar as aulas." action={<Link href="/estudantes/novo" className="task-action"><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />
           ) : (
             <>
               <HomePending rows={home.pending} total={home.total} filter={filter} />

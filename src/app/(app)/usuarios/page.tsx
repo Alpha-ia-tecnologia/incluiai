@@ -185,7 +185,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
           </ul>
         </>
       ) : (
-        <EmptyState character="planning" title={filtering ? "Nenhuma conta com este filtro" : "Nenhuma conta para gerenciar ainda"} hint={filtering ? "Mude a busca ou tire algum filtro." : "Use o botão Nova conta."} />
+        <EmptyState icon={AREA_ICONS.pessoas} title={filtering ? "Nenhuma conta com este filtro" : "Nenhuma conta para gerenciar ainda"} hint={filtering ? "Mude a busca ou tire algum filtro." : "Use o botão Nova conta."} />
       )}
     </>
   );
