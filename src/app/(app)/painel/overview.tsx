@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 import { buttonCls } from "@/components/form-styles";
 import type { Dashboard } from "@/lib/dashboard";
 import { plural } from "@/lib/format";
@@ -69,7 +69,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
             <Link href={`/estudantes/${item.student!.id}/linha-do-tempo#objetivo-${item.key}`} className={ROW_LINK}>
               <span aria-hidden><SupportSteps data={item.steps} size="mini" /></span>
               <span className="min-w-0 flex-1"><span className="block font-medium text-ink">{item.student!.name}</span><span className="block text-sm text-ink-soft first-letter:uppercase">{item.action}</span></span>
-              <ArrowUpRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
+              <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
             </Link>
           </li>
         ))}
@@ -110,7 +110,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
                   <li key={student.id}>
                     <Link href={student.next.href} className={ROW_LINK}>
                       <span className="min-w-0 flex-1"><span className="block font-medium text-ink">{student.name}</span><span className="block text-sm text-ink-soft">{student.next.label}{where(student.school)}</span></span>
-                      <ArrowUpRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
+                      <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
                     </Link>
                   </li>
                 ))}
@@ -165,7 +165,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
                       <span className="block text-sm text-ink-soft">{student.className}{where(student.school)} · {student.alerts.map((kind) => shortOf(ALERTS, kind)).join(" · ")}</span>
                     </span>
                     <StatusPill tone="alert">{plural(student.alerts.length, "aviso", "avisos")}</StatusPill>
-                    <ArrowUpRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
+                    <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
                   </Link>
                 </li>
               ))}

@@ -38,6 +38,11 @@ export const LEGACY_ANCHORS: Readonly<Record<string, Exclude<PanelView, "geral">
 
 /** Registro recente: o contrário do aviso "sem registro" (menos de 14 dias, contados em dias de Brasília). */
 export const recentRecord = (lastRecord: Date | null, now: Date) => lastRecord !== null && daysBetween(brDay(lastRecord), brDay(now)) < RECORD_GAP_DAYS;
+/** A mesma janela, duas semanas antes: teve registro entre 14 e 27 dias atrás. Serve de comparação no placar do Painel. */
+export const recordInPreviousWindow = (dates: ReadonlyArray<Date>, now: Date) => dates.some((date) => {
+  const age = daysBetween(brDay(date), brDay(now));
+  return age >= RECORD_GAP_DAYS && age < 2 * RECORD_GAP_DAYS;
+});
 
 /** Uma escola precisa de ajuda quando 1 em cada 5 estudantes, ou mais, tem aviso (cada aviso já é um limite cruzado). */
 export const SCHOOL_HELP_SHARE = 0.2;

@@ -10,10 +10,12 @@ import { buttonCls, iconButtonCls, type ButtonSize, type ButtonVariant } from ".
  * Os itens são links ou formulários com as classes menuItemCls/menuDangerCls.
  * Fecha com Esc (o foco volta ao botão), com clique fora e ao escolher um item.
  */
-export function MoreMenu({ label = "Mais ações", text, variant = "quiet", size = "md", align = "end", className = "", children }: {
+export function MoreMenu({ label = "Mais ações", text, icon = "mais", variant = "quiet", size = "md", align = "end", className = "", children }: {
   label?: string;
   /** Texto visível ao lado do ícone (ex.: "Mais"); sem ele, o botão é só o ícone. */
   text?: string;
+  /** Ícone do botão, pelo nome no dicionário (o menu é do cliente: não recebe o componente). */
+  icon?: keyof typeof ACTION_ICONS;
   variant?: ButtonVariant;
   size?: ButtonSize;
   align?: "start" | "end";
@@ -34,7 +36,7 @@ export function MoreMenu({ label = "Mais ações", text, variant = "quiet", size
       document.removeEventListener("focusin", close);
     };
   }, []);
-  const Icon = ACTION_ICONS.mais;
+  const Icon = ACTION_ICONS[icon];
   return (
     <details
       ref={ref}

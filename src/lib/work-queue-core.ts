@@ -159,3 +159,47 @@ function networkQueue(facts: QueueFacts, now: Date): Queue {
     ],
   };
 }
+
+// Início: "Pendências" junta o que vence e o que espera uma decisão (sugestão
+// de atividade, proposta de plano); "Desde ontem" fica com as novidades. Cada
+// pendência leva a situação (ícone, texto e cor) e um filtro por assunto.
+const DECISIONS: ReadonlyArray<QueueKind> = ["sugestao", "proposta"];
+
+export const QUEUE_FILTERS = [
+  { key: "registro", label: "Registro", kinds: ["sem_registro"] },
+  { key: "plano", label: "Plano", kinds: ["revisao", "proposta", "estudo", "evolucao"] },
+  { key: "atividade", label: "Atividade", kinds: ["sugestao"] },
+] as const satisfies ReadonlyArray<{ key: string; label: string; kinds: ReadonlyArray<QueueKind> }>;
+export type QueueFilter = (typeof QUEUE_FILTERS)[number]["key"];
+
+export const parseQueueFilter = (value: string): QueueFilter | "" => QUEUE_FILTERS.find((filter) => filter.key === value)?.key ?? "";
+
+export type QueueBadge = { kind: "late" | "warn" | "soon" | "doing" | "todo" | "info"; label: string };
+export type QueueRow = QueueItem & { badge: QueueBadge | null };
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A situação da linha. Sem nomes (números da rede), a linha mostra o número no lugar. */
+export function queueBadge(item: QueueItem, fresh: boolean): QueueBadge | null {
+  if (item.count !== null) return null;
+  const when = item.when ?? "";
+  if (item.kind === "revisao") return item.crossed ? { kind: "late", label: `Venceu ${when}` } : { kind: "soon", label: `Vence ${when}` };
+  if (item.kind === "sem_registro") return { kind: "late", label: capitalized(when) };
+  if (item.kind === "evolucao") return { kind: "warn", label: capitalized(when) };
+  if (item.kind === "estudo") return { kind: "doing", label: "Em andamento" };
+  if (DECISIONS.includes(item.kind)) return fresh ? { kind: "info", label: "Nova" } : { kind: "todo", label: capitalized(when) };
+  return { kind: "info", label: capitalized(when) };
+}
+
+export function homeQueue(queue: Queue, filter: QueueFilter | "" = "") {
+  const row = (fresh: boolean) => (item: QueueItem): QueueRow => ({ ...item, badge: queueBadge(item, fresh) });
+  const all = [...queue.due.map(row(false)), ...queue.recent.filter((item) => DECISIONS.includes(item.kind)).map(row(true))]
+    .sort((a, b) => Number(b.crossed) - Number(a.crossed) || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
+  const kindsOf = (key: QueueFilter | "") => QUEUE_FILTERS.find((item) => item.key === key)?.kinds as ReadonlyArray<QueueKind> | undefined;
+  const only = kindsOf(filter);
+  return {
+    pending: only ? all.filter((item) => only.includes(item.kind)) : all,
+    total: all.length,
+    news: queue.recent.filter((item) => !DECISIONS.includes(item.kind)).map(row(true)),
+  };
+}

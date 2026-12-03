@@ -1,6 +1,6 @@
 import {
   ArrowLeft, ArrowRight, ArrowUpDown, Ban, BookOpen, Bot, CalendarCheck, CalendarDays, CalendarPlus, ChartColumn, ClipboardPen, CircleAlert, CircleCheck, CircleDashed,
-  CircleDot, CircleHelp, ClipboardList, Clock, Copy, Ellipsis, ExternalLink, FileDown, FileSearch, FileSpreadsheet, FileText, FileUp,
+  CircleDot, CircleHelp, ClipboardList, Clock, Copy, Download, Ellipsis, ExternalLink, FileDown, FileSearch, FileSpreadsheet, FileText, FileUp,
   FolderCheck, Heart, History, House, IdCard, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LogOut, Mic,
   NotebookPen, PanelLeftClose, PanelLeftOpen, Paperclip, Pencil, Plus, Printer, Puzzle, RefreshCw, Route, Save, School, Search, Send,
   Settings, Shapes, ShieldCheck, Sparkles, Stethoscope, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserCog, UserPlus, Users,
@@ -79,6 +79,7 @@ export const ACTION_ICONS = {
   desativar: UserX,
   imprimir: Printer,
   baixarPdf: FileDown,
+  exportar: Download,
   exportarPlanilha: FileSpreadsheet,
   importar: FileUp,
   enviar: Send,

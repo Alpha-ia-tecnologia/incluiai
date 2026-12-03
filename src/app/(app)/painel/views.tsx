@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, CircleSlash, Lightbulb, Scale, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, CircleSlash, Lightbulb, Scale, ShieldCheck, UserCheck } from "lucide-react";
 import { REASSESS_WEEKS, smallNumber } from "@/lib/assessment";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { PERIODS, type Dashboard } from "@/lib/dashboard";
@@ -13,6 +13,8 @@ import { supportInfo } from "@/lib/scale";
 import { Assurances, HowToRead } from "@/components/explain";
 import { BarList, type ChartSegment, ColumnChart, HatchedDonut, Legend, Meter, RingStat, SIGNAL, ShareRing, StackedBar, StatusPill, TONE_COLOR, withSegmentColors } from "@/components/viz/charts";
 import { StatTile } from "@/components/viz/cards";
+import { ButtonLink } from "@/components/ui";
+import { ACTION_ICONS } from "@/components/icons";
 import { SCALE_MARKER, SupportScale } from "@/components/viz/student-viz";
 import { MonthGrid } from "./charts";
 
@@ -28,7 +30,7 @@ function CardHeader({ title, hint, help, href, linkLabel }: { title: string; hin
         {hint ? <p className="mt-1 text-sm leading-relaxed text-ink-soft">{hint}</p> : null}
         {help ? <HowToRead>{help}</HowToRead> : null}
       </div>
-      {href ? <Link href={href} className="circle-link !size-11" aria-label={linkLabel ?? `Abrir ${title.toLowerCase()}`}><ArrowUpRight size={16} aria-hidden /></Link> : null}
+      {href ? <ButtonLink href={href} variant="quiet" size="sm" icon={ACTION_ICONS.avancar} aria-label={linkLabel ?? `Abrir ${title.toLowerCase()}`} className="shrink-0 max-sm:min-h-11">Abrir</ButtonLink> : null}
     </div>
   );
 }
@@ -282,7 +284,7 @@ export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanD
                 <h3 id="recursos-titulo" className="text-base font-medium tracking-tight text-ink">Recursos mais usados</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">Banco municipal · o mesmo para toda a rede</p>
               </div>
-              <Link href="/recursos" className="circle-link !size-11" aria-label="Abrir o banco de recursos"><ArrowUpRight size={16} aria-hidden /></Link>
+              <ButtonLink href="/recursos" variant="quiet" size="sm" icon={ACTION_ICONS.avancar} aria-label="Abrir o banco de recursos" className="shrink-0 max-sm:min-h-11">Abrir</ButtonLink>
             </div>
             <div className="-mt-1 mb-3">
               <CountList

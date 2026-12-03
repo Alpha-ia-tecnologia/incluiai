@@ -11,7 +11,7 @@ import { ALERTS, objectiveTrend, studentAlerts, type StudentAlert } from "./insi
 import { JOURNEY_STEPS, getStudentNextStep, journeyFacts } from "./student-journey";
 import { parseCaseStudy } from "./case-study";
 import { censusReference } from "./federal-guidance";
-import { recentRecord, type SchoolAlerts } from "./panel-overview";
+import { recentRecord, recordInPreviousWindow, type SchoolAlerts } from "./panel-overview";
 import { stepsFor } from "./support-steps";
 import { parseJson, splitItems, readList } from "./format";
 import { aiProviders } from "./agents/capabilities";
@@ -338,7 +338,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
         }),
     },
     questions: {
-      coverage: { steps: coverageSteps, censusBacked: backed.filter(Boolean).length, pending },
+      coverage: { steps: coverageSteps, censusBacked: backed.filter(Boolean).length, pending, recordsBefore: students.filter((student) => recordInPreviousWindow(student.diaryEntries.map((entry) => entry.date), now)).length },
       objectives: trendObjectives,
       schools: schoolAlerts,
     },

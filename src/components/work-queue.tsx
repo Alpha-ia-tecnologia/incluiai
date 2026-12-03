@@ -1,84 +1,126 @@
 import Link from "next/link";
-import { ArrowRight, ChevronDown, CircleAlert, CircleCheck } from "lucide-react";
-import { QUEUE_VISIBLE, type Queue, type QueueItem } from "@/lib/work-queue-core";
+import type { ReactNode } from "react";
+import { ChevronDown, ChevronRight, CircleCheck, type LucideIcon } from "lucide-react";
+import { QUEUE_FILTERS, QUEUE_VISIBLE, type QueueFilter, type QueueKind, type QueueRow } from "@/lib/work-queue-core";
+import { Segmented, StatusBadge } from "@/components/ui";
+import { buttonCls } from "@/components/form-styles";
+import { AREA_ICONS, PART_ICONS } from "@/components/icons";
 
-export function WorkQueue({ queue }: { queue: Queue }) {
-  if (!queue.recent.length && !queue.due.length) {
-    return (
-      <p data-queue="em-dia" className="mt-8 flex items-center gap-2 text-base text-ink">
-        <CircleCheck size={18} aria-hidden className="shrink-0 text-brand" /> Tudo em dia.
-      </p>
-    );
-  }
+// O que cada linha resolve: o botão à direita diz a ação, a linha inteira é o link.
+const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
+  sem_registro: { label: "Registrar aula", icon: PART_ICONS.registro },
+  revisao: { label: "Revisar plano", icon: PART_ICONS.plano },
+  proposta: { label: "Revisar proposta", icon: PART_ICONS.plano },
+  estudo: { label: "Continuar", icon: PART_ICONS.estudoDeCaso },
+  evolucao: { label: "Ver evolução", icon: PART_ICONS.evolucao },
+  sugestao: { label: "Avaliar", icon: PART_ICONS.atividade },
+  novo: { label: "Abrir ficha", icon: PART_ICONS.resumo },
+  aula: { label: "Ver registros", icon: PART_ICONS.registro },
+  semana: { label: "Ver registros", icon: PART_ICONS.registro },
+  conquista: { label: "Abrir ficha", icon: PART_ICONS.resumo },
+  orientacao: { label: "Abrir ficha", icon: PART_ICONS.resumo },
+};
+const NETWORK_ACTION = { label: "Ver no painel", icon: AREA_ICONS.painel };
+
+export function HomePending({ rows, total, filter }: { rows: QueueRow[]; total: number; filter: QueueFilter | "" }) {
+  const href = (key: QueueFilter | "") => (key ? `/?pendencias=${key}` : "/");
+  const filterLabel = QUEUE_FILTERS.find((item) => item.key === filter)?.label;
   return (
-    <>
-      <QueueSection id="desde-ontem" title="Desde ontem" items={queue.recent} />
-      <QueueSection id="vence-em-breve" title="Vence em breve" items={queue.due} />
-    </>
+    <Box
+      id="pendencias"
+      title="Pendências"
+      count={total}
+      tools={total ? (
+        <Segmented
+          label="Filtrar pendências"
+          className="ml-auto"
+          items={[{ key: "todas", href: href(""), label: "Todas", current: !filter }, ...QUEUE_FILTERS.map((item) => ({ key: item.key, href: href(item.key), label: item.label, current: filter === item.key }))]}
+        />
+      ) : null}
+    >
+      {rows.length ? <Rows rows={rows} /> : (
+        <p className="flex items-center gap-2 px-4 py-5 text-sm text-ink sm:px-5">
+          <CircleCheck size={18} aria-hidden className="shrink-0 text-green" />
+          {filterLabel ? `Nada pendente em ${filterLabel}.` : "Tudo em dia."}
+        </p>
+      )}
+    </Box>
   );
 }
 
-function QueueSection({ id, title, items }: { id: string; title: string; items: QueueItem[] }) {
-  if (!items.length) return null;
-  const rest = items.slice(QUEUE_VISIBLE);
+export function HomeNews({ rows }: { rows: QueueRow[] }) {
+  if (!rows.length) return null;
+  return <Box id="desde-ontem" title="Desde ontem"><Rows rows={rows} /></Box>;
+}
+
+function Box({ id, title, count, tools, children }: { id: string; title: string; count?: number; tools?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-titulo`} data-queue={id} className="mt-8">
-      <h2 id={`${id}-titulo`} className="mb-3 text-xl font-medium">{title}</h2>
-      <div className="overflow-hidden rounded-2xl border border-line bg-paper-raised">
-        <QueueList items={items.slice(0, QUEUE_VISIBLE)} />
-        {rest.length ? (
-          <details className="group border-t border-line">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium text-brand-strong focus-visible:outline-offset-[-3px]! sm:px-5 [&::-webkit-details-marker]:hidden">
-              <ChevronDown size={16} aria-hidden className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
-              <span className="group-open:hidden">Mostrar mais {rest.length}</span>
-              <span className="hidden group-open:inline">Mostrar menos</span>
-            </summary>
-            <QueueList items={rest} className="border-t border-line" />
-          </details>
-        ) : null}
+    <section aria-labelledby={`${id}-titulo`} data-queue={id} className="overflow-hidden rounded-2xl border border-line bg-paper-raised">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2 sm:px-5">
+        <h2 id={`${id}-titulo`} className="text-base font-medium text-ink">{title}</h2>
+        {count ? <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium tabular-nums text-ink-soft">{count}</span> : null}
+        {tools}
       </div>
+      {children}
     </section>
   );
 }
 
-function QueueList({ items, className = "" }: { items: QueueItem[]; className?: string }) {
+function Rows({ rows }: { rows: QueueRow[] }) {
+  const rest = rows.slice(QUEUE_VISIBLE);
+  return (
+    <>
+      <RowList rows={rows.slice(0, QUEUE_VISIBLE)} />
+      {rest.length ? (
+        <details className="group border-t border-line">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium text-action-ink focus-visible:outline-offset-[-3px]! sm:px-5 [&::-webkit-details-marker]:hidden">
+            <ChevronDown size={16} aria-hidden className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
+            <span className="group-open:hidden">Mostrar mais {rest.length}</span>
+            <span className="hidden group-open:inline">Mostrar menos</span>
+          </summary>
+          <RowList rows={rest} className="border-t border-line" />
+        </details>
+      ) : null}
+    </>
+  );
+}
+
+function RowList({ rows, className = "" }: { rows: QueueRow[]; className?: string }) {
   return (
     <ul className={`divide-y divide-line ${className}`}>
-      {items.map((item) => <li key={item.key}><QueueRow item={item} /></li>)}
+      {rows.map((row) => <li key={row.key}><Row row={row} /></li>)}
     </ul>
   );
 }
 
-const ROW_LAYOUT = {
-  data: { grid: "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]", text: "col-start-1 row-start-2 sm:col-start-2 sm:row-start-1", arrow: "col-start-2 row-span-2 sm:col-start-3 sm:row-span-1" },
-  numero: { grid: "grid-cols-[4rem_minmax(0,1fr)_auto]", text: "col-start-2 row-start-1", arrow: "col-start-3" },
-};
-
-function QueueRow({ item }: { item: QueueItem }) {
-  const layout = ROW_LAYOUT[item.count === null ? "data" : "numero"];
-  const marker = item.crossed ? "bg-coral-soft text-coral" : "bg-surface-muted text-ink-soft";
+function Row({ row }: { row: QueueRow }) {
+  const action = row.count === null ? ACTIONS[row.kind] : NETWORK_ACTION;
   return (
     <Link
-      href={item.href}
-      data-queue-kind={item.kind}
-      data-crossed={item.crossed ? "" : undefined}
-      className={`group grid min-h-16 items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors hover:bg-brand-soft/60 focus-visible:outline-offset-[-3px]! sm:px-5 ${layout.grid}`}
+      href={row.href}
+      data-queue-kind={row.kind}
+      data-crossed={row.crossed ? "" : undefined}
+      className={`group grid min-h-16 items-center gap-x-4 gap-y-1.5 px-4 py-3 transition-colors hover:bg-surface-muted/70 focus-visible:outline-offset-[-3px]! sm:px-5 ${row.badge ? "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[10.5rem_minmax(0,1fr)_auto]" : "grid-cols-[2.75rem_minmax(0,1fr)_auto]"}`}
     >
-      <span className={`col-start-1 row-start-1 inline-flex items-center gap-1 justify-self-start rounded-full px-2.5 py-1 font-medium tabular-nums ${item.count === null ? "text-xs" : "text-sm"} ${marker}`}>
-        {item.crossed ? <CircleAlert size={13} aria-hidden className="shrink-0" /> : null}
-        {item.count ?? item.when}
+      <span className="col-start-1 row-start-1 justify-self-start">
+        {row.badge
+          ? <StatusBadge kind={row.badge.kind}>{row.badge.label}</StatusBadge>
+          : <span className={`font-display text-2xl font-bold leading-none tabular-nums ${row.crossed ? "text-coral" : "text-ink"}`}>{row.count}</span>}
       </span>
-      <span className={`min-w-0 ${layout.text}`}>
-        <span className="block text-base font-medium leading-snug text-ink">{item.title}</span>
-        {item.subject || item.detail ? (
+      <span className={`min-w-0 ${row.badge ? "col-start-1 row-start-2 sm:col-start-2 sm:row-start-1" : "col-start-2 row-start-1"}`}>
+        <span className="block text-sm font-medium leading-snug text-ink">{row.title}</span>
+        {row.subject || row.detail ? (
           <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-ink-soft">
-            {item.subject ? <span className="text-ink">{item.subject}</span> : null}
-            {item.subject && item.detail ? " · " : null}
-            {item.detail}
+            {row.subject ? <span className="text-ink">{row.subject}</span> : null}
+            {row.subject && row.detail ? " · " : null}
+            {row.detail}
           </span>
         ) : null}
       </span>
-      <ArrowRight size={18} aria-hidden className={`row-start-1 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5 group-hover:text-brand-strong motion-reduce:transition-none ${layout.arrow}`} />
+      <span className={row.badge ? "col-start-2 row-span-2 row-start-1 sm:col-start-3 sm:row-span-1" : "col-start-3 row-start-1"}>
+        <span className={`${buttonCls("quiet", "sm")} whitespace-nowrap max-sm:hidden`}><action.icon size={16} aria-hidden />{action.label}</span>
+        <ChevronRight size={18} aria-hidden className="text-ink-soft sm:hidden" />
+      </span>
     </Link>
   );
 }

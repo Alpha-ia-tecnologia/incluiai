@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, schoolsNeedingHelp, trendGroupOf, trendGroupsSentence } from "./panel-overview.ts";
+import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, recordInPreviousWindow, schoolsNeedingHelp, trendGroupOf, trendGroupsSentence } from "./panel-overview.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -62,4 +62,14 @@ test("frase dos degraus agregados, para o leitor de tela", () => {
   const groups = groupByTrend([reading("avancando", "meta"), reading("estavel", "estavel"), reading("estavel", "sem_avanco"), reading("atencao", "mais_apoio")], (item) => item);
   assert.equal(trendGroupsSentence(groups), "4 objetivos em acompanhamento: 1 com a meta alcançada, 2 estáveis, 1 pede atenção.");
   assert.equal(trendGroupsSentence([]), "Nenhum objetivo em acompanhamento.");
+});
+
+test("placar: registro na janela anterior (14 a 27 dias atrás), pelo dia de Brasília", () => {
+  const now = new Date("2026-12-03T15:00:00-03:00");
+  const ago = (days) => new Date(now.getTime() - days * 86_400_000);
+  assert.equal(recordInPreviousWindow([ago(13)], now), false);
+  assert.equal(recordInPreviousWindow([ago(14)], now), true);
+  assert.equal(recordInPreviousWindow([ago(27)], now), true);
+  assert.equal(recordInPreviousWindow([ago(28), ago(2)], now), false);
+  assert.equal(recordInPreviousWindow([], now), false);
 });

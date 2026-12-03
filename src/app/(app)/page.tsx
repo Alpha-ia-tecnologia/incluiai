@@ -3,22 +3,26 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { PENDING_CARD_COOKIE, cardPath } from "@/lib/student-card";
 import { CARD_TOKEN_PATTERN } from "@/lib/student-card-core";
-import { EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { Assurances } from "@/components/explain";
-import { WorkQueue } from "@/components/work-queue";
+import { HomeNews, HomePending } from "@/components/work-queue";
 import { getCurrentUser } from "@/lib/auth";
+import { db } from "@/lib/prisma";
 import { landingFor } from "@/lib/policy";
 import { can, isLinkedRole } from "@/lib/roles";
 import { loadWorkQueue } from "@/lib/work-queue";
+import { homeQueue, parseQueueFilter } from "@/lib/work-queue-core";
 import { loadJourney } from "@/lib/user-journey";
-import { JourneyProgress, JourneyWelcome } from "@/components/journey-ui";
+import { JourneyFirstSteps, JourneyWelcome } from "@/components/journey-ui";
 import { firstName } from "@/lib/format";
 import { CALENDAR_THEMES, relativeLabel, upcomingEvents } from "@/lib/commemorative-dates";
-import { MONTH_SHORT, brYmd, monthKey } from "@/lib/dates";
-import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Eye, FileLock2, Plus, School, Users } from "lucide-react";
+import { MONTH_SHORT, brYmd, formatWeekdayDate, monthKey } from "@/lib/dates";
+import { param, type SearchParams } from "@/lib/search-params";
+import { AREA_ICONS, PART_ICONS } from "@/components/icons";
+import { Eye, FileLock2, Plus } from "lucide-react";
 
-export default async function SchoolDashboard() {
-  const user = await getCurrentUser();
+export default async function SchoolDashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
   if (!user) redirect("/login");
   const pendingCard = (await cookies()).get(PENDING_CARD_COOKIE)?.value;
   if (pendingCard && CARD_TOKEN_PATTERN.test(pendingCard)) redirect(cardPath(pendingCard));
@@ -26,61 +30,63 @@ export default async function SchoolDashboard() {
     return <><h1 className="mb-6 font-display text-3xl font-bold tracking-tight">Boas-vindas, {firstName(user.name)}</h1><EmptyState character="care" title="Seu acesso ainda precisa ser vinculado a um estudante" hint="Peça à equipe da escola para conferir seu cadastro. Depois disso, o acompanhamento aparecerá aqui." action={<Link className="task-action" href="/ajuda">Consultar a ajuda</Link>} /></>;
   }
   if (landingFor(user) !== "/") redirect(landingFor(user));
-  const [journey, { queue, students }] = await Promise.all([loadJourney(user), loadWorkQueue(user)]);
-  const today = brYmd();
+  const prisma = await db();
+  const [journey, { queue, students }, school] = await Promise.all([
+    loadJourney(user),
+    loadWorkQueue(user),
+    user.schoolId ? prisma.school.findUnique({ where: { id: user.schoolId }, select: { name: true } }) : null,
+  ]);
+  const now = new Date();
+  const today = brYmd(now);
   const upcomingDates = upcomingEvents(today).slice(0, 3);
   const managing = can(user.role, "adminTasks");
   const nominal = can(user.role, "seeNames");
-  const tasks = managing ? [
-    { title: user.schoolId ? "Acompanhar a escola" : "Acompanhar a rede", href: "/painel", icon: School, color: "bg-sky-soft", accent: "text-sky-ink" },
-    { title: "Consultar um estudante", href: "/estudantes?acao=acompanhar", icon: Users, color: "bg-peach-soft", accent: "text-peach-ink" },
-  ] : [
-    { title: "Registrar uma aula", href: "/estudantes?acao=registrar", icon: ClipboardList, color: "bg-sky-soft", accent: "text-sky-ink" },
-    { title: "Preparar uma atividade", href: "/estudantes?acao=preparar", icon: BookOpen, color: "bg-teal-soft", accent: "text-teal-ink" },
-  ];
+  const filter = parseQueueFilter(param(query.pendencias));
+  const home = homeQueue(queue, filter);
   const welcoming = !journey.welcomed;
+  const actions = managing ? (
+    <>
+      <ButtonLink href="/estudantes?acao=acompanhar" variant="quiet" icon={AREA_ICONS.estudantes}>Consultar um estudante</ButtonLink>
+      <ButtonLink href="/painel" icon={AREA_ICONS.painel} className="max-sm:order-first">{user.schoolId ? "Acompanhar a escola" : "Acompanhar a rede"}</ButtonLink>
+    </>
+  ) : (
+    <>
+      <ButtonLink href="/estudantes?acao=preparar" variant="quiet" icon={PART_ICONS.atividade}>Preparar atividade</ButtonLink>
+      <ButtonLink href="/estudantes?acao=registrar" icon={PART_ICONS.registro} className="max-sm:order-first">Registrar aula</ButtonLink>
+    </>
+  );
 
   return (
     <>
+      <PageHeader title="Início" lede={`${formatWeekdayDate(now)} · ${school?.name ?? "Toda a rede"}`} actions={actions}>
+        {nominal ? null : <Assurances label="Acesso à ficha de um estudante" items={[{ icon: FileLock2, text: "Ficha só com motivo registrado" }, { icon: Eye, text: "A família vê quem acessou" }]} />}
+      </PageHeader>
       {/* As boas-vindas ocupam a largura toda: na coluna principal, deixavam a lateral curta ao lado de uma coluna longa. */}
       {welcoming ? <JourneyWelcome journey={journey} hero /> : null}
       <div className="dashboard-grid">
-        <div className="min-w-0">
-          <h1 className="mb-6 max-w-xl font-display text-3xl font-bold leading-[1.12] tracking-tight sm:text-4xl">O que vamos fazer hoje?</h1>
-
-          <section aria-label="Atalhos" className="@container">
-            <div className="grid gap-2.5 @lg:grid-cols-2">
-            {tasks.map(({ title, href, icon: Icon, color, accent }) => (
-              <Link key={href} href={href} className={`pastel-card group flex min-h-16 items-center gap-3 rounded-2xl px-4 py-3 ${color}`}>
-                <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/75 ${accent}`}><Icon size={20} strokeWidth={1.7} aria-hidden /></span>
-                <span className="min-w-0 flex-1 text-base font-medium leading-snug">{title}</span>
-                <ArrowRight size={18} aria-hidden className={`shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none ${accent}`} />
-              </Link>
-            ))}
-            </div>
-            {nominal ? null : <Assurances className="mt-3" label="Acesso à ficha de um estudante" items={[{ icon: FileLock2, text: "Ficha só com motivo registrado" }, { icon: Eye, text: "A família vê quem acessou" }]} />}
-          </section>
-
+        <div className="grid min-w-0 content-start gap-5">
           {nominal && students === 0 ? (
-            <div className="mt-8">
-              <EmptyState character="learning" title="Vamos começar pelo primeiro estudante?" hint="O cadastro permite reunir informações, preparar o plano de ensino e acompanhar as aulas." action={<Link href="/estudantes/novo" className="task-action"><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />
-            </div>
-          ) : <WorkQueue queue={queue} />}
+            <EmptyState character="learning" title="Vamos começar pelo primeiro estudante?" hint="O cadastro permite reunir informações, preparar o plano de ensino e acompanhar as aulas." action={<Link href="/estudantes/novo" className="task-action"><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />
+          ) : (
+            <>
+              <HomePending rows={home.pending} total={home.total} filter={filter} />
+              <HomeNews rows={home.news} />
+            </>
+          )}
         </div>
 
-        <aside className="dashboard-side" aria-label="Sua jornada e as próximas datas">
-          {welcoming ? null : <JourneyProgress journey={journey} />}
-
-          <section className={welcoming ? "" : "mt-6"} aria-labelledby="dates-title">
-            <h2 id="dates-title" className="mb-3 text-base font-medium">Próximas datas inclusivas</h2>
-            {upcomingDates.length ? <ul className="space-y-2">{upcomingDates.map((event) => (
-              <li key={event.key}><Link href={`/calendario?mes=${monthKey(event.start.year, event.start.month)}#evento-${event.key}`} className="flex items-center gap-3 rounded-2xl bg-paper-raised p-3 transition-colors hover:bg-brand-soft">
-                <span className={`flex w-11 shrink-0 flex-col items-center rounded-xl py-1.5 ${CALENDAR_THEMES[event.entry.theme].chip}`}><span className="text-base font-medium leading-none">{event.start.day}</span><span className="text-xs">{MONTH_SHORT[event.start.month - 1]}</span></span>
-                <span className="min-w-0"><span className="block text-sm font-medium leading-snug">{event.entry.title}</span><span className="mt-0.5 block text-sm text-ink-soft">{relativeLabel(event, today)}</span></span>
+        <aside className="dashboard-side" aria-label="Próximas datas e primeiros passos">
+          <section aria-labelledby="dates-title" className="rounded-2xl border border-line bg-paper-raised p-5">
+            <h2 id="dates-title" className="mb-3 text-base font-medium text-ink">Próximas datas</h2>
+            {upcomingDates.length ? <ul className="-mx-2">{upcomingDates.map((event) => (
+              <li key={event.key}><Link href={`/calendario?mes=${monthKey(event.start.year, event.start.month)}#evento-${event.key}`} className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-surface-muted">
+                <span className={`flex w-11 shrink-0 flex-col items-center rounded-lg py-1.5 ${CALENDAR_THEMES[event.entry.theme].chip}`}><span className="text-base font-medium leading-none">{event.start.day}</span><span className="text-xs">{MONTH_SHORT[event.start.month - 1]}</span></span>
+                <span className="min-w-0"><span className="block text-sm font-medium leading-snug text-ink">{event.entry.title}</span><span className="mt-0.5 block text-sm text-ink-soft">{relativeLabel(event, today)}</span></span>
               </Link></li>
-            ))}</ul> : <p className="rounded-2xl bg-paper-raised p-4 text-sm leading-relaxed text-ink-soft">Nenhuma data comemorativa nas próximas semanas.</p>}
-            <Link href="/calendario" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong"><CalendarDays size={16} aria-hidden /> Ver calendário inclusivo</Link>
+            ))}</ul> : <p className="text-sm leading-relaxed text-ink-soft">Nenhuma data comemorativa nas próximas semanas.</p>}
+            <Link href="/calendario" className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-action-ink hover:underline"><AREA_ICONS.calendario size={16} aria-hidden /> Abrir calendário inclusivo</Link>
           </section>
+          {welcoming ? null : <JourneyFirstSteps journey={journey} />}
         </aside>
       </div>
     </>

@@ -124,8 +124,8 @@ if (!ONLY_WAIT) {
   });
 
   for (const [role, path, h1part] of [
-    ["secretaria", "/", "O que vamos fazer hoje?"],
-    ["professor_sala", "/", "O que vamos fazer hoje?"],
+    ["secretaria", "/", "Início"],
+    ["professor_sala", "/", "Início"],
     ["terapeuta", "/terapeuta", "Orientações para a escola"],
     ["familia", "/familia/", "Acompanhamento de"],
   ]) {
@@ -435,11 +435,11 @@ if (!ONLY_WAIT) {
     const main = `#${CONTENT_ID}`;
 
     const quick = await page.evaluate((selector) => {
-      const link = [...document.querySelectorAll(`${selector} a[href="/estudantes?acao=registrar"]`)].find((item) => item.textContent.includes("Registrar uma aula"));
+      const link = [...document.querySelectorAll(`${selector} a[href="/estudantes?acao=registrar"]`)].find((item) => item.textContent.includes("Registrar aula"));
       link?.click();
       return Boolean(link);
     }, main);
-    if (!quick) throw new Error("atalho Registrar uma aula não encontrado no Início");
+    if (!quick) throw new Error("botão Registrar aula não encontrado no Início");
     await until(page, () => location.search.includes("acao=registrar") && Boolean(document.querySelector("h1")?.textContent.includes("registrar a aula")));
     await settle(page);
     const picker = await page.evaluate((selector) => ({
@@ -567,7 +567,7 @@ if (!ONLY_WAIT) {
 
     const coord = await open("coordenacao");
     const recent = coord.queue["desde-ontem"] ?? [];
-    const due = coord.queue["vence-em-breve"] ?? [];
+    const due = coord.queue["pendencias"] ?? [];
     check("início: 'Desde ontem' traz a aula que a professora do AEE registrou, com link para o histórico", recent.some((item) => item.kind === "aula" && item.text.includes(DANTE) && item.href === `${danteHref}/diario#historico-registros`), JSON.stringify(recent));
     check("início: 'Desde ontem' traz a orientação do terapeuta", recent.some((item) => item.kind === "orientacao" && item.text.includes(DANTE)), JSON.stringify(recent));
     check("início: o estudante que avança não aparece como alerta", ![...recent, ...due].some((item) => item.crossed && item.text.includes(DANTE)), JSON.stringify([...recent, ...due].filter((item) => item.crossed)));
@@ -581,7 +581,7 @@ if (!ONLY_WAIT) {
 
     const network = await open("secretaria");
     const networkItems = Object.values(network.queue).flat();
-    check("início (Secretaria): a revisão vencida passa do limite e aparece em número", (network.queue["vence-em-breve"] ?? []).some((item) => item.kind === "revisao" && item.crossed), JSON.stringify(network.queue));
+    check("início (Secretaria): a revisão vencida passa do limite e aparece em número", (network.queue["pendencias"] ?? []).some((item) => item.kind === "revisao" && item.crossed), JSON.stringify(network.queue));
     check("início (Secretaria): fila sem nomes, ligada ao Painel", networkItems.length > 0 && networkItems.every((item) => item.href.startsWith("/painel")) && ![DANTE, RAVI, DEMO_STUDENTS.livia.name].some((name) => network.text.includes(name)), JSON.stringify(networkItems));
     await network.ctx.close();
   });

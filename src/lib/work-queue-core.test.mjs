@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REVIEW_HORIZON_DAYS, buildQueue, queueSince, whenWords } from "./work-queue-core.ts";
+import { REVIEW_HORIZON_DAYS, buildQueue, homeQueue, parseQueueFilter, queueSince, whenWords } from "./work-queue-core.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -125,4 +125,30 @@ test("sem nomes (Secretaria): números da rede ligados ao Painel", () => {
     assert.equal(item.subject, null);
     assert.ok(!["Lívia", "Ravi", "Dante", "Nova"].some((name) => `${item.title}${item.detail ?? ""}`.includes(name)));
   }
+});
+
+test("início: pendências juntam o que vence e o que espera decisão, o que passou do limite primeiro", () => {
+  const input = queue({
+    students: [student("Dante", { reviewDate: day(12) }), student("Ravi", { reviewDate: day(-11), alerts: [{ kind: "plano_vencido", since: day(-11), message: "" }] })],
+    suggestions: [{ studentId: "Dante", date: day(0) }],
+    records: [{ studentId: "Dante", date: day(0), author: "Ana" }],
+  });
+  const home = homeQueue(input);
+  assert.deepEqual(home.pending.map((item) => `${item.kind}:${item.subject}:${item.badge.kind}:${item.badge.label}`), [
+    "revisao:Ravi:late:Venceu há 11 dias",
+    "sugestao:Dante:info:Nova",
+    "revisao:Dante:soon:Vence em 12 dias",
+  ]);
+  assert.deepEqual(home.news.map((item) => `${item.kind}:${item.badge.label}`), ["aula:Hoje"]);
+  assert.equal(home.total, 3);
+  assert.deepEqual(homeQueue(input, "atividade").pending.map((item) => item.kind), ["sugestao"]);
+  assert.deepEqual(homeQueue(input, "plano").pending.map((item) => item.subject), ["Ravi", "Dante"]);
+  assert.equal(parseQueueFilter("registro"), "registro");
+  assert.equal(parseQueueFilter("outra"), "");
+});
+
+test("início sem nomes: a linha mostra o número, sem etiqueta de situação", () => {
+  const home = homeQueue(queue({ students: [student("Ravi", { reviewDate: day(-2), alerts: [{ kind: "plano_vencido", since: day(-2), message: "" }] })] }, false));
+  assert.equal(home.pending[0].count, 1);
+  assert.equal(home.pending[0].badge, null);
 });

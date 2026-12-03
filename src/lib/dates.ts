@@ -69,6 +69,7 @@ const DATE_NUMERIC = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, day
 const DATE_TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" });
 const MONTH_YEAR = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, month: "long", year: "numeric" });
+const WEEKDAY_DATE = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" });
 
 export const formatDate = (date: Date | string) => DATE_FORMAT.format(toDate(date));
 export const formatDateShort = (date: Date | string) => DATE_SHORT.format(toDate(date));
@@ -76,6 +77,11 @@ export const formatDateNumeric = (date: Date | string) => DATE_NUMERIC.format(to
 export const formatDateTime = (date: Date | string) => DATE_TIME.format(toDate(date));
 export const formatTime = (date: Date | string) => TIME.format(toDate(date));
 export const formatMonth = (date: Date | string) => MONTH_YEAR.format(toDate(date));
+/** "Quarta-feira, 3 de dezembro" (cabeçalho do Início). */
+export const formatWeekdayDate = (date: Date | string) => {
+  const text = WEEKDAY_DATE.format(toDate(date));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 export const isoToBr = (iso: string) => iso.split("-").reverse().join("/");
 
 export function ageFrom(birthDate: Date | string, now: Date = new Date()): number {

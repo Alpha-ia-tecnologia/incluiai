@@ -106,3 +106,24 @@ export function JourneyProgress({ journey, layout = "card" }: { journey: Journey
     </section>
   );
 }
+
+/** Início da equipe: a jornada como "Primeiros passos", discreta, e só enquanto falta capítulo. */
+export function JourneyFirstSteps({ journey, className = "" }: { journey: Journey; className?: string }) {
+  const total = journey.chapters.length;
+  if (!total || journey.completed >= total) return null;
+  const current = journey.current;
+  return (
+    <section aria-labelledby="primeiros-passos-titulo" className={`rounded-2xl border border-line bg-paper-raised p-5 print:hidden ${className}`}>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id="primeiros-passos-titulo" className="text-base font-medium text-ink">Primeiros passos</h2>
+        <span className="text-sm tabular-nums text-ink-soft">{journey.completed} de {total}</span>
+      </div>
+      <JourneyBar journey={journey} />
+      <p className="mt-3 text-sm leading-snug text-ink">{current ? `Próximo: ${current.title}` : "Você está em dia. O restante aguarda a outra parte."}</p>
+      <div className="mt-2 flex flex-wrap gap-x-4">
+        {current ? <Link href={current.action.href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-action-ink hover:underline">{current.action.label} <ArrowRight size={15} aria-hidden /></Link> : null}
+        <Link href="/jornada" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink hover:underline"><Route size={15} aria-hidden /> Minha jornada</Link>
+      </div>
+    </section>
+  );
+}
