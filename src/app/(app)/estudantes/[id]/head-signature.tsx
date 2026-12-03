@@ -1,32 +1,42 @@
 import Link from "next/link";
 import { db } from "@/lib/prisma";
 import { focusObjective, stepsFor } from "@/lib/support-steps";
+import { JOURNEY_SELECT, getStudentNextStep, journeyFacts } from "@/lib/student-journey";
+import { studentSituation, trailMarks } from "@/lib/student-situation";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { HEAD_PART } from "@/components/student-head-parts";
 
-export async function headSignature(studentId: string) {
+// O que o cabeçalho da ficha mostra para quem acompanha: o próximo passo, a
+// situação mais urgente, a marca de cada aba da trilha e os degraus de apoio do
+// objetivo em foco. Três consultas, uma vez por ficha aberta.
+export async function loadRecordHead(studentId: string, status: string) {
   const prisma = await db();
-  const objectives = await prisma.objective.findMany({
-    where: { plan: { studentId, status: "ativo" }, status: "ativo" },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, action: true, targetSupport: true },
-  });
-  if (!objectives.length) return null;
-  const entries = await prisma.diaryEntry.findMany({
-    where: { studentId, objectiveId: { in: objectives.map((objective) => objective.id) } },
-    select: { id: true, date: true, supportLevel: true, participation: true, objectiveId: true },
-  });
-  const focus = focusObjective(objectives, entries)!;
-  const data = stepsFor(focus, entries);
-  return (
+  const [row, plans, entries] = await Promise.all([
+    prisma.student.findUniqueOrThrow({ where: { id: studentId }, select: JOURNEY_SELECT }),
+    prisma.plan.findMany({
+      where: { studentId, status: "ativo" },
+      select: { status: true, reviewDate: true, createdAt: true, objectives: { where: { status: "ativo" }, orderBy: { createdAt: "asc" }, select: { id: true, action: true, targetSupport: true, status: true } } },
+    }),
+    prisma.diaryEntry.findMany({ where: { studentId }, select: { id: true, date: true, supportLevel: true, participation: true, objectiveId: true } }),
+  ]);
+  const facts = { id: studentId, ...journeyFacts(row) };
+  const next = getStudentNextStep(facts);
+  const objectives = plans.flatMap((plan) => plan.objectives);
+  const trends = objectives.map((objective) => ({ objectiveId: objective.id, trend: stepsFor(objective, entries).trend.trend }));
+  const situation = studentSituation({ status, facts, next, plans, entries, trends });
+  const marks = trailMarks({ facts, next, plans, entries });
+  const focus = focusObjective(objectives, entries);
+  const data = focus ? stepsFor(focus, entries) : null;
+  const signature = focus && data ? (
     <Link
       href={`/estudantes/${studentId}/linha-do-tempo#objetivo-${focus.id}`}
       title={`Evolução: ${focus.action}`}
-      className={`${HEAD_PART.detail} flex min-h-11 shrink-0 items-center gap-3 rounded-2xl px-2 hover:bg-paper-raised`}
+      className={`${HEAD_PART.detail} flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-2 hover:bg-surface-muted max-sm:hidden`}
     >
       <span className="sr-only">Evolução do objetivo em foco: </span>
       <SupportSteps data={data} size="mini" name={focus.action} />
-      <span className="max-sm:hidden"><TrendChip reading={data.trend} /></span>
+      <span className="max-2xl:hidden"><TrendChip reading={data.trend} /></span>
     </Link>
-  );
+  ) : null;
+  return { next, situation, marks, signature };
 }

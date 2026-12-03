@@ -16,13 +16,24 @@ import { parseCaseStudy } from "@/lib/case-study";
 import { guidanceForPlan, parseAccepted, reportStatus } from "@/lib/health-reports-core";
 import { censusReference } from "@/lib/federal-guidance";
 import { PROFILE_SUPPORT_GROUPS } from "@/lib/functional-profile";
-import { Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
+import { Avatar, ButtonLink, Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
+import { PART_ICONS } from "@/components/icons";
+import type { AlertKind } from "@/lib/student-alerts";
+import { roleLabel } from "@/lib/roles";
 import { BarList } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { CriterionBar, ParticipationDonut } from "@/components/viz/student-viz";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { SupportBars } from "./support-bars";
 import { AlertTriangle, MessageCircleQuestion, ArrowRight, ChevronDown, CircleCheck } from "lucide-react";
+
+// Cada alerta com o botão que resolve, sem repetir links iguais.
+const ALERT_ACTIONS: Record<AlertKind, { label: string; href: (id: string) => string; icon: (typeof PART_ICONS)[keyof typeof PART_ICONS] }> = {
+  sem_registro: { label: "Registrar aula", href: (id) => lessonLogHref(id), icon: PART_ICONS.registro },
+  plano_vencido: { label: "Revisar plano", href: (id) => `/estudantes/${id}/ppi`, icon: PART_ICONS.plano },
+  tendencia: { label: "Ver evolução", href: (id) => `/estudantes/${id}/linha-do-tempo`, icon: PART_ICONS.evolucao },
+  queda_participacao: { label: "Ver registros", href: (id) => `/estudantes/${id}/diario`, icon: PART_ICONS.registro },
+};
 
 export default async function StudentOverview({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();
@@ -38,8 +49,10 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
       intersectorReports: { orderBy: { createdAt: "desc" }, take: 1 },
       caseStudy: { select: { status: true, content: true } },
       healthReports: { select: { status: true, reviewedAt: true, accepted: true } },
+      userLinks: { where: { user: { deactivatedAt: null } }, select: { user: { select: { id: true, name: true, role: true, lastLoginAt: true } } }, orderBy: { createdAt: "asc" } },
     },
   });
+  const people = can.edit ? student.userLinks.map((link) => link.user) : [];
   const intersector = student.intersectorReports[0];
   const caseStudy = student.caseStudy && { status: student.caseStudy.status, content: parseCaseStudy(student.caseStudy.content) };
   const caseSynthesis = caseStudy?.content.sintese;
@@ -89,16 +102,20 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
           </Card>
         )}
         {alerts.length > 0 ? (
-          <Card className="border-coral/40 bg-coral-soft/40">
-            <SectionTitle>O que precisa de atenção</SectionTitle>
-            <ul className="space-y-1.5">
-              {alerts.map((a) => (
-                <li key={a.kind} className="flex items-start gap-2 text-sm text-ink">
-                  <AlertTriangle size={15} className="mt-0.5 shrink-0 text-coral" aria-hidden /> {a.message}
-                </li>
-              ))}
+          <section aria-labelledby="atencao" className="rounded-2xl border border-coral/40 bg-coral-soft/40 px-5 py-4">
+            <h2 id="atencao" className="mb-2 text-base font-medium tracking-tight text-ink">O que precisa de atenção</h2>
+            <ul className="divide-y divide-coral/15">
+              {alerts.map((a) => {
+                const fix = ALERT_ACTIONS[a.kind];
+                return (
+                  <li key={a.kind} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+                    <span className="flex min-w-0 items-start gap-2 text-sm text-ink"><AlertTriangle size={15} className="mt-0.5 shrink-0 text-coral" aria-hidden /> {a.message}</span>
+                    {fix && can.edit ? <ButtonLink href={fix.href(id)} variant="quiet" size="sm" icon={fix.icon} className="shrink-0">{fix.label}</ButtonLink> : null}
+                  </li>
+                );
+              })}
             </ul>
-          </Card>
+          </section>
         ) : null}
 
         <div>
@@ -171,6 +188,31 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
       </div>
 
       <div className="space-y-5">
+        <Card>
+          <SectionTitle>Dados</SectionTitle>
+          <dl className="grid gap-2 text-sm">
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Nascimento</dt><dd className="text-right text-ink tabular-nums">{formatDate(student.birthDate)}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Turma</dt><dd className="text-right text-ink">{student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift}</dd></div>
+            {student.aeeFrequency ? <div className="flex justify-between gap-4"><dt className="text-ink-soft">AEE</dt><dd className="text-right text-ink">{student.aeeFrequency}</dd></div> : null}
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Profissional de apoio</dt><dd className="text-right text-ink">{student.supportProfessional ? "Sim" : "Não"}</dd></div>
+          </dl>
+          {people.length ? (
+            <>
+              <h3 className="mb-2 mt-4 border-t border-line pt-4 text-sm font-medium text-ink">Família e terapeutas</h3>
+              <ul className="grid gap-2.5">
+                {people.map((person) => (
+                  <li key={person.id} className="flex min-w-0 items-center gap-2.5">
+                    <Avatar name={person.name} size="sm" />
+                    <span className="min-w-0 text-sm leading-tight">
+                      <span className="block truncate font-medium text-ink">{person.name}</span>
+                      <span className="block text-xs text-ink-soft">{roleLabel(person.role)} · {person.lastLoginAt ? "já usa o portal" : "ainda não entrou"}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Card>
         <Card>
           <SectionTitle>Estudo de caso</SectionTitle>
           {student.caseStudy?.status === "concluido" ? (

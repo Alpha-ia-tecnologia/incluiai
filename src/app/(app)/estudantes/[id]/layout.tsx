@@ -1,17 +1,19 @@
 ﻿import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
-import { db } from "@/lib/prisma";
 import { studentContext } from "@/lib/page-context";
 import { ageFrom, formatTime } from "@/lib/dates";
 import { STAGES, SHIFTS } from "@/lib/scale";
-import { Badge } from "@/components/ui";
+import { can as allowed } from "@/lib/roles";
+import { JOURNEY_STEPS, STEP } from "@/lib/student-journey";
+import { lessonLogHref } from "@/lib/lesson-log";
+import { Avatar, Badge, ButtonLink, IconLink, StatusBadge } from "@/components/ui";
+import { MoreMenu } from "@/components/more-menu";
+import { menuItemCls } from "@/components/form-styles";
+import { ACTION_ICONS, PART_ICONS, TAB_ICONS } from "@/components/icons";
 import { StudentTabs } from "@/components/student-tabs";
-import { StudentJourney, StudentNextStepLink } from "@/components/student-journey";
 import { StudentHead } from "@/components/student-head";
 import { HEAD_PART } from "@/components/student-head-parts";
-import { JOURNEY_SELECT, journeyFacts } from "@/lib/student-journey";
-import { headSignature } from "./head-signature";
+import { loadRecordHead } from "./head-signature";
 
 export default async function StudentLayout({
   children,
@@ -20,48 +22,51 @@ export default async function StudentLayout({
   children: ReactNode;
   params: Promise<{ id: string }>;
 }) {
-  const prisma = await db();
   const { id } = await params;
-  const { student, grant, can } = await studentContext(id);
-  const journey = can.edit ? { id, ...journeyFacts(await prisma.student.findUniqueOrThrow({ where: { id }, select: JOURNEY_SELECT })) } : null;
-  const signature = can.edit ? await headSignature(id) : null;
+  const { user, student, grant, can } = await studentContext(id);
+  const head = can.edit ? await loadRecordHead(id, student.status) : null;
+  const base = `/estudantes/${id}`;
+  const next = head?.next;
+  const nextPath = next ? JOURNEY_STEPS[next.step - 1].path : "";
+  const NextIcon = TAB_ICONS[nextPath] ?? PART_ICONS.registro;
+  const urgent = head && (head.situation.kind === "late" || head.situation.kind === "warn" || head.situation.kind === "off") ? head.situation : null;
+  const more = [
+    { href: `${base}/linha-do-tempo`, label: "Ver a evolução", icon: PART_ICONS.evolucao },
+    allowed(user.role, "dossier") ? { href: `${base}/dossie/imprimir`, label: "Imprimir o dossiê", icon: ACTION_ICONS.imprimir } : null,
+    { href: `${base}/relatorios`, label: "Relatórios", icon: PART_ICONS.relatorios },
+    can.edit ? { href: `${base}/carteirinha`, label: "Carteirinha", icon: PART_ICONS.carteirinha } : null,
+  ].filter((item) => item !== null);
 
   return (
     <>
       <StudentHead>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-surface-muted px-3 py-3 sm:px-4">
-          <Link href="/estudantes" aria-label="Voltar para estudantes" title="Voltar para estudantes" className="circle-link size-11 bg-paper-raised print:hidden">
-            <ArrowLeft size={18} aria-hidden />
-          </Link>
-          <span
-            aria-hidden
-            className={`${HEAD_PART.avatar} flex size-12 shrink-0 items-center justify-center rounded-full font-display text-xl font-medium text-ink`}
-            style={{ backgroundColor: `oklch(88% 0.07 ${student.avatarHue})` }}
-          >
-            {student.name[0]}
-          </span>
-          {signature ? <div className="ml-auto sm:hidden">{signature}</div> : null}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 pb-3 pt-1">
+          <IconLink href="/estudantes" label="Voltar para estudantes" icon={ACTION_ICONS.voltar} variant="quiet" tip="right" className="lg:hidden print:hidden" />
+          <Avatar name={student.name} hue={student.avatarHue} size="lg" className={`${HEAD_PART.avatar} max-sm:hidden`} />
           <div className="min-w-0 flex-1 basis-64">
-            <h1 className={`${HEAD_PART.name} font-display text-2xl font-medium leading-tight tracking-tight text-ink`}>{student.name}</h1>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className={`${HEAD_PART.name} font-display text-2xl font-bold leading-tight tracking-tight text-ink`}>{student.name}</h1>
+              {urgent ? <StatusBadge kind={urgent.kind} className={HEAD_PART.detail}>{urgent.label}</StatusBadge> : null}
+            </div>
             <p className={`${HEAD_PART.detail} mt-0.5 text-sm text-ink-soft`}>
               {ageFrom(student.birthDate)} anos · {student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift} · {STAGES[student.stage] ?? student.stage} · {student.school.name}
             </p>
-            {student.aeeFrequency || student.supportProfessional || student.accessibilityNotes ? (
-              <div className={`${HEAD_PART.detail} mt-2 flex min-w-0 flex-wrap gap-1.5`}>
-                {student.aeeFrequency ? <Badge tone="info">AEE {student.aeeFrequency}</Badge> : null}
-                {student.supportProfessional ? <Badge tone="info">Profissional de apoio</Badge> : null}
-                {student.accessibilityNotes ? <Badge tone="mid">{student.accessibilityNotes}</Badge> : null}
-              </div>
-            ) : null}
+            {student.accessibilityNotes ? <div className={`${HEAD_PART.detail} mt-1.5`}><Badge tone="mid">{student.accessibilityNotes}</Badge></div> : null}
           </div>
-          {journey || signature ? (
-            <div className="flex shrink-0 flex-col items-end gap-2 empty:hidden max-sm:contents">
-              {journey ? <StudentNextStepLink progress={journey} /> : null}
-              {signature ? <div className="max-sm:hidden">{signature}</div> : null}
+          {head?.signature ?? null}
+          {next ? (
+            <div className={`${HEAD_PART.cta} flex basis-full flex-wrap items-center gap-2 2xl:basis-auto print:hidden`}>
+              <MoreMenu text="Mais" label="Mais ações do estudante">
+                {more.map((item) => <Link key={item.href} href={item.href} className={menuItemCls}><item.icon size={16} aria-hidden /> {item.label}</Link>)}
+              </MoreMenu>
+              {next.step !== STEP.plano ? <ButtonLink href={`${base}/ppi`} variant="quiet" icon={PART_ICONS.plano}>Abrir plano</ButtonLink> : null}
+              <ButtonLink href={next.step === STEP.registro ? lessonLogHref(id) : next.href} icon={NextIcon} title={next.description} className="max-sm:order-first">
+                <span className="sr-only">Próximo passo: </span>{next.short}
+              </ButtonLink>
             </div>
           ) : null}
         </div>
-        <StudentTabs studentId={student.id} can={{ edit: can.edit, dua: can.dua }} />
+        <StudentTabs studentId={student.id} can={{ edit: can.edit, dua: can.dua }} marks={head?.marks ?? {}} />
       </StudentHead>
 
       {grant ? (
@@ -69,7 +74,6 @@ export default async function StudentLayout({
           Acesso de leitura com motivo registrado, válido até {formatTime(grant.expiresAt)}. A família vê este acesso; a Secretaria não altera a ficha.
         </p>
       ) : null}
-      {journey ? <StudentJourney progress={journey} /> : null}
 
       {children}
     </>

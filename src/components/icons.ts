@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowRight, ArrowUpDown, Ban, BookOpen, Bot, CalendarDays, CalendarPlus, ChartColumn, CircleAlert, CircleCheck, CircleDashed,
+  ArrowLeft, ArrowRight, ArrowUpDown, Ban, BookOpen, Bot, CalendarCheck, CalendarDays, CalendarPlus, ChartColumn, ClipboardPen, CircleAlert, CircleCheck, CircleDashed,
   CircleDot, CircleHelp, ClipboardList, Clock, Copy, Ellipsis, ExternalLink, FileDown, FileSearch, FileSpreadsheet, FileText, FileUp,
   FolderCheck, Heart, History, House, IdCard, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LogOut, Mic,
   NotebookPen, PanelLeftClose, PanelLeftOpen, Paperclip, Pencil, Plus, Printer, Puzzle, RefreshCw, Route, Save, School, Search, Send,
@@ -48,7 +48,27 @@ export const PART_ICONS = {
   relatorios: FileText,
   carteirinha: IdCard,
   materiais: BookOpen,
+  sondagem: ClipboardPen,
+  atendimentos: CalendarCheck,
+  dossie: FolderCheck,
 } satisfies Record<string, LucideIcon>;
+
+/** O ícone de cada seção da ficha do estudante (aba ou item do menu Mais), pelo caminho. */
+export const TAB_ICONS: Record<string, LucideIcon> = {
+  "": PART_ICONS.resumo,
+  "estudo-de-caso": PART_ICONS.estudoDeCaso,
+  ppi: PART_ICONS.plano,
+  perfil: PART_ICONS.comoAprende,
+  atividades: PART_ICONS.atividade,
+  diario: PART_ICONS.registro,
+  "linha-do-tempo": PART_ICONS.evolucao,
+  sondagem: PART_ICONS.sondagem,
+  "atendimentos-aee": PART_ICONS.atendimentos,
+  materiais: PART_ICONS.materiais,
+  relatorios: PART_ICONS.relatorios,
+  dossie: PART_ICONS.dossie,
+  carteirinha: PART_ICONS.carteirinha,
+};
 
 export const ACTION_ICONS = {
   salvar: Save,

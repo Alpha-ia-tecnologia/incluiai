@@ -116,11 +116,9 @@ test.describe("ficha do estudante", () => {
 
   test("trilha: sem estudo de caso, ele é o próximo passo e o Censo pede o registro", async ({ page }) => {
     await page.goto(studentPath);
-    const journey = page.getByRole("region", { name: "Próximo passo do acompanhamento" });
-    await expect(journey.getByRole("heading")).toHaveText("Próximo passo: Fazer o estudo de caso");
-    const steps = journey.getByRole("list", { name: "Etapas do acompanhamento" }).getByRole("link");
-    await expect(steps).toHaveText(TRAIL_STEPS.map((step) => new RegExp(`${step.label}$`)));
-    await expect(steps.and(page.locator('[aria-current="step"]'))).toHaveText(/Estudo de caso$/);
+    // O próximo passo é o botão principal do cabeçalho; a aba dele leva a marca.
+    await expect(page.getByRole("link", { name: "Próximo passo: Fazer estudo de caso" })).toHaveAttribute("href", `${studentPath}/estudo-de-caso`);
+    await expect(tabs(page).getByRole("link", { name: "Estudo de caso", exact: true })).toHaveAccessibleDescription("próximo passo");
     await expect(content(page)).toContainText("Falta o registro de referência para declarar este estudante");
     await expect(content(page)).not.toContainText("Sem registro de acompanhamento");
   });
@@ -208,8 +206,7 @@ test.describe("ficha do estudante", () => {
 
   test("Como aprende: salvar confirma o perfil, sem erro falso", async ({ page }) => {
     await page.goto(`/estudantes?q=${encodeURIComponent(DEMO_STUDENTS.dante.name)}`);
-    const card = page.locator("article").filter({ has: page.getByRole("heading", { name: DEMO_STUDENTS.dante.name }) }).first();
-    const href = await card.getByRole("link", { name: "Ver acompanhamento" }).first().getAttribute("href");
+    const href = await page.locator("main a[data-student-link]", { hasText: DEMO_STUDENTS.dante.name }).first().getAttribute("href");
     await page.goto(`${href}/perfil`);
     await page.getByRole("button", { name: "Salvar perfil educacional" }).click();
     await page.waitForURL(/perfil\?salvo=\d+/);
