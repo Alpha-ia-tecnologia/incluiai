@@ -685,7 +685,7 @@ if (!ONLY_WAIT) {
     }
     check("assistente: botão flutuante em todas as telas", Boolean(await page.$(`${FAB}[aria-label^="Abrir o assistente"]`)));
     await page.goto(`${BASE}/assistente`, { waitUntil: "networkidle2" });
-    check("assistente: página própria", (await page.evaluate(() => document.querySelector("h1")?.textContent)) === "Converse com o assistente");
+    check("assistente: página própria", (await page.evaluate(() => document.querySelector("h1")?.textContent)) === "Assistente");
     await page.goto(`${BASE}/recursos`, { waitUntil: "networkidle2" });
     check("banco de recursos renderiza", await page.evaluate(() => document.querySelector("h1")?.textContent === "Recursos para incluir."));
     const bank = await page.evaluate(() => {

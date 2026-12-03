@@ -7,7 +7,7 @@ import { classOptions, listPlannings } from "@/lib/dua/plannings";
 import { REVIEW_STATE, SHARING, type ReviewState } from "@/lib/dua/domain";
 import { formatDate } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { Badge, Card, EmptyState, PageHero, SectionTitle } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { NewPlanningForm } from "@/components/dua/new-planning-form";
 import { ReviewBadge } from "@/components/dua/badges";
@@ -48,8 +48,7 @@ export default async function PlanningListPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHero
-        character="planning"
+      <PageHeader
         title="Planejamento com DUA"
         lede="Desenho Universal para a Aprendizagem: formas diferentes de acessar, participar e mostrar o que aprendeu."
         actions={<PillLink slug="dua" />}

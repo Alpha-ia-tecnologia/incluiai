@@ -17,15 +17,8 @@ const FAB_LABELS: Record<Activity, string> = {
   interrompida: "Abrir o assistente (a conexão caiu)",
 };
 const STUDENT_ROUTES = new Set(["estudantes", "familia"]);
-// Abaixo de 1024 px o botão fica na barra de cima (um só botão na página), e
-// não flutua sobre o conteúdo.
-const DOCKED = "(max-width: 1023px)";
-const watchDocked = (onChange: () => void) => {
-  const query = window.matchMedia(DOCKED);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const isDocked = () => window.matchMedia(DOCKED).matches;
+// O botão fica na barra de cima, em todas as larguras (um só botão na página),
+// e o painel abre à direita, sem cobrir o conteúdo com um botão flutuante.
 const noSlot = () => () => {};
 const findSlot = () => document.getElementById(ASSISTANT_SLOT_ID);
 const FAB_STATUS: Partial<Record<Activity, string>> = {
@@ -49,7 +42,6 @@ export function AssistantPopup({ enabled, suggestions }: { enabled: boolean; sug
   const fabRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const offPage = section === "assistente";
-  const docked = useSyncExternalStore(watchDocked, isDocked, () => false);
   const slot = useSyncExternalStore(noSlot, findSlot, () => null);
   const studentId = section && STUDENT_ROUTES.has(section) && id ? id : null;
   // O botão some sem blur do React, então o nome guardado também é liberado aqui.
@@ -77,14 +69,6 @@ export function AssistantPopup({ enabled, suggestions }: { enabled: boolean; sug
       .then((data: { conversation?: ConversationDetail | null }) => setInitial(data.conversation ?? null))
       .catch(() => setInitial(null));
   }, [open, initial]);
-
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 120);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     if (open) panelRef.current?.focus();
@@ -120,10 +104,9 @@ export function AssistantPopup({ enabled, suggestions }: { enabled: boolean; sug
         aria-expanded={open}
         aria-controls="assistente-painel"
         aria-label={open ? "Fechar o assistente" : FAB_LABELS[heldActivity ?? activity]}
-        className={`${docked ? "assistant-dock" : "assistant-fab"} print:hidden`}
-        data-compact={!docked && compact && !open ? "true" : undefined}
+        className="assistant-dock print:hidden"
       >
-        {open ? <X size={docked ? 20 : 22} aria-hidden /> : <Sparkles size={docked ? 20 : 22} aria-hidden />}
+        {open ? <X size={18} aria-hidden /> : <Sparkles size={18} aria-hidden />}
         <span className="assistant-fab-label hidden sm:inline">{open ? "Fechar" : "Assistente"}</span>
         {!open && activity !== "livre" ? <span className="assistant-fab-mark" data-activity={activity} aria-hidden="true" /> : null}
       </button>
@@ -133,7 +116,7 @@ export function AssistantPopup({ enabled, suggestions }: { enabled: boolean; sug
 
   return (
     <>
-      {offPage ? null : docked ? (slot ? createPortal(trigger, slot) : null) : trigger}
+      {offPage || !slot ? null : createPortal(trigger, slot)}
       {mounted ? (
         <div
           ref={panelRef}

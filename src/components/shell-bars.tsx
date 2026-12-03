@@ -42,7 +42,7 @@ export function ShellBars() {
       const height = root.clientHeight;
       const y = Math.min(Math.max(window.scrollY, 0), Math.max(root.scrollHeight - height, 0));
       // Com o foco do teclado, um menu aberto ou o assistente aberto, a barra fica.
-      const engaged = Boolean(header?.querySelector(":focus-visible, details[open], [aria-expanded='true']"));
+      const engaged = Boolean(header?.querySelector(":focus-visible, details[open], dialog[open], button[aria-expanded='true']"));
       bar = compact.matches && !engaged ? nextTopBar(bar, y) : { hidden: false, anchor: y };
       flag("data-topbar-hidden", bar.hidden);
       flag("data-scrolled", y > 8);

@@ -6,7 +6,7 @@ import { isAssistantEnabled } from "@/lib/agents/capabilities";
 import { getConversation, listConversations } from "@/lib/assistant/store";
 import { suggestionsFor } from "@/lib/assistant/labels";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
-import { PageHero } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { CONVERSATION_PARAM } from "@/lib/assistant/catalog";
 import { param, type SearchParams } from "@/lib/search-params";
 
@@ -18,9 +18,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHero
-        character="ideas"
-        title="Converse com o assistente"
+      <PageHeader
+        title="Assistente"
         lede="Dúvidas, propostas de plano e atividades, registro de aulas e o painel."
       >
         <Assurances
@@ -30,7 +29,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
             { icon: EyeOff, text: "Dados chegam à IA sem nomes" },
           ]}
         />
-      </PageHero>
+      </PageHeader>
       <AssistantChat layout="page" enabled={isAssistantEnabled()} suggestions={suggestionsFor(user.role)} initial={selected} conversations={conversations} />
     </div>
   );

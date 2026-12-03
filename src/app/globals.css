@@ -231,18 +231,52 @@ html[data-text-scale] .status-pill { white-space: normal; }
   box-shadow: 0 20px 70px rgb(11 53 80 / 0.08);
 }
 .nav-rail {
-  position: sticky; top: 34px; display: flex; width: 268px; height: calc(100dvh - 70px);
-  flex-shrink: 0; flex-direction: column; overflow-y: auto; border-radius: 22px;
-  background: var(--navy); color: var(--on-navy); padding: 28px 16px 18px;
+  position: sticky; top: 34px; display: flex; width: 248px; height: calc(100dvh - 70px);
+  flex-shrink: 0; flex-direction: column; overflow-y: auto; overflow-x: hidden; border-radius: 22px;
+  background: var(--navy); color: var(--on-navy); padding: 18px 12px 12px;
   scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+  transition: width 200ms var(--ease-alpha), padding 200ms var(--ease-alpha);
+  z-index: 20;
 }
+/* Menu lateral em grupos (Dia a dia, Materiais, Acompanhamento, Gestão da rede),
+   itens de 42 px com o nome numa linha; Ajuda, Minha jornada e Recolher no rodapé.
+   Em telas baixas os itens encolhem para o menu da coordenação caber sem rolar. */
+.rail-top { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; }
+.rail-brand { display: flex; min-height: 44px; min-width: 0; flex: 1; align-items: center; gap: 10px; padding: 2px 8px; color: var(--on-navy); }
+/* Recolher fica ao lado do logo (o menu aberto ganha uma linha); Abrir, no rodapé do menu recolhido. */
+.rail-collapse { display: inline-flex; width: 36px; height: 36px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 10px; color: var(--on-navy-soft); transition: background 160ms ease, color 160ms ease; }
+.rail-collapse:hover { background: var(--navy-hover); color: var(--on-navy); }
+.rail-link.rail-expand { display: none; }
+.rail-nav { display: flex; flex: 1; flex-direction: column; }
+.rail-title { margin: 14px 12px 4px; font-size: 0.75rem; font-weight: 600; line-height: 1rem; letter-spacing: 0.02em; color: var(--on-navy-soft); }
+.rail-group:first-child .rail-title { margin-top: 0; }
+.rail-foot { margin-top: 12px; border-top: 1px solid var(--navy-line); padding-top: 8px; }
 .rail-link {
-  display: flex; min-height: 52px; width: 100%; align-items: center; gap: 14px;
-  padding: 13px 14px; border-radius: 12px; color: var(--on-navy-soft); font-size: 1rem; line-height: 1.35;
+  display: flex; min-height: 42px; width: 100%; align-items: center; gap: 12px;
+  padding: 8px 12px; border-radius: 10px; color: var(--on-navy-soft); font-size: 0.9375rem; line-height: 1.3; text-align: left; white-space: nowrap;
   transition: background 160ms ease, color 160ms ease;
 }
+.rail-link .rail-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rail-link:hover { background: var(--navy-hover); color: var(--on-navy); }
 .rail-link[aria-current="page"] { background: var(--accent-sky); color: var(--ink-strong); font-weight: 500; }
+/* A dica do item só aparece com o menu recolhido. */
+.rail-tip { display: none; }
+@media (max-height: 860px) {
+  .rail-link { min-height: 36px; padding-block: 6px; }
+  .rail-title { margin-top: 10px; }
+  .rail-top { margin-bottom: 10px; }
+}
+/* Menu recolhido: 72 px, só os ícones; o nome vai para a dica e continua para o
+   leitor de tela. Os títulos dos grupos viram linhas. */
+.app-frame[data-rail-collapsed] .nav-rail { width: 72px; padding-inline: 12px; overflow: visible; }
+.app-frame[data-rail-collapsed] .rail-brand { justify-content: center; padding-inline: 0; }
+.app-frame[data-rail-collapsed] .rail-collapse { display: none; }
+.app-frame[data-rail-collapsed] .rail-expand { display: flex; }
+.app-frame[data-rail-collapsed] .rail-link { justify-content: center; padding-inline: 0; }
+.app-frame[data-rail-collapsed] :is(.rail-link, .rail-brand) .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-frame[data-rail-collapsed] .rail-title { height: 1px; margin: 10px 6px; background: var(--navy-line); }
+.app-frame[data-rail-collapsed] .rail-title .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app-frame[data-rail-collapsed] .rail-tip { display: block; }
 /* Os papéis (--surface-*, --action*) não ficam no :root: o var() de uma propriedade
    é resolvido no elemento que a declara, e a prévia da marca (plataforma) troca os
    tokens num bloco interno.
@@ -276,7 +310,7 @@ html[data-text-scale] .status-pill { white-space: normal; }
 .task-action-secondary { @apply bg-action-soft text-action-ink; }
 .task-action-secondary:hover { @apply bg-action-soft-hover; }
 /* O fim da página reserva o espaço do botão do Assistente, que nunca cobre o último item. */
-.app-content { min-width: 0; flex: 1; padding: 7px 32px 96px; }
+.app-content { min-width: 0; flex: 1; padding: 7px 32px 40px; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: 34px; }
 .dashboard-side { align-self: start; border-radius: 30px; background: var(--surface-muted); padding: 22px 18px; }
 .pastel-card { transition: transform 180ms ease, box-shadow 180ms ease; }
@@ -308,11 +342,9 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   .circle-link { display: inline-flex; width: 36px; height: 36px; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); transition: background 160ms ease, color 160ms ease, border-color 160ms ease; }
   .circle-link:hover { border-color: var(--brand); background: var(--brand); color: white; }
 }
-/* Assistente: botão flutuante e painel, acima da navegação do celular. Ficam
-   na camada de componentes para os utilitários (hidden, print:hidden) valerem. */
+/* Assistente: botão na barra de cima e painel logo abaixo dela. Ficam na
+   camada de componentes para os utilitários (hidden, print:hidden) valerem. */
 @layer components {
-  .assistant-fab { position: fixed; right: 22px; bottom: 22px; z-index: 45; display: inline-flex; min-height: 52px; align-items: center; gap: 8px; border-radius: 999px; padding: 0 18px 0 16px; background: var(--brand); color: white; font-size: 0.875rem; font-weight: 500; box-shadow: var(--shadow-e2); transition: background 160ms ease, transform 160ms ease; }
-  .assistant-fab:hover { background: var(--brand-strong); transform: translateY(-1px); }
   .assistant-panel { position: fixed; right: 22px; bottom: 86px; z-index: 46; display: flex; width: min(420px, calc(100vw - 44px)); height: min(680px, calc(100dvh - 120px)); flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: 0 24px 70px rgb(11 53 80 / 0.22); container-type: size; }
   /* Botão fechado: anel vazado = resposta em preparo; ponto cheio = pronta;
      losango laranja = aviso (falhou ou a conexão caiu). A forma separa os
@@ -323,25 +355,20 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   .assistant-panel[hidden] { display: none; }
   /* Celular e tablet: o botão mora na barra de cima (.assistant-dock), e o
      painel abre logo abaixo dela, acima da navegação de baixo. */
-  .assistant-dock { position: relative; display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; padding: 0 12px; background: var(--brand-soft); color: var(--brand-strong); font-size: 0.875rem; font-weight: 500; transition: background 160ms ease, color 160ms ease; }
+  .assistant-dock { position: relative; display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; padding: 0 12px; background: var(--action-soft); color: var(--action-ink); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.875rem; font-weight: 500; transition: background 160ms ease, color 160ms ease; }
+  @media (min-width: 1024px) { .assistant-panel { top: calc(var(--topbar-bottom, 72px) + 8px); bottom: 22px; height: auto; } }
   .assistant-dock:hover { background: var(--surface-muted); }
   .assistant-dock[aria-expanded="true"] { background: var(--brand); color: white; }
   .assistant-dock .assistant-fab-mark { top: 4px; right: 4px; }
   .assistant-dock .assistant-fab-mark:is([data-activity="aviso"], [data-activity="interrompida"]) { top: 5px; right: 5px; }
   @media (max-width: 639px) { .assistant-dock { width: 44px; padding: 0; } }
   @media (max-width: 1023px) {
-    .assistant-fab { display: none; }
     .assistant-panel { top: calc(var(--topbar-bottom, 64px) + 8px); right: 12px; left: auto; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 24px)); height: auto; }
   }
   @media (max-width: 767px) {
     .assistant-panel { right: 8px; left: 8px; width: auto; }
   }
 }
-/* Botão do Assistente com a página rolada: só o ícone. Fora de camada para
-   valer sobre o sm:inline do rótulo. */
-.assistant-fab[data-compact="true"] { width: 52px; justify-content: center; padding: 0; }
-.assistant-fab[data-compact="true"] .assistant-fab-label { display: none; }
-@media (max-width: 767px) { .assistant-fab[data-compact="true"] { width: 48px; } }
 
 /* Ficha do estudante: o cabeçalho fica preso logo abaixo da barra de cima
    (--shell-top: a altura dela quando está à vista, 0 quando sai ou não existe)
@@ -437,6 +464,45 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
 .skip-link { position: fixed; top: -80px; left: 24px; z-index: 100; border-radius: 12px; background: var(--ink); padding: 12px 18px; color: white; }
 .skip-link:focus { top: 16px; }
 
+/* Barra de cima: caminho da página à esquerda; busca rápida, Assistente, avisos e
+   o menu da pessoa à direita. */
+.shell-header { display: flex; min-height: 52px; align-items: center; gap: 12px; margin-bottom: 20px; }
+@layer components { .shell-brand { display: flex; min-height: 44px; min-width: 0; align-items: center; gap: 8px; } }
+.user-menu-trigger { display: flex; min-height: 44px; align-items: center; gap: 8px; border-radius: 10px; padding: 4px 8px 4px 4px; transition: background 160ms ease; }
+.user-menu-trigger:hover, .user-menu[open] > .user-menu-trigger { background: var(--surface-muted); }
+.quick-search-trigger {
+  display: inline-flex; min-height: 44px; width: 17rem; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper-raised); padding: 0 6px 0 12px; color: var(--ink-soft); font-size: 0.875rem; transition: border-color 160ms ease;
+}
+.quick-search-trigger:hover { border-color: var(--ink-soft); }
+.quick-search-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.quick-search-kbd, .palette-kbd, .palette-foot kbd { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 1px 6px; font-family: inherit; font-size: 0.75rem; color: var(--ink-soft); white-space: nowrap; }
+@media (max-width: 1439px) { .quick-search-trigger { width: 10rem; } .quick-search-more, .shell-user-role { display: none; } }
+@media (max-width: 639px) {
+  .quick-search-trigger { width: 44px; min-height: 44px; justify-content: center; padding: 0; border-color: transparent; background: transparent; }
+  .quick-search-text, .quick-search-kbd { display: none; }
+}
+@media (min-width: 640px) { .quick-search-sr { display: none; } }
+/* Busca rápida aberta (Ctrl+K). No celular, ocupa a tela. */
+.palette { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 24px)); margin: 12vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper-raised); color: var(--ink); box-shadow: 0 24px 70px rgb(11 53 80 / 0.22); }
+.palette[open] { display: flex; flex-direction: column; }
+.palette::backdrop { background: rgb(6 36 58 / 0.35); }
+.palette-head { border-bottom: 1px solid var(--line); }
+.palette-head:focus-within { border-bottom-color: var(--brand); box-shadow: inset 0 -1px 0 var(--brand); }
+.palette .palette-input, .palette .palette-input:focus { border: 0; border-radius: 0; box-shadow: none; outline: none; }
+.palette-list { flex: 1; overflow-y: auto; padding: 6px; }
+.palette-group { margin: 8px 10px 4px; font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); }
+.palette-option { display: flex; min-height: 44px; cursor: pointer; align-items: center; gap: 10px; border-radius: 10px; padding: 0 12px; font-size: 0.875rem; }
+.palette-option[aria-selected="true"] { background: var(--brand-soft); color: var(--brand-strong); }
+.palette-option[aria-selected="true"] svg { color: var(--brand-strong); }
+.palette-kbd { min-height: 32px; }
+.palette-foot { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); background: var(--paper); padding: 8px 14px; font-size: 0.75rem; color: var(--ink-soft); }
+.palette-foot kbd + kbd { margin-left: -2px; }
+.palette-foot kbd:not(:first-child) { margin-left: 8px; }
+.palette-foot kbd:nth-child(2) { margin-left: 2px; }
+@media (max-width: 639px) { .palette { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; } .palette-foot { display: none; } }
+@media print { .crumbs, .palette { display: none !important; } }
+
 @media (min-width: 1720px) { .app-frame { margin-top: 28px; margin-bottom: 28px; min-height: calc(100dvh - 56px); } }
 @media (min-width: 768px) and (max-width: 1719px) { .app-frame { margin-left: 18px; margin-right: 18px; } }
 @media (max-width: 1199px) {
@@ -480,7 +546,7 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
      no computador). O que fica preso no topo do conteúdo usa top: var(--shell-top, 0px).
    Nada recebe aria-hidden: o que sai fica focável e volta com o foco. */
 :root { --topbar-h: 56px; --save-bar-gap: 8px; }
-.assistant-slot { display: none; }
+.assistant-slot { display: flex; justify-content: flex-end; }
 @media (max-width: 1023px) {
   :root { --topbar-reserve: var(--topbar-h); --bottom-reserve: calc(88px + env(safe-area-inset-bottom, 0px)); --shell-top: var(--topbar-h); }
   html[data-topbar-hidden] { --shell-top: 0px; }
@@ -517,9 +583,6 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   html[data-text-scale] .save-bar[data-stuck] { padding-right: 8px; }
   html[data-text-scale] .app-content { padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
 }
-/* Computador: o Assistente flutuante sai do caminho de um formulário em uso
-   (continua focável e volta com o foco do teclado). */
-html[data-form-mode] .assistant-fab[aria-expanded="false"]:not(:focus-visible) { transform: translateY(calc(100% + 40px)); }
 
 /* Barra de salvar: a fileira de ações de um formulário longo (um elemento só,
    com as classes de layout de quem usa). Enquanto o formulário está na tela, ela

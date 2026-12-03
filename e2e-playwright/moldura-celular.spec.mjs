@@ -94,10 +94,9 @@ test.describe("moldura no celular", () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     // Depois do clique em "Entrar", o Chrome segue o Tab de onde estava o botão
     // (que saiu da página): o primeiro Tab pode ir para o VLibras, no fim do body.
-    // O Tab parte do primeiro item da página.
+    // O Tab parte do primeiro item da página: marca, busca e, depois, o Assistente.
     await page.getByRole("link", { name: "Pular para o conteúdo" }).focus();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press("Tab");
     const assistant = header.getByRole("button", { name: /assistente/ });
     await expect(assistant, "o Assistente fica na barra de cima").toBeFocused();
     await scrollInSteps(page, 700);
@@ -125,14 +124,9 @@ test.describe("moldura no celular", () => {
   });
 });
 
-test("computador: o Assistente flutuante não cobre o fim do conteúdo", async ({ page }) => {
+test("computador: o Assistente fica na barra de cima, sem flutuar sobre o conteúdo", async ({ page }) => {
   await login(page, "professor_aee");
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(500);
-  const fab = page.locator('button[aria-controls="assistente-painel"]');
-  await expect(fab).toBeVisible();
-  const fabBox = await box(fab);
-  const lastBox = await box(page.locator(`#${CONTENT_ID} > *`).last());
-  const overlaps = fabBox.top < lastBox.bottom && fabBox.bottom > lastBox.top && fabBox.left < lastBox.right && fabBox.right > lastBox.left;
-  expect(overlaps).toBe(false);
+  const button = page.getByRole("banner").locator('button[aria-controls="assistente-painel"]');
+  await expect(button).toBeVisible();
+  expect(await button.evaluate((element) => getComputedStyle(element).position)).not.toBe("fixed");
 });

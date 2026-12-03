@@ -7,17 +7,20 @@ import { Character } from "./character";
 import { buttonCls, iconButtonCls, type ButtonSize, type ButtonVariant } from "./form-styles";
 import { STATUS_ICONS, type StatusKind } from "./icons";
 
-export function PageHeader({ title, lede, actions, level = 1 }: { title: string; lede?: string; actions?: ReactNode; level?: 1 | 2 }) {
+// Cabeçalho padrão das telas da equipe: título sóbrio, uma linha dizendo para que
+// serve a tela e as ações à direita (a principal por último; as raras no "Mais").
+export function PageHeader({ title, lede, actions, level = 1, children }: { title: string; lede?: ReactNode; actions?: ReactNode; level?: 1 | 2; children?: ReactNode }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <div className={`${level === 1 ? "mb-8" : "mb-6"} flex flex-wrap items-end justify-between gap-4`}>
-      <div className="max-w-2xl">
+    <div className="page-header mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-3xl">
         <Heading className={level === 1
-          ? "font-display text-2xl font-bold leading-[1.15] tracking-tight text-ink sm:text-4xl"
-          : "font-display text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl"}>{title}</Heading>
-        {lede ? <p className="mt-3 text-sm leading-relaxed text-ink-soft">{lede}</p> : null}
+          ? "font-display text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl"
+          : "font-display text-xl font-semibold leading-tight tracking-tight text-ink sm:text-2xl"}>{title}</Heading>
+        {lede ? <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{lede}</p> : null}
+        {children ? <div className="mt-3">{children}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
