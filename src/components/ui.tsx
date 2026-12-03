@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { supportInfo, type Tone } from "@/lib/scale";
+import { hueOf, initialsOf } from "@/lib/format";
 import type { CharacterVariant } from "@/lib/characters";
 import { Character } from "./character";
 import { buttonCls, iconButtonCls, type ButtonSize, type ButtonVariant } from "./form-styles";
@@ -146,11 +147,22 @@ export function IconLink({ href, label, icon: Icon, variant = "ghost", size = "m
 const STATUS_TONE: Record<StatusKind, Tone> = { done: "good", doing: "info", todo: "neutral", soon: "mid", late: "alert", warn: "mid", lock: "neutral", off: "neutral", info: "info" };
 
 /** Situação: ícone, texto e cor juntos (nunca só a cor). */
-export function StatusBadge({ kind, children, className = "" }: { kind: StatusKind; children: ReactNode; className?: string }) {
+export function StatusBadge({ kind, children, wrap = false, className = "" }: { kind: StatusKind; children: ReactNode; /** Deixa o texto quebrar (colunas estreitas). */ wrap?: boolean; className?: string }) {
   const Icon = STATUS_ICONS[kind];
   return (
-    <span className={`status-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${BADGE_TONES[STATUS_TONE[kind]]} ${className}`}>
+    <span className={`status-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${wrap ? "" : "whitespace-nowrap"} ${BADGE_TONES[STATUS_TONE[kind]]} ${className}`}>
       <Icon size={14} aria-hidden className="shrink-0" />{children}
+    </span>
+  );
+}
+
+/** Avatar com as iniciais, para listas de estudantes e de pessoas. Decorativo: o nome vem ao lado. */
+const AVATAR_SIZES = { sm: "size-8 text-xs", md: "size-10 text-sm", lg: "size-12 text-base" } as const;
+
+export function Avatar({ name, hue, size = "md", className = "" }: { name: string; hue?: number; size?: keyof typeof AVATAR_SIZES; className?: string }) {
+  return (
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full font-medium text-ink ${AVATAR_SIZES[size]} ${className}`} style={{ backgroundColor: `oklch(90% 0.06 ${hue ?? hueOf(name)})` }}>
+      {initialsOf(name)}
     </span>
   );
 }

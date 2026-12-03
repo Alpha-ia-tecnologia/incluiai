@@ -6,11 +6,13 @@ import { can } from "@/lib/roles";
 import { createSchool, createClass, deleteClass } from "@/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { SHIFTS } from "@/lib/scale";
-import { PageHeader, Card, SectionTitle, Badge, EmptyState, ButtonLink, IconButton } from "@/components/ui";
+import { PageHeader, Card, SectionTitle, EmptyState, IconButton } from "@/components/ui";
+import { ACTION_ICONS, AREA_ICONS } from "@/components/icons";
+import { plural } from "@/lib/format";
 import { ChoiceField } from "@/components/choice-field";
 import { CLASS_NAME_OPTIONS, GRADE_YEAR_OPTIONS, REGION_OPTIONS } from "@/lib/form-options";
-import { MapPin, Save, School as SchoolIcon, Users, UserPlus, Trash2 } from "lucide-react";
-import { inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
+import { MapPin, Save, School as SchoolIcon, Users } from "lucide-react";
+import { buttonCls, inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
 
 const shiftOptions = Object.entries(SHIFTS).map(([value, label]) => ({ value, label }));
 const formCls = "@container flex flex-1 flex-col gap-5";
@@ -30,19 +32,64 @@ export default async function RegistriesPage() {
   });
   const regionOptions = [...new Set([...REGION_OPTIONS, ...schools.map((school) => school.region)])];
 
+  const classCount = schools.reduce((total, school) => total + school.classes.length, 0);
+  const studentCount = schools.reduce((total, school) => total + school._count.students, 0);
+  const NewSchoolIcon = AREA_ICONS.escolas;
+
   return (
     <>
       <PageHeader
-        title="Cadastros da rede"
+        title="Escolas e turmas"
+        lede={schools.length ? [plural(schools.length, "escola", "escolas"), plural(classCount, "turma", "turmas"), plural(studentCount, "estudante", "estudantes")].join(" · ") : undefined}
         actions={
-          <ButtonLink href="/estudantes/novo">
-            <UserPlus size={16} aria-hidden /> Cadastrar aluno
-          </ButtonLink>
+          <>
+            <a href="#nova-turma" className={buttonCls("quiet")}><ACTION_ICONS.criar size={16} aria-hidden /> Nova turma</a>
+            <a href="#nova-escola" className={buttonCls("primary")}><NewSchoolIcon size={16} aria-hidden /> Nova escola</a>
+          </>
         }
       />
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="flex min-w-0 flex-col">
+      {schools.length === 0 ? (
+        <EmptyState character="resources" title="Nenhuma escola cadastrada" hint="Cadastre a primeira escola abaixo; depois, as turmas." />
+      ) : (
+        <table className="data-table">
+          <caption className="sr-only">Turmas de cada escola da rede</caption>
+          <colgroup><col /><col className="w-[24%]" /><col className="w-[20%]" /><col className="w-16" /></colgroup>
+          <thead><tr><th scope="col">Turma</th><th scope="col">Ano / série</th><th scope="col">Turno</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
+          {schools.map((s) => (
+            <tbody key={s.id}>
+              <tr className="table-group">
+                <th scope="rowgroup" colSpan={4}>
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span className="inline-flex items-center gap-2 text-ink"><SchoolIcon size={16} aria-hidden className="shrink-0 text-ink-soft" />{s.name}</span>
+                    <span className="text-xs font-normal text-ink-soft"><MapPin size={12} aria-hidden className="mr-1 inline" />{s.region} · {plural(s.classes.length, "turma", "turmas")} · {plural(s._count.students, "estudante", "estudantes")}</span>
+                  </span>
+                </th>
+              </tr>
+              {s.classes.length === 0 ? (
+                <tr><td colSpan={4} className="text-ink-soft">Nenhuma turma cadastrada nesta escola.</td></tr>
+              ) : s.classes.map((c) => {
+                const remove = deleteClass.bind(null, c.id);
+                return (
+                  <tr key={c.id}>
+                    <th scope="row">{c.name}</th>
+                    <td>{c.gradeYear ?? <><span aria-hidden className="text-ink-soft">—</span><span className="sr-only">Não informado</span></>}</td>
+                    <td>{SHIFTS[c.shift] ?? c.shift}</td>
+                    <td>
+                      <ActionForm action={remove} className="flex justify-end">
+                        <IconButton type="submit" label={`Excluir a turma ${c.name} da escola ${s.name}`} icon={ACTION_ICONS.excluir} variant="danger" size="sm" tip="end" />
+                      </ActionForm>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
+        </table>
+      )}
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <Card id="nova-escola" className="flex min-w-0 scroll-mt-24 flex-col">
           <SectionTitle><span className="flex items-center gap-2"><SchoolIcon size={16} aria-hidden /> Nova escola</span></SectionTitle>
           <ActionForm action={createSchool} className={formCls}>
             <div className={fieldsCls}>
@@ -58,7 +105,7 @@ export default async function RegistriesPage() {
           </ActionForm>
         </Card>
 
-        <Card className="flex min-w-0 flex-col">
+        <Card id="nova-turma" className="flex min-w-0 scroll-mt-24 flex-col">
           <SectionTitle><span className="flex items-center gap-2"><Users size={16} aria-hidden /> Nova turma</span></SectionTitle>
           <ActionForm action={createClass} className={formCls}>
             <div className={fieldsCls}>
@@ -77,63 +124,6 @@ export default async function RegistriesPage() {
             </div>
           </ActionForm>
         </Card>
-      </div>
-
-      <div className="mt-8">
-        <SectionTitle>Escolas e turmas da rede</SectionTitle>
-        {schools.length === 0 ? (
-          <EmptyState character="resources" title="Nenhuma escola cadastrada" hint="Cadastre a primeira escola acima; depois, as turmas." />
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {schools.map((s) => (
-              <Card key={s.id} className="min-w-0">
-                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                  <div className="min-w-0">
-                    <h3 className="font-medium text-ink">{s.name}</h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft"><MapPin size={14} className="shrink-0" aria-hidden /> {s.region}</p>
-                  </div>
-                  <Badge tone="info"><span className="tabular-nums">{s._count.students}</span> {s._count.students === 1 ? "estudante" : "estudantes"}</Badge>
-                </div>
-                {s.classes.length === 0 ? (
-                  <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">Nenhuma turma cadastrada nesta escola.</p>
-                ) : (
-                  <div className="mt-4 min-w-0 overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-sm">
-                      <caption className="sr-only">Turmas da escola {s.name}</caption>
-                      <thead>
-                        <tr className="border-b border-line text-sm text-ink-soft">
-                          <th scope="col" className="py-2 pr-3 font-medium">Turma</th>
-                          <th scope="col" className="py-2 pr-3 font-medium">Ano</th>
-                          <th scope="col" className="py-2 pr-3 font-medium">Turno</th>
-                          <th scope="col" className="py-2 text-right font-medium">Ação</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line/70">
-                        {s.classes.map((c) => {
-                          const remove = deleteClass.bind(null, c.id);
-                          return (
-                            <tr key={c.id} className="text-ink">
-                              <th scope="row" className="py-1 pr-3 font-medium">{c.name}</th>
-                              <td className="py-1 pr-3">
-                                {c.gradeYear ?? <><span aria-hidden className="text-ink-soft">—</span><span className="sr-only">Não informado</span></>}
-                              </td>
-                              <td className="py-1 pr-3">{SHIFTS[c.shift] ?? c.shift}</td>
-                              <td className="py-1 text-right">
-                                <ActionForm action={remove}>
-                                  <IconButton type="submit" label={`Excluir a turma ${c.name} da escola ${s.name}`} icon={Trash2} variant="danger" tip="end" />
-                                </ActionForm>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Card>
-            ))}
-          </div>
-        )}
       </div>
     </>
   );

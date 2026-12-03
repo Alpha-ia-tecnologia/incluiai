@@ -56,7 +56,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           />
         </Card>
 
-        <Card>
+        <Card id="acesso" className="scroll-mt-24">
           <SectionTitle>Acesso</SectionTitle>
           <div className="grid gap-5">
             {active ? (

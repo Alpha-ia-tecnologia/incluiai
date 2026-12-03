@@ -80,8 +80,7 @@ test.describe("ficha do estudante", () => {
   test("abas no celular: os seis passos à vista sem rolar de lado; rolada, a página deixa a seção atual, que abre a lista", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/estudantes?q=${encodeURIComponent(DEMO_STUDENTS.dante.name)}`);
-    const card = page.locator("article").filter({ has: page.getByRole("heading", { name: DEMO_STUDENTS.dante.name }) }).first();
-    const dante = await card.getByRole("link", { name: "Ver acompanhamento" }).first().getAttribute("href");
+    const dante = await page.locator("main a[data-student-link]", { hasText: DEMO_STUDENTS.dante.name }).first().getAttribute("href");
     await page.goto(dante);
     for (const step of TRAIL_STEPS) await expect(tabs(page).getByRole("link", { name: step.label, exact: true })).toBeInViewport({ ratio: 1 });
     const overflow = await tabs(page).evaluate((nav) => ({
@@ -159,7 +158,9 @@ test.describe("ficha do estudante", () => {
   test("Censo: o estudo concluído respalda a declaração, e o próximo passo vira o plano", async ({ page }) => {
     await page.goto(studentPath);
     await expect(content(page)).toContainText("Censo Escolar: com registro de referência (Estudo de caso)");
-    await expect(page.getByRole("region", { name: "Próximo passo do acompanhamento" }).getByRole("heading")).toHaveText("Próximo passo: Criar o plano de ensino");
+    await expect(page.getByRole("link", { name: "Próximo passo: Criar plano" })).toHaveAttribute("href", `${studentPath}/ppi`);
+    await expect(tabs(page).getByRole("link", { name: "Estudo de caso", exact: true })).toHaveAccessibleDescription("feito");
+    await expect(tabs(page).getByRole("link", { name: "Plano", exact: true })).toHaveAccessibleDescription("próximo passo");
   });
 
   test("Censo: estudo que ainda avalia se o estudante é público não respalda a declaração", async ({ page }) => {

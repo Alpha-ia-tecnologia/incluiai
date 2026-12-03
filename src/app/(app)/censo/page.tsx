@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CalendarClock, EyeOff, FileDown, GitCompareArrows, ShieldCheck, Upload, UserLock } from "lucide-react";
+import { CalendarClock, EyeOff, FileDown, GitCompareArrows, ShieldCheck, Upload, UserLock } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { censusOverview } from "@/lib/census";
 import { getMonitor, recentChecks } from "@/lib/census-monitor";
@@ -8,7 +7,8 @@ import { brMoment, fundebComparison, monitorState } from "@/lib/census-core";
 import { STAGE_GROUPS } from "@/lib/educacenso";
 import { smallNumber } from "@/lib/assessment";
 import { saveCensusWindow, saveFndeCount, verifyCensusNow } from "@/actions/census";
-import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
+import { Badge, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, StatusBadge } from "@/components/ui";
+import { AREA_ICONS } from "@/components/icons";
 import { DataBoard, StatTile } from "@/components/viz/cards";
 import { CensusVerifyForm, CensusWindowForm, FndeForm } from "@/components/census/census-forms";
 import { Assurances, HowToRead, Steps } from "@/components/explain";
@@ -16,6 +16,24 @@ import { FederalGuidance } from "@/components/federal-guidance";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
 
 const STATUS_TONE = { ativo: "good", aguardando: "info", fora: "mid", desligado: "neutral" } as const;
+
+type CensusSchool = NonNullable<Awaited<ReturnType<typeof censusOverview>>>["schools"][number];
+
+function SchoolStatus({ school, count }: { school: CensusSchool; count: (value: number) => string }) {
+  if (!school.coverage) return <StatusBadge kind="off">Sem arquivo aplicado</StatusBadge>;
+  return school.coverage.pending ? <StatusBadge kind="warn" wrap>{count(school.coverage.pending)} com pendência</StatusBadge> : <StatusBadge kind="done">Sem pendências</StatusBadge>;
+}
+
+function SchoolNumbers({ school, count }: { school: CensusSchool; count: (value: number) => string }) {
+  return (
+    <span className="block text-sm text-ink">
+      {school.platformAee} {school.platformAee === 1 ? "estudante" : "estudantes"} com AEE
+      <span className="block text-xs text-ink-soft">
+        {[school.coverage ? `dupla matrícula confirmada: ${count(school.coverage.confirmed)}${school.coverage.percent !== null ? ` (${school.coverage.percent}%)` : ""}` : "", school.platformAee ? `registro de referência: ${count(school.referenced)}` : ""].filter(Boolean).join(" · ")}
+      </span>
+    </span>
+  );
+}
 
 // Censo Escolar (Educacenso): o INEP não tem API. A escola exporta o arquivo de migração.
 export default async function CensusPage() {
@@ -142,21 +160,36 @@ export default async function CensusPage() {
               ]}
             />
           ) : null}
-          <ul className="grid min-w-0 gap-3">
+          <table className="data-table max-lg:hidden">
+            <colgroup><col className="w-[34%]" /><col className="w-[20%]" /><col className="w-[17%]" /><col /><col className="w-[150px]" /></colgroup>
+            <thead><tr><th scope="col">Escola</th><th scope="col">Arquivo do Censo</th><th scope="col">Situação</th><th scope="col">Na plataforma</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
+            <tbody>
+              {overview.schools.map((school) => (
+                <tr key={school.id}>
+                  <th scope="row">
+                    <span className="block">{school.name}</span>
+                    <span className="block text-xs font-normal text-ink-soft">{school.inepCode ? `INEP ${school.inepCode}` : "Sem código INEP"}</span>
+                    {school.note && school.note.tone !== "ok" ? <span className="mt-1 block text-xs font-normal leading-relaxed text-amber">{school.note.text}</span> : null}
+                  </th>
+                  <td className="text-ink-soft">{school.importedAt ? <>Aplicado em {brMoment(school.importedAt)}{school.importedByName ? <span className="block text-xs">por {school.importedByName}</span> : null}</> : "—"}</td>
+                  <td><SchoolStatus school={school} count={count} /></td>
+                  <td><SchoolNumbers school={school} count={count} /></td>
+                  <td>{school.canOpen ? <span className="flex justify-end"><ButtonLink href={`/censo/escolas/${school.id}`} variant="quiet" size="sm" icon={AREA_ICONS.escolas} className="whitespace-nowrap">Abrir a escola</ButtonLink></span> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <ul className="grid min-w-0 gap-3 lg:hidden">
             {overview.schools.map((school) => (
               <li key={school.id} className="min-w-0 rounded-2xl border border-line bg-paper-raised p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="min-w-0 break-words text-sm font-medium text-ink">{school.name}</h3>
-                  {school.coverage ? (school.coverage.pending ? <Badge tone="mid">{count(school.coverage.pending)} com pendência</Badge> : <Badge tone="good">Sem pendências</Badge>) : <Badge>Sem arquivo aplicado</Badge>}
+                  <SchoolStatus school={school} count={count} />
                 </div>
                 <p className="mt-1 text-sm text-ink-soft">{school.inepCode ? `INEP ${school.inepCode}` : "Sem código INEP"}{school.importedAt ? ` · arquivo aplicado em ${brMoment(school.importedAt)}${school.importedByName ? ` por ${school.importedByName}` : ""}` : ""}</p>
                 {school.note && school.note.tone !== "ok" ? <p className="mt-2 text-sm leading-relaxed text-amber">{school.note.text}</p> : null}
-                <p className="mt-2 text-sm text-ink">
-                  {school.platformAee} {school.platformAee === 1 ? "estudante" : "estudantes"} com AEE na plataforma
-                  {school.coverage ? `; dupla matrícula confirmada para ${count(school.coverage.confirmed)}${school.coverage.percent !== null ? ` (${school.coverage.percent}%)` : ""}` : ""}
-                  {school.platformAee ? `; registro de referência para ${count(school.referenced)}.` : "."}
-                </p>
-                {school.canOpen ? <p className="mt-2 text-sm"><Link href={`/censo/escolas/${school.id}`} className="inline-flex min-h-11 items-center gap-1 font-medium text-brand-strong underline underline-offset-4">Abrir a escola <ArrowRight size={16} aria-hidden /></Link></p> : null}
+                <div className="mt-2"><SchoolNumbers school={school} count={count} /></div>
+                {school.canOpen ? <ButtonLink href={`/censo/escolas/${school.id}`} variant="secondary" size="sm" icon={AREA_ICONS.escolas} className="mt-3">Abrir a escola</ButtonLink> : null}
               </li>
             ))}
           </ul>
@@ -165,13 +198,19 @@ export default async function CensusPage() {
         <section aria-labelledby="censo-historico" className="grid min-w-0 gap-3">
           <h2 id="censo-historico" className="text-base font-medium text-ink">Histórico das verificações</h2>
           {checks.length ? (
-            <ul className="grid gap-2 text-sm text-ink">
-              {checks.map((check) => (
-                <li key={check.id} className="rounded-xl bg-surface-muted/60 px-4 py-2.5">
-                  <span className="font-medium">{brMoment(check.at)}</span> · {check.trigger === "agendada" ? "agendada" : `manual, por ${check.actorName}`} · {check.ok ? `${check.confirmed} confirmados e ${count(check.pending)} com pendência em ${check.schools === 1 ? "1 escola" : `${check.schools} escolas`}` : "nenhuma escola com arquivo aplicado"}
-                </li>
-              ))}
-            </ul>
+            <table className="data-table">
+              <colgroup><col className="w-[22%]" /><col className="w-[30%]" /><col /></colgroup>
+              <thead><tr><th scope="col">Quando</th><th scope="col">Como</th><th scope="col">Resultado</th></tr></thead>
+              <tbody>
+                {checks.map((check) => (
+                  <tr key={check.id}>
+                    <td className="font-medium text-ink tabular-nums">{brMoment(check.at)}</td>
+                    <td className="text-ink-soft">{check.trigger === "agendada" ? "agendada" : `manual, por ${check.actorName}`}</td>
+                    <td className="text-ink">{check.ok ? `${check.confirmed} confirmados e ${count(check.pending)} com pendência em ${check.schools === 1 ? "1 escola" : `${check.schools} escolas`}` : "nenhuma escola com arquivo aplicado"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
             <EmptyState character="care" title="Nenhuma verificação ainda" hint="Aparecem nos horários da janela ou em Verificar agora." />
           )}

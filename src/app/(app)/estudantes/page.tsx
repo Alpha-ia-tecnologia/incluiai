@@ -4,28 +4,48 @@ import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { studentScopeWhere } from "@/lib/policy";
 import { can, isAccountManager } from "@/lib/roles";
-import { JOURNEY_SELECT, JOURNEY_STEPS, LAST_STEP, STEP, getStudentNextStep, journeyFacts } from "@/lib/student-journey";
+import { JOURNEY_SELECT, STEP, getStudentNextStep, journeyFacts, type StudentNextStep } from "@/lib/student-journey";
+import { SITUATION_FILTERS, STAGE_FILTERS, compareSituation, journeyStage, studentSituation, type StudentSituation } from "@/lib/student-situation";
+import { focusObjective, stepsFor, type SupportStepsData } from "@/lib/support-steps";
+import { lessonLogHref } from "@/lib/lesson-log";
+import { formatDateShort } from "@/lib/dates";
+import { plural } from "@/lib/format";
 import { generateBatchForClass } from "@/actions/activities";
-import { SHIFTS } from "@/lib/scale";
 import { ChoiceField } from "@/components/choice-field";
 import { ActionForm } from "@/components/action-form";
+import { AutoFilterForm } from "@/components/auto-filter-form";
+import { MoreMenu } from "@/components/more-menu";
 import { LESSON_TOPIC_OPTIONS } from "@/lib/form-options";
-import { PageHero, Badge, EmptyState } from "@/components/ui";
-import { BUTTON_CLS } from "@/components/form-styles";
-import { Character } from "@/components/character";
+import { Avatar, PageHeader, ButtonLink, EmptyState, Segmented, StatusBadge } from "@/components/ui";
+import { SupportSteps } from "@/components/viz/support-steps";
+import { buttonCls, inputBoxCls, menuItemCls } from "@/components/form-styles";
+import { ACTION_ICONS, AREA_ICONS, PART_ICONS } from "@/components/icons";
 import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
-import { percentOf } from "@/lib/series";
-import { ArrowLeft, ArrowRight, FileSpreadsheet, Layers, Plus, Search, Sprout, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
 
-const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+const normalized = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").trim();
+
+const STEP_ICONS: Record<number, (typeof PART_ICONS)[keyof typeof PART_ICONS]> = {
+  [STEP.estudo]: PART_ICONS.estudoDeCaso,
+  [STEP.plano]: PART_ICONS.plano,
+  [STEP.perfil]: PART_ICONS.comoAprende,
+  [STEP.atividade]: PART_ICONS.atividade,
+  [STEP.registro]: PART_ICONS.registro,
+};
+
+type RowAction = { href: string; label: string; icon: (typeof PART_ICONS)[keyof typeof PART_ICONS] };
 
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const prisma = await db();
   const params = await searchParams;
   const query = param(params.q).trim();
   const selectedClass = param(params.turma);
+  const stageFilter = STAGE_FILTERS.some((item) => item.value === param(params.etapa)) ? param(params.etapa) : "";
+  const situationFilter = SITUATION_FILTERS.some((item) => item.value === param(params.situacao)) ? param(params.situacao) : "";
+  const view = param(params.vista) === "cartoes" ? "cartoes" : "lista";
+  const order = param(params.ordem) === "nome" ? "nome" : "situacao";
   const requestedAction = param(params.acao);
   const action = ["registrar", "preparar", "acompanhar"].includes(requestedAction) ? requestedAction : "";
   const lote = readActivitiesBatch(params);
@@ -34,52 +54,135 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   if (!can(user.role, "pedagogical")) redirect("/");
   const allStudents = await prisma.student.findMany({
     where: studentScopeWhere(user),
-    include: {
-      school: true,
-      ...JOURNEY_SELECT,
-    },
+    include: { school: true, ...JOURNEY_SELECT },
     orderBy: { name: "asc" },
   });
   const classes = Array.from(
     new Map(allStudents.map((student) => [`${student.schoolId}|${student.className}`, { key: `${student.schoolId}|${student.className}`, className: student.className, school: student.school.name }])).values()
   ).sort((a, b) => a.className.localeCompare(b.className, "pt-BR"));
+  const schools = new Set(allStudents.map((student) => student.school.name));
+  const nominal = can(user.role, "seeNames");
+  const searching = query.length >= 3;
+  const registering = action === "registrar";
   const students = allStudents.filter((student) =>
     (!query || normalized(student.name).includes(normalized(query))) &&
     (!selectedClass || `${student.schoolId}|${student.className}` === selectedClass)
   );
-  const rows = students.map((student) => {
-    const progress = { id: student.id, ...journeyFacts(student) };
-    const steps = JOURNEY_STEPS.map((step) => ({ label: step.label, done: step.done(progress) }));
-    return { student, progress, next: getStudentNextStep(progress), steps };
+  const candidates = nominal || searching ? students : [];
+
+  // Situação e degraus de cada estudante: duas consultas para a lista toda.
+  const ids = candidates.map((student) => student.id);
+  const [plans, entries] = ids.length && !registering
+    ? await Promise.all([
+      prisma.plan.findMany({
+        where: { studentId: { in: ids }, status: "ativo" },
+        select: { studentId: true, status: true, reviewDate: true, createdAt: true, objectives: { where: { status: "ativo" }, orderBy: { createdAt: "asc" }, select: { id: true, action: true, targetSupport: true, status: true } } },
+      }),
+      prisma.diaryEntry.findMany({ where: { studentId: { in: ids } }, select: { id: true, studentId: true, date: true, supportLevel: true, participation: true, objectiveId: true } }),
+    ])
+    : [[], []];
+  const now = new Date();
+  const rows = candidates.map((student) => {
+    const facts = { id: student.id, ...journeyFacts(student) };
+    const next = getStudentNextStep(facts);
+    const studentPlans = plans.filter((plan) => plan.studentId === student.id);
+    const studentEntries = entries.filter((entry) => entry.studentId === student.id);
+    const objectives = studentPlans.flatMap((plan) => plan.objectives);
+    const focus = focusObjective(objectives, studentEntries);
+    const steps: { name: string; data: SupportStepsData } | null = focus ? { name: focus.action, data: stepsFor(focus, studentEntries) } : null;
+    const trends = objectives.map((objective) => ({ objectiveId: objective.id, trend: stepsFor(objective, studentEntries).trend.trend }));
+    const situation = studentSituation({ status: student.status, facts, next, plans: studentPlans, entries: studentEntries, trends, now });
+    const lastRecord = studentEntries.reduce<Date | null>((last, entry) => (!last || entry.date > last ? entry.date : last), null);
+    return { student, facts, next, stage: journeyStage(facts, next), situation, steps: steps?.data.lessons.length ? steps : null, lastRecord };
   });
-  const byStep = JOURNEY_STEPS.map((step) => {
-    const value = rows.filter((row) => row.next.step === step.step).length;
-    const pct = percentOf(value, rows.length);
-    return { key: step.key, label: `${step.step}. ${step.label}`, value, detail: pct === null ? undefined : `${pct}%` };
-  });
-  const inRoutine = rows.filter((row) => row.next.step === LAST_STEP && row.progress.hasDiary).length;
-  const nominal = can(user.role, "seeNames");
-  const searching = query.length >= 3;
-  const listed = nominal || searching ? rows : [];
-  const title = action === "registrar" ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
-  const resetHref = action ? `/estudantes?acao=${action}` : "/estudantes";
-  const registering = action === "registrar";
-  const lastRecords = registering && listed.length
-    ? new Map((await prisma.diaryEntry.groupBy({ by: ["studentId"], where: { studentId: { in: listed.map((row) => row.student.id) } }, _max: { date: true } })).map((row) => [row.studentId, row._max.date]))
+  const stageCounts = new Map(STAGE_FILTERS.map((item) => [item.value, rows.filter((row) => row.stage.key === item.value).length]));
+  const situationCounts = new Map(SITUATION_FILTERS.map((item) => [item.value, rows.filter((row) => row.situation.group === item.value).length]));
+  const listed = rows
+    .filter((row) => (!stageFilter || row.stage.key === stageFilter) && (!situationFilter || row.situation.group === situationFilter))
+    .sort((a, b) => (order === "nome" ? 0 : compareSituation(a.situation, b.situation)) || a.student.name.localeCompare(b.student.name, "pt-BR"));
+
+  const lastRecords = registering && candidates.length
+    ? new Map((await prisma.diaryEntry.groupBy({ by: ["studentId"], where: { studentId: { in: ids } }, _max: { date: true } })).map((row) => [row.studentId, row._max.date]))
     : new Map<string, Date | null>();
+
+  const current = { q: query, turma: selectedClass, etapa: stageFilter, situacao: situationFilter, vista: view === "cartoes" ? view : "", ordem: order === "nome" ? order : "", acao: action };
+  const hrefWith = (changes: Partial<typeof current>) => {
+    const next = new URLSearchParams(Object.entries({ ...current, ...changes }).filter(([, value]) => value));
+    const text = next.toString();
+    return text ? `/estudantes?${text}` : "/estudantes";
+  };
+  const chips = [
+    query ? { key: "q", label: `Nome: ${query}`, href: hrefWith({ q: "" }) } : null,
+    selectedClass ? { key: "turma", label: `Turma: ${classes.find((item) => item.key === selectedClass)?.className ?? "selecionada"}`, href: hrefWith({ turma: "" }) } : null,
+    stageFilter ? { key: "etapa", label: `Etapa: ${STAGE_FILTERS.find((item) => item.value === stageFilter)?.label}`, href: hrefWith({ etapa: "" }) } : null,
+    situationFilter ? { key: "situacao", label: `Situação: ${SITUATION_FILTERS.find((item) => item.value === situationFilter)?.label ?? ""}`, href: hrefWith({ situacao: "" }) } : null,
+  ].filter((chip) => chip !== null);
+  const resetHref = hrefWith({ q: "", turma: "", etapa: "", situacao: "" });
+
+  const title = registering ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
+  const scope = schools.size === 1 ? [...schools][0] : schools.size > 1 ? `${schools.size} escolas` : "";
+  const lede = registering ? undefined
+    : action ? "Procure pelo nome ou escolha uma turma. Depois, escolha o estudante para continuar."
+    : nominal && allStudents.length ? [plural(allStudents.length, "estudante", "estudantes"), scope].filter(Boolean).join(" · ")
+    : "Encontre um estudante pelo nome para abrir a ficha.";
+  const canEdit = can(user.role, "editRecord");
+  const canDossier = can(user.role, "dossier");
+
+  const rowAction = (studentId: string, next: StudentNextStep): RowAction => {
+    const base = `/estudantes/${studentId}`;
+    if (!nominal || !canEdit || action === "acompanhar") return { href: base, label: "Ver acompanhamento", icon: PART_ICONS.resumo };
+    if (action === "preparar" && next.step >= STEP.atividade) return { href: `${base}/atividades`, label: "Preparar atividade", icon: PART_ICONS.atividade };
+    return { href: next.href, label: next.short, icon: STEP_ICONS[next.step] ?? PART_ICONS.resumo };
+  };
+  const rowMenu = (id: string, name: string, main: RowAction, size: "sm" | "md" = "sm") => {
+    if (!nominal) return null;
+    const base = `/estudantes/${id}`;
+    const items = [
+      { href: base, label: "Ver acompanhamento", icon: PART_ICONS.resumo },
+      { href: `${base}/ppi`, label: "Abrir o plano", icon: PART_ICONS.plano },
+      canEdit ? { href: lessonLogHref(id), label: "Registrar aula", icon: PART_ICONS.registro } : null,
+      { href: `${base}/linha-do-tempo`, label: "Linha do tempo", icon: PART_ICONS.linhaDoTempo },
+      canDossier ? { href: `${base}/dossie`, label: "Dossiê", icon: AREA_ICONS.dossie } : null,
+    ].filter((item) => item !== null && item.href !== main.href);
+    return (
+      <MoreMenu label={`Mais ações: ${name}`} variant="ghost" size={size}>
+        {items.map((item) => item && <Link key={item.href} href={item.href} className={menuItemCls}><item.icon size={16} aria-hidden /> {item.label}</Link>)}
+      </MoreMenu>
+    );
+  };
+  const meta = (student: (typeof allStudents)[number]) => [student.gradeYear, student.className, schools.size > 1 ? student.school.name : ""].filter(Boolean).join(" · ");
+  const avatar = (student: (typeof allStudents)[number]) => <Avatar name={student.name} hue={student.avatarHue} />;
+  const situationCell = (situation: StudentSituation, lastRecord: Date | null) => (
+    <span className="flex min-w-0 flex-col items-start gap-1">
+      <StatusBadge kind={situation.kind} wrap>{situation.label}</StatusBadge>
+      <span className="text-xs text-ink-soft">{lastRecord ? `Último registro em ${formatDateShort(lastRecord)}` : "Nenhum registro ainda"}</span>
+    </span>
+  );
+  const stepsCell = (steps: (typeof rows)[number]["steps"]) => steps
+    ? <SupportSteps data={steps.data} size="mini" name={steps.name} />
+    : <span className="text-sm text-ink-soft"><span aria-hidden>—</span><span className="sr-only">Sem aulas registradas</span></span>;
+  const sortHeader = (by: "nome" | "situacao", children: string) => (
+    <Link href={hrefWith({ ordem: by === "nome" ? "nome" : "" })} scroll={false} className="-my-2 inline-flex min-h-9 items-center gap-1 rounded-md hover:text-ink">
+      {children}<ArrowUpDown size={13} aria-hidden className={order === by ? "text-ink" : ""} />
+      <span className="sr-only">{order === by ? " (ordem atual)" : `: ordenar por ${by === "nome" ? "nome" : "situação"}`}</span>
+    </Link>
+  );
+  // Quem não vê nomes na rotina (Secretaria) não vê etapa nem situação: cartões simples.
+  const showTable = view === "lista" && nominal;
+  const ImportIcon = ACTION_ICONS.importar;
+  const NewIcon = ACTION_ICONS.criar;
 
   return (
     <>
-      {action ? <Link href="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-brand-strong"><ArrowLeft size={16} aria-hidden /> Voltar para o início</Link> : null}
-      <PageHero
-        character="learning"
+      {action ? <Link href="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-action-ink"><ArrowLeft size={16} aria-hidden /> Voltar para o início</Link> : null}
+      <PageHeader
         title={title}
-        lede={registering ? undefined : action ? "Procure pelo nome ou escolha uma turma. Depois, selecione o estudante para continuar." : "Encontre um estudante e veja qual é o próximo passo do acompanhamento."}
-        actions={registering ? undefined : (
-          <div className="flex flex-wrap gap-2">
-            <Link href="/estudantes/novo" className={BUTTON_CLS.primary}><Plus size={18} aria-hidden /> Cadastrar estudante</Link>
-            {isAccountManager(user.role) ? <Link href="/estudantes/importar" className={BUTTON_CLS.secondary}><FileSpreadsheet size={18} aria-hidden /> Importar planilha</Link> : null}
-          </div>
+        lede={lede}
+        actions={registering || action ? undefined : (
+          <>
+            {isAccountManager(user.role) ? <ButtonLink href="/estudantes/importar" variant="quiet" icon={ImportIcon}>Importar planilha</ButtonLink> : null}
+            <ButtonLink href="/estudantes/novo" icon={NewIcon}>Novo estudante</ButtonLink>
+          </>
         )}
       />
 
@@ -87,95 +190,162 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
       {allStudents.length ? (
         <>
-          <form method="get" action="/estudantes" role="search" aria-label="Buscar estudante" className="mb-6 grid gap-4 rounded-2xl bg-surface-muted p-5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_auto]">
-            {action ? <input type="hidden" name="acao" value={action} /> : null}
-            <div className="min-w-0">
-              <label htmlFor="student-search" className="mb-2 block text-sm font-medium">Nome do estudante</label>
-              <input id="student-search" name="q" type="search" defaultValue={query} placeholder="Digite o nome ou parte dele" className="min-h-12 w-full rounded-xl border border-line bg-paper-raised px-4 py-3 text-base" />
+          <AutoFilterForm label="Filtrar estudantes" className="mb-3 flex min-w-0 flex-wrap items-end gap-2">
+              {action ? <input type="hidden" name="acao" value={action} /> : null}
+              {view === "cartoes" ? <input type="hidden" name="vista" value={view} /> : null}
+              {order === "nome" ? <input type="hidden" name="ordem" value={order} /> : null}
+              <div className="relative min-w-0 grow basis-full sm:basis-56 sm:max-w-72">
+                <label htmlFor="student-search" className="sr-only">Buscar pelo nome</label>
+                <ACTION_ICONS.buscar size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+                <input id="student-search" name="q" type="search" defaultValue={query} placeholder={nominal ? "Buscar pelo nome" : "Digite ao menos 3 letras do nome"} autoComplete="off" className={`${inputBoxCls} w-full pl-10`} />
+              </div>
+              <div className="min-w-0 grow basis-36 sm:w-44 sm:grow-0 sm:basis-auto">
+                <label htmlFor="student-class" className="sr-only">Turma</label>
+                <select id="student-class" name="turma" defaultValue={selectedClass} className={`${inputBoxCls} w-full`}>
+                  <option value="">Todas as turmas</option>
+                  {classes.map((item) => <option key={item.key} value={item.key}>{item.className}{schools.size > 1 ? ` — ${item.school}` : ""}</option>)}
+                </select>
+              </div>
+              {nominal && !registering ? (
+                <>
+                  <div className="min-w-0 grow basis-36 sm:w-44 sm:grow-0 sm:basis-auto">
+                    <label htmlFor="student-stage" className="sr-only">Etapa</label>
+                    <select id="student-stage" name="etapa" defaultValue={stageFilter} className={`${inputBoxCls} w-full`}>
+                      <option value="">Todas as etapas</option>
+                      {STAGE_FILTERS.map((item) => <option key={item.value} value={item.value}>{item.label} ({stageCounts.get(item.value) ?? 0})</option>)}
+                    </select>
+                  </div>
+                  <div className="min-w-0 grow basis-36 sm:w-48 sm:grow-0 sm:basis-auto">
+                    <label htmlFor="student-situation" className="sr-only">Situação</label>
+                    <select id="student-situation" name="situacao" defaultValue={situationFilter} className={`${inputBoxCls} w-full`}>
+                      <option value="">Todas as situações</option>
+                      {SITUATION_FILTERS.map((item) => <option key={item.value} value={item.value}>{item.label} ({situationCounts.get(item.value) ?? 0})</option>)}
+                    </select>
+                  </div>
+                </>
+              ) : null}
+              <button type="submit" className="sr-only">Buscar</button>
+          </AutoFilterForm>
+          {(nominal || searching) && !registering ? (
+            <div className="mb-3 flex items-center gap-4">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <p role="status" className="mr-1 text-sm text-ink-soft">
+                  {listed.length === candidates.length ? plural(listed.length, "estudante", "estudantes") : `${listed.length} de ${candidates.length} estudantes`}
+                  {listed.length > 1 && nominal ? (order === "situacao" ? " · mais urgentes primeiro" : " · em ordem alfabética") : ""}
+                </p>
+                {chips.map((chip) => (
+                  <Link key={chip.key} href={chip.href} scroll={false} className="filter-chip">
+                    {chip.label}<X size={14} aria-hidden /><span className="sr-only">: tirar este filtro</span>
+                  </Link>
+                ))}
+                {chips.length ? <Link href={resetHref} scroll={false} className={buttonCls("ghost", "sm")}><X size={14} aria-hidden /> Limpar filtros</Link> : null}
+              </div>
+              {nominal && listed.length ? (
+                <Segmented
+                  label="Ver como"
+                  className="shrink-0 max-xl:hidden"
+                  items={[
+                    { href: hrefWith({ vista: "" }), label: "Lista", icon: List, current: view === "lista" },
+                    { href: hrefWith({ vista: "cartoes" }), label: "Cartões", icon: LayoutGrid, current: view === "cartoes" },
+                  ]}
+                />
+              ) : null}
             </div>
-            <div className="min-w-0">
-              <label htmlFor="student-class" className="mb-2 block text-sm font-medium">Turma</label>
-              <select id="student-class" name="turma" defaultValue={selectedClass} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-paper-raised px-3 py-3 text-base">
-                <option value="">Todas as turmas</option>
-                {classes.map((item) => <option key={item.key} value={item.key}>{item.className} — {item.school}</option>)}
-              </select>
-            </div>
-            <div className="flex flex-wrap items-end gap-2 sm:col-span-2 xl:col-span-1">
-              <button type="submit" className="task-action"><Search size={18} aria-hidden /> Buscar</button>
-              {query || selectedClass ? <Link href={resetHref} className="task-action task-action-secondary">Limpar filtros</Link> : null}
-            </div>
-          </form>
-          {nominal || searching ? <p role="status" className="mb-4 text-sm text-ink-soft">{students.length} {students.length === 1 ? "estudante encontrado" : "estudantes encontrados"}{query ? ` para “${query}”` : ""}{selectedClass ? " na turma selecionada" : ""}.</p> : null}
+          ) : null}
           {!nominal && !searching ? (
             <p role="status" className="mb-6 rounded-2xl bg-surface-muted px-5 py-4 text-sm leading-relaxed text-ink-soft">
-              A Secretaria acompanha a rede pelos números do <Link href="/painel" className="font-medium text-brand-strong underline underline-offset-4">Painel</Link>. Para abrir a ficha de um estudante, digite pelo menos 3 letras do nome: ao abrir, você informa o motivo, que fica registrado e a família vê.
+              A Secretaria acompanha a rede pelos números do <Link href="/painel" className="font-medium text-action-ink underline underline-offset-4">Painel</Link>. Para abrir a ficha de um estudante, digite pelo menos 3 letras do nome: ao abrir, você informa o motivo, que fica registrado e a família vê.
             </p>
           ) : null}
-          {nominal && !action && students.length ? (
-            <section aria-labelledby="etapas-resumo" className="dash-board mb-6">
-              <div className="dash-card min-w-0">
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                  <div className="min-w-0">
-                    <h2 id="etapas-resumo" className="text-base font-medium tracking-tight text-ink">Em que etapa estão</h2>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">Pelo próximo passo sugerido de cada estudante desta lista.</p>
-                  </div>
-                  <p className="text-sm text-ink-soft"><span className="font-display font-bold text-2xl leading-none text-ink tabular-nums">{inRoutine}</span> de {rows.length} na rotina de registros</p>
-                </div>
-                <ol className="grid grid-cols-5 gap-1">
-                  {byStep.map((step, index) => (
-                    <li key={step.key} className="relative flex min-w-0 flex-col items-center text-center">
-                      {index < byStep.length - 1 ? <span aria-hidden className="absolute left-[calc(50%+24px)] right-[calc(-50%+24px)] top-5 border-t-[1.5px] border-dashed border-line" /> : null}
-                      <span className={`relative flex size-10 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${step.value ? "bg-brand text-white" : "bg-surface-muted text-ink-soft"}`}>{step.value}</span>
-                      <span className="sr-only">{step.value === 1 ? "estudante na etapa" : "estudantes na etapa"}</span>
-                      <span className="mt-2 text-xs font-medium leading-snug text-ink [overflow-wrap:anywhere]">{step.label}</span>
-                      <span className="text-xs text-ink-soft tabular-nums">{step.detail ?? "sem base"}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </section>
-          ) : null}
-          {listed.length && registering ? <LessonPicker students={listed.map((row) => row.student)} lastRecords={lastRecords} /> : listed.length ? (
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-              {listed.map(({ student, progress, next, steps }) => {
-                const base = `/estudantes/${student.id}`;
-                const selected = action === "acompanhar"
-                  ? { href: base, label: "Ver acompanhamento", description: "Veja o plano, as aulas registradas e os próximos passos." }
-                  : action === "preparar" && next.step >= STEP.atividade
-                    ? { href: `${base}/atividades`, label: "Preparar atividade", description: "Veja as sugestões e escolha uma atividade para aplicar." }
-                    : next;
-                return (
-                  <article key={student.id} className="flex min-w-0 flex-col rounded-2xl border border-line bg-paper-raised p-5 sm:p-6">
-                    <div className="flex items-start gap-3">
-                      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full text-base font-medium" style={{ backgroundColor: `oklch(88% 0.07 ${student.avatarHue})` }}>{student.name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("")}</span>
-                      <div className="min-w-0"><h2 className="text-xl font-medium leading-snug">{student.name}</h2><p className="mt-1 text-sm text-ink-soft">{student.gradeYear} · {student.className} · {SHIFTS[student.shift] ?? student.shift}</p></div>
-                    </div>
-                    <p className="mt-3 text-sm leading-relaxed text-ink-soft">{student.school.name}</p>
-                    <div className="mt-3"><StepTrack steps={steps} current={next.step} note={next.step === LAST_STEP && progress.hasDiary ? "Na rotina de registros" : undefined} /></div>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {student.status !== "ativo" ? <Badge>{student.status}</Badge> : null}
-                      {!progress.hasPlan ? <Badge tone="mid">{progress.caseStudy === "concluido" ? "Plano de ensino a criar" : "Estudo de caso a concluir"}</Badge> : !progress.hasObjective ? <Badge tone="mid">Objetivo a definir</Badge> : !progress.hasProfile ? <Badge tone="mid">Falta preencher como aprende</Badge> : <Badge tone="info">Plano de ensino ativo</Badge>}
-                    </div>
-                    <p className="mb-4 mt-4 text-sm leading-relaxed text-ink-soft">{action === "preparar" && next.step < STEP.atividade ? `Antes de preparar a atividade: ${next.description}` : selected.description}</p>
-                    <Link href={selected.href} className="task-action mt-auto">{selected.label}<ArrowRight size={16} className="shrink-0" aria-hidden /></Link>
-                    {selected.href !== base ? <Link href={base} className="mt-2 inline-flex min-h-11 items-center justify-center text-sm font-medium text-brand-strong">Ver acompanhamento</Link> : null}
-                  </article>
-                );
-              })}
-            </div>
-          ) : !nominal && !searching ? null : <EmptyState character="learning" title="Nenhum estudante encontrado" hint="Confira o nome digitado ou use “Limpar filtros” para ver todos os estudantes disponíveis." action={<Link href={resetHref} className={BUTTON_CLS.quiet}><X size={16} aria-hidden /> Limpar filtros</Link>} />}
-        </>
-      ) : <EmptyState character="learning" title="Cadastre o primeiro estudante" hint="Comece com nome, escola e turma. Depois, você poderá completar as informações de aprendizagem." action={<Link href="/estudantes/novo" className={BUTTON_CLS.primary}><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />}
 
-      {nominal && classes.length && !registering ? (
-        <details id="planejar-turma" className="mt-8 rounded-2xl border border-line bg-teal-soft/60">
-          <summary className="min-h-14 cursor-pointer px-5 py-5 text-base font-medium sm:px-6">Preparar atividades para uma turma inteira</summary>
+          {listed.length && registering ? <LessonPicker students={listed.map((row) => row.student)} lastRecords={lastRecords} /> : listed.length ? (
+            <>
+              {showTable ? (
+                <table className="data-table max-xl:hidden">
+                  <caption className="sr-only">Estudantes, {order === "nome" ? "em ordem alfabética" : "os mais urgentes primeiro"}</caption>
+                  <colgroup><col className="w-[25%]" /><col className="w-[13%]" /><col className="w-[12%]" /><col className="w-[21%]" /><col /></colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col" aria-sort={order === "nome" ? "ascending" : undefined}>{sortHeader("nome", "Estudante")}</th>
+                      <th scope="col">Etapa</th>
+                      <th scope="col">Degraus de apoio</th>
+                      <th scope="col" aria-sort={order === "situacao" ? "ascending" : undefined}>{sortHeader("situacao", "Situação")}</th>
+                      <th scope="col"><span className="sr-only">Ações</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {listed.map(({ student, next, stage, situation, steps, lastRecord }) => {
+                      const main = rowAction(student.id, next);
+                      return (
+                        <tr key={student.id}>
+                          <td>
+                            <span className="flex min-w-0 items-center gap-3">
+                              {avatar(student)}
+                              <span className="min-w-0">
+                                <Link href={`/estudantes/${student.id}`} data-student-link className="block truncate font-medium text-ink hover:text-action-ink hover:underline">{student.name}</Link>
+                                <span className="block truncate text-xs text-ink-soft">{meta(student)}</span>
+                              </span>
+                            </span>
+                          </td>
+                          <td>{nominal ? <StepTrack stage={stage} /> : null}</td>
+                          <td>{nominal ? stepsCell(steps) : null}</td>
+                          <td>{nominal ? situationCell(situation, lastRecord) : null}</td>
+                          <td>
+                            <span className="flex items-center justify-end gap-1">
+                              <ButtonLink href={main.href} variant="quiet" size="sm" icon={main.icon} className="whitespace-nowrap">{main.label}</ButtonLink>
+                              {rowMenu(student.id, student.name, main)}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : null}
+              <ul className={`grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${showTable ? "xl:hidden" : ""}`}>
+                {listed.map(({ student, next, stage, situation, steps, lastRecord }) => {
+                  const main = rowAction(student.id, next);
+                  return (
+                    <li key={student.id}>
+                      <article className="flex h-full min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper-raised p-4">
+                        <div className="flex items-start gap-3">
+                          {avatar(student)}
+                          <div className="min-w-0 flex-1">
+                            <h2 className="text-base font-medium leading-snug"><Link href={`/estudantes/${student.id}`} data-student-link className="text-ink hover:text-action-ink hover:underline">{student.name}</Link></h2>
+                            <p className="mt-0.5 text-xs text-ink-soft">{meta(student)}</p>
+                          </div>
+                          {rowMenu(student.id, student.name, main, "md")}
+                        </div>
+                        {nominal ? (
+                          <>
+                            <div className="flex items-end justify-between gap-3"><StepTrack stage={stage} />{steps ? stepsCell(steps) : null}</div>
+                            {situationCell(situation, lastRecord)}
+                          </>
+                        ) : null}
+                        <ButtonLink href={main.href} variant="secondary" size="sm" icon={main.icon} className="mt-auto self-start">{main.label}</ButtonLink>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+              {nominal && classes.length && !action ? (
+                <p className="mt-2 flex justify-end text-sm"><a href="#planejar-turma" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-action-ink">Preparar atividades para uma turma inteira <ArrowRight size={14} aria-hidden /></a></p>
+              ) : null}
+            </>
+          ) : !nominal && !searching ? null : <EmptyState title="Nenhum estudante encontrado" hint="Confira o nome digitado ou tire algum filtro para ver mais estudantes." action={<ButtonLink href={resetHref} variant="quiet" icon={X}>Limpar filtros</ButtonLink>} />}
+        </>
+      ) : <EmptyState title="Cadastre o primeiro estudante" hint="Comece com nome, escola e turma. Depois, você poderá completar as informações de aprendizagem." action={<ButtonLink href="/estudantes/novo" icon={NewIcon}>Cadastrar primeiro estudante</ButtonLink>} />}
+
+      {nominal && classes.length && !registering && !action ? (
+        <details className="mt-10 rounded-2xl border border-line bg-paper-raised">
+          <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-5 text-base font-medium sm:px-6"><AREA_ICONS.planejamento size={18} aria-hidden className="text-ink-soft" /> Preparar atividades para uma turma inteira</summary>
           <div className="px-5 pb-6 sm:px-6">
-            <div className="mb-5 flex items-center gap-5"><div className="flex-1"><h2 className="text-base font-medium">Planejamento da turma</h2><p className="mt-2 text-sm leading-relaxed text-ink-soft">Use esta opção quando já tiver preenchido como os estudantes aprendem e definido seus objetivos no plano de ensino.</p></div><Character variant="planning" className="hidden w-28 sm:block" /></div>
+            <h2 id="planejar-turma" className="sr-only">Planejamento da turma</h2>
+            <p className="mb-5 max-w-2xl text-sm leading-relaxed text-ink-soft">Use esta opção quando já tiver preenchido como os estudantes aprendem e definido seus objetivos no plano de ensino. Serão criadas 3 sugestões por estudante com perfil e objetivo ativo; você analisa cada uma antes de aplicar.</p>
             <ActionForm action={generateBatchForClass} className="grid gap-4 sm:grid-cols-2 [&>[role=alert]]:col-span-full">
-              <div className="min-w-0"><label htmlFor="batch-class" className="mb-2 block text-sm font-medium">Turma (obrigatório)</label><select id="batch-class" name="turma" required defaultValue="" className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-paper-raised px-3 text-base"><option value="" disabled>Escolha a turma</option>{classes.map((item) => <option key={item.key} value={item.key}>{item.className} — {item.school}</option>)}</select></div>
-              <ChoiceField name="lessonTopic" label="Conteúdo da aula (opcional)" options={LESSON_TOPIC_OPTIONS} placeholder="Escolha um conteúdo (opcional)" otherPlaceholder="Ex.: sistema solar" labelClassName="mb-2 block text-sm font-medium" inputClassName="min-h-12 w-full min-w-0 rounded-xl border border-line bg-paper-raised px-3 text-base" />
-              <div className="sm:col-span-2"><button type="submit" className="task-action"><Layers size={18} aria-hidden /> Criar sugestões para a turma</button><p className="mt-3 text-sm leading-relaxed text-ink-soft">Serão criadas 3 sugestões por estudante com perfil e objetivo ativo. Você analisa cada sugestão antes de aplicar.</p></div>
+              <div className="min-w-0"><label htmlFor="batch-class" className="mb-2 block text-sm font-medium">Turma (obrigatório)</label><select id="batch-class" name="turma" required defaultValue="" className={`${inputBoxCls} w-full`}><option value="" disabled>Escolha a turma</option>{classes.map((item) => <option key={item.key} value={item.key}>{item.className} — {item.school}</option>)}</select></div>
+              <ChoiceField name="lessonTopic" label="Conteúdo da aula (opcional)" options={LESSON_TOPIC_OPTIONS} placeholder="Escolha um conteúdo (opcional)" otherPlaceholder="Ex.: sistema solar" labelClassName="mb-2 block text-sm font-medium" inputClassName={`${inputBoxCls} w-full`} />
+              <div className="sm:col-span-2"><button type="submit" className={buttonCls("primary")}><AREA_ICONS.planejamento size={18} aria-hidden /> Criar sugestões para a turma</button></div>
             </ActionForm>
           </div>
         </details>

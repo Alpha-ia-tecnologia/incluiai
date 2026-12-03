@@ -256,10 +256,8 @@ await section("acompanhamento de Dante", async () => {
   const { ctx, page, errors } = await newSession();
   await login(page, "professor_aee");
   await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
-  danteHref = await page.evaluate((name) => {
-    const student = [...document.querySelectorAll("article")].find((card) => card.querySelector("h2")?.textContent.includes(name));
-    return [...(student?.querySelectorAll("a") ?? [])].find((link) => link.textContent.trim() === "Ver acompanhamento")?.getAttribute("href") ?? "";
-  }, DANTE);
+  danteHref = await page.evaluate((name) => [...document.querySelectorAll("main a[data-student-link]")]
+    .find((link) => link.textContent.includes(name))?.getAttribute("href") ?? "", DANTE);
   check("lista de estudantes mostra Dante e seu acompanhamento", /^\/estudantes\/[^/]+$/.test(danteHref));
   if (!danteHref) return;
   for (const [tab, heading] of [
@@ -445,10 +443,10 @@ if (!ONLY_WAIT) {
     await until(page, () => location.search.includes("acao=registrar") && Boolean(document.querySelector("h1")?.textContent.includes("registrar a aula")));
     await settle(page);
     const picker = await page.evaluate((selector) => ({
-      signUp: [...document.querySelectorAll(`${selector} a`)].some((link) => link.textContent.includes("Cadastrar estudante")),
+      signUp: Boolean(document.querySelector(`${selector} a[href="/estudantes/novo"]`)),
       students: [...document.querySelectorAll(`${selector} a[href$="/diario"]`)].map((link) => link.getAttribute("href")),
     }), main);
-    check("Registrar uma aula (Início): escolhe o estudante, sem Cadastrar estudante", !picker.signUp && picker.students.includes(`${danteHref}/diario`), JSON.stringify(picker));
+    check("Registrar uma aula (Início): escolhe o estudante, sem Novo estudante", !picker.signUp && picker.students.includes(`${danteHref}/diario`), JSON.stringify(picker));
     await page.click(`${main} a[href="${danteHref}/diario"]`);
     await until(page, (path) => location.pathname === path && [...document.querySelectorAll("h2")].some((title) => title.textContent.includes("Registrar aula ou atendimento")), { timeout: 20000 }, `${danteHref}/diario`);
     await settle(page);
@@ -1139,8 +1137,8 @@ if (!ONLY_WAIT) {
     }
 
     await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
-    const others = await page.evaluate((exclude) => [...document.querySelectorAll("article")]
-      .map((card) => ({ name: card.querySelector("h2")?.textContent ?? "", href: [...card.querySelectorAll("a")].find((link) => link.textContent.trim() === "Ver acompanhamento")?.getAttribute("href") ?? "" }))
+    const others = await page.evaluate((exclude) => [...new Map([...document.querySelectorAll("main a[data-student-link]")]
+      .map((link) => [link.getAttribute("href") ?? "", { name: link.textContent ?? "", href: link.getAttribute("href") ?? "" }])).values()]
       .filter((item) => !item.name.includes(exclude) && /^\/estudantes\/[^/]+$/.test(item.href)), DANTE_FIRST);
     let gate = null;
     for (const student of others) {
@@ -1449,7 +1447,7 @@ if (!ONLY_WAIT) {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");
     await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
-    const students = await page.evaluate(() => [...new Set([...document.querySelectorAll("main article a")].map((link) => link.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0]).filter(Boolean))]);
+    const students = await page.evaluate(() => [...new Set([...document.querySelectorAll("main a[data-student-link]")].map((link) => link.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0]).filter(Boolean))]);
     let form = null;
     for (const student of students) {
       await page.goto(`${BASE}${student}/ppi`, { waitUntil: "networkidle2" });

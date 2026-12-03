@@ -114,7 +114,7 @@ async function account(role, short, paths) {
 }
 
 await account("professor_aee", "aee", async (page) => {
-  const student = await firstLink(page, "/estudantes", 'a[href^="/estudantes/"]', "Ver acompanhamento");
+  const student = await firstLink(page, "/estudantes", "main a[data-student-link]");
   const resource = await firstLink(page, "/recursos", 'a[href^="/recursos/"]');
   const material = student ? await firstLink(page, `${student}/materiais`, `a[href^="${student}/materiais/"]`) : null;
   const report = student ? await firstLink(page, `${student}/relatorios`, `a[href^="${student}/relatorios/"]`) : null;

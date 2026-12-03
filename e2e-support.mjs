@@ -105,10 +105,9 @@ export async function login(page, who, { base = BASE, password = DEMO_PASSWORD }
 
 export async function studentHref(page, name, { base = BASE } = {}) {
   await page.goto(`${base}/estudantes?q=${encodeURIComponent(name)}`, { waitUntil: "networkidle2" });
-  return page.evaluate((wanted) => {
-    const card = [...document.querySelectorAll("main article")].find((item) => item.querySelector("h2")?.textContent.includes(wanted));
-    return [...(card?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0]).find(Boolean) ?? "";
-  }, name);
+  // Na lista (tabela no computador, cartões no celular), o nome do estudante é o link da ficha.
+  return page.evaluate((wanted) => [...document.querySelectorAll("main a[data-student-link]")]
+    .find((link) => link.textContent.includes(wanted))?.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0] ?? "", name);
 }
 
 export function totpCodes() {

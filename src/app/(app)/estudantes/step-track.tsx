@@ -1,31 +1,22 @@
-import { SIGNAL } from "@/components/viz/charts";
+import { TRAIL_STEPS } from "@/lib/student-journey";
 
-export type StepItem = { label: string; done: boolean };
-
-export function StepTrack({ steps, current, note }: { steps: ReadonlyArray<StepItem>; current: number; note?: string }) {
-  const here = steps[current - 1];
+// Etapa do acompanhamento numa linha da lista: seis traços (um por parte da
+// trilha), cheios quando feitos, contornados na etapa atual, e o nome da etapa.
+export function StepTrack({ stage }: { stage: { label: string; position: number; done: boolean[] } }) {
   return (
-    <div className="min-w-0">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-        <span className="font-medium text-ink">Etapa {current} de {steps.length}</span>
-        <span className="min-w-0 text-ink-soft">{note ?? here?.label}</span>
-      </p>
-      <ol className="mt-1.5 flex gap-1" aria-label="Etapas do acompanhamento">
-        {steps.map((step, index) => {
-          const isCurrent = index + 1 === current;
-          const state = step.done ? "feita" : isCurrent ? "etapa atual" : "ainda não feita";
-          return (
-            <li
-              key={step.label}
-              title={`${index + 1}. ${step.label}: ${state}`}
-              className={`h-2.5 min-w-0 flex-1 rounded-full ${step.done ? "hatch viz-grow-x" : ""} ${isCurrent ? "ring-2 ring-ink-strong ring-offset-1 ring-offset-paper-raised" : ""}`}
-              style={{ backgroundColor: step.done ? SIGNAL.brand : isCurrent ? "var(--brand-soft)" : SIGNAL.track }}
-            >
-              <span className="sr-only">{index + 1}. {step.label}: {state}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+    <span className="flex min-w-0 flex-col gap-1.5">
+      <span className="flex gap-[3px]" aria-hidden>
+        {TRAIL_STEPS.map((step, index) => (
+          <span
+            key={step.key}
+            title={step.label}
+            className={`h-1.5 w-3 rounded-full ${stage.done[index] ? "bg-brand" : index + 1 === stage.position ? "bg-paper-raised inset-ring-[1.5px] inset-ring-brand" : "bg-line"}`}
+          />
+        ))}
+      </span>
+      <span className="truncate text-xs text-ink-soft">
+        <span className="sr-only">Etapa {stage.position} de {TRAIL_STEPS.length}: </span>{stage.label}
+      </span>
+    </span>
   );
 }

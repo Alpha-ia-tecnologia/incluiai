@@ -18,7 +18,7 @@ async function login(page, role) {
 
 async function studentPath(page, name) {
   await page.goto(`/estudantes?q=${encodeURIComponent(name)}`);
-  const href = await page.locator("main article", { has: page.getByRole("heading", { name }) }).getByRole("link").first().getAttribute("href");
+  const href = await page.locator("main a[data-student-link]", { hasText: name }).first().getAttribute("href");
   return href.match(/^\/estudantes\/[^/?#]+/)[0];
 }
 

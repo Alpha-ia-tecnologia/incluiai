@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { joinItems, parseJson, plural, readList, splitItems, writeList } from "./format.ts";
+import { hueOf, initialsOf, joinItems, parseJson, plural, readList, splitItems, writeList } from "./format.ts";
 
 test("listas com ponto e vírgula: o que se grava volta igual na leitura", () => {
   const items = ["Rotina visual", "Pausa programada", "Material ampliado"];
@@ -22,4 +22,11 @@ test("listas em JSON: só textos; valor ruim vira lista vazia", () => {
 test("plural", () => {
   assert.equal(plural(1, "registro", "registros"), "1 registro");
   assert.equal(plural(0, "registro", "registros"), "0 registros");
+});
+
+test("iniciais do avatar: duas letras, sem títulos e sem o que está entre parênteses", () => {
+  assert.equal(initialsOf("Dra. Helena Prado"), "HP");
+  assert.equal(initialsOf("Beatriz (AEE)"), "B");
+  assert.equal(initialsOf("ana costa lima"), "AC");
+  assert.ok(hueOf("Ana") >= 0 && hueOf("Ana") < 360 && hueOf("Ana") === hueOf("Ana"));
 });
