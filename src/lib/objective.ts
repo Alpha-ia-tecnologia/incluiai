@@ -1,5 +1,4 @@
-import { firstName } from "./format";
-import { supportInfo } from "./scale";
+import { firstName } from "./format.ts";
 
 export interface ObjectiveParts {
   studentName: string;
@@ -10,9 +9,9 @@ export interface ObjectiveParts {
   currentSupport: number;
 }
 
+// A condição já diz o apoio em palavras; o nível fica em currentSupport, não no texto.
 export function buildObjectiveDescription(p: ObjectiveParts): string {
-  const support = supportInfo(p.currentSupport);
-  return `${firstName(p.studentName)} ${p.action}, ${p.condition} (${support.code}), em ${p.criterion}, ao longo de ${p.deadlineWeeks} semanas.`;
+  return `${firstName(p.studentName)} ${p.action}, ${p.condition}, em ${p.criterion}, ao longo de ${p.deadlineWeeks} semanas.`;
 }
 
 export const ACTION_SUGGESTIONS: Record<string, string[]> = {

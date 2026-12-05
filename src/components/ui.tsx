@@ -94,13 +94,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
 }
 
 export function SupportPill({ level }: { level: number }) {
-  const info = supportInfo(level);
-  return (
-    <Badge tone="info">
-      <span className="font-semibold">{info.code}</span>
-      <span className="hidden sm:inline">· {info.label}</span>
-    </Badge>
-  );
+  return <Badge tone="info">{supportInfo(level).label}</Badge>;
 }
 
 export function AIDisclaimer() {

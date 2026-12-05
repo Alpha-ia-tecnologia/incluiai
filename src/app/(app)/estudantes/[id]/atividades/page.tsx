@@ -27,6 +27,7 @@ import { Assurances, Steps } from "@/components/explain";
 import { inputCls, labelCls, BUTTON_CLS, buttonCls } from "@/components/form-styles";
 import { GENERATE_IMAGES_FIELD } from "@/lib/form-options";
 import { ActivityViews } from "./activity-views";
+import { withoutSupportCodes } from "@/lib/without-codes";
 
 
 
@@ -72,7 +73,7 @@ function ActivityCardView({ activity, studentId, imagesOn }: { activity: Activit
             className={`h-auto w-full rounded-xl border border-line bg-white ${imageWidthOf(activity.image.kind) > 1024 ? "max-w-2xl" : "max-w-md"}`}
           />
           <figcaption className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-            Imagem gerada por IA (OpenAI). Confira antes de usar com o estudante.
+            Imagem gerada por IA. Confira antes de usar com o estudante.
             {imagesOn && activity.status !== "rejeitada" ? (
               <ActionForm action={removeImage} className="print:hidden">
                 <button type="submit" className={buttonCls("danger", "sm")}><Trash2 size={16} aria-hidden /> Remover imagem</button>
@@ -116,8 +117,8 @@ function ActivityCardView({ activity, studentId, imagesOn }: { activity: Activit
       <details className="mt-4 rounded-xl bg-paper px-4 text-sm">
         <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink">Ver apoios, adaptações e alternativa para a atividade</summary>
         <div className="space-y-3 pb-4 leading-relaxed text-ink">
-          <p><span className="font-medium">Se precisar de mais apoio:</span> {activity.supportBelow}</p>
-          <p><span className="font-medium">Apoio planejado:</span> {activity.supportTarget}</p>
+          <p><span className="font-medium">Se precisar de mais apoio:</span> {withoutSupportCodes(activity.supportBelow)}</p>
+          <p><span className="font-medium">Apoio planejado:</span> {withoutSupportCodes(activity.supportTarget)}</p>
           <p><span className="font-medium">Se conseguir com facilidade:</span> {activity.supportAbove}</p>
           <p><span className="font-medium">Se a atividade não funcionar:</span> {activity.planB}</p>
           {activity.classParticipation ? (
@@ -267,7 +268,7 @@ export default async function ActivitiesPage({ params }: { params: Promise<{ id:
                 <input type="checkbox" name={GENERATE_IMAGES_FIELD} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
                 <span>
                   <span className="flex items-center gap-1.5 font-medium text-ink"><ImagePlus size={15} aria-hidden /> Criar também uma sequência visual dos passos para cada atividade</span>
-                  <span className="mt-0.5 block text-sm leading-relaxed text-ink-soft">Pictogramas pela OpenAI, sem dado pessoal. Cerca de 1 minuto a mais.</span>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-ink-soft">Pictogramas pela IA de imagens, sem dado pessoal. Cerca de 1 minuto a mais.</span>
                 </span>
               </label>
             ) : null}
@@ -275,7 +276,7 @@ export default async function ActivitiesPage({ params }: { params: Promise<{ id:
               <PendingButton className={BUTTON_CLS.primary} pendingText={aiOn ? "Os agentes da sala comum, do AEE e da família estão preparando as atividades, e o revisor vai conferir." : "Preparando as sugestões…"} wait={aiOn ? "atividades" : undefined} imagesField={GENERATE_IMAGES_FIELD}>
                 <Wand2 size={16} aria-hidden /> Preparar 3 sugestões
               </PendingButton>
-              <p className="mt-4 mb-2 text-sm text-ink-soft">{aiOn ? "Três agentes de IA trabalham ao mesmo tempo." : "Sugestões montadas pelo motor de regras."}</p>
+              <p className="mt-4 mb-2 text-sm text-ink-soft">{aiOn ? "Três agentes de IA trabalham ao mesmo tempo." : "Sugestões montadas pelas regras da plataforma, sem IA."}</p>
               <Steps
                 label="Como as sugestões são feitas"
                 items={[

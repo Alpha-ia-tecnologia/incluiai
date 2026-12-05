@@ -9,6 +9,7 @@ import { Field, FormResult } from "@/components/form-kit";
 import { BUTTON_CLS, hintCls, inputCls, labelCls, textareaCls } from "@/components/form-styles";
 import { useActionResult } from "@/components/use-action-result";
 import { OBJECTIVE_STATUS, labelOf } from "@/lib/scale";
+import { withoutSupportCodes } from "@/lib/without-codes";
 
 export type ProfileOption = { field: string; label: string; value: string; source: string; dateLabel: string; version: string };
 export type ObjectiveOption = { id: string; description: string; status: string };
@@ -133,7 +134,7 @@ function SupportFields({ planningId, student, profileOptions, objectives, existi
                 <label className="flex min-h-11 items-start gap-2 rounded-lg p-2 text-sm text-ink hover:bg-surface-muted">
                   <input type="checkbox" name="objectiveIds" value={objective.id} defaultChecked={linked.has(objective.id)} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
                   <span className="min-w-0 break-words">
-                    {objective.description}
+                    {withoutSupportCodes(objective.description)}
                     {objective.status !== "ativo" ? <span className="text-ink-soft"> ({labelOf(OBJECTIVE_STATUS, objective.status).toLowerCase()})</span> : null}
                   </span>
                 </label>
@@ -191,7 +192,7 @@ function SupportFields({ planningId, student, profileOptions, objectives, existi
                 {(control) => (
                   <select {...control} name="individualObjectiveId" aria-required={hasIndividual} defaultValue={data?.individualObjective?.objectiveId ?? ""} className={inputCls}>
                     <option value="">Escolha o objetivo do plano</option>
-                    {objectives.map((objective) => <option key={objective.id} value={objective.id}>{objective.description}</option>)}
+                    {objectives.map((objective) => <option key={objective.id} value={objective.id}>{withoutSupportCodes(objective.description)}</option>)}
                   </select>
                 )}
               </Field>

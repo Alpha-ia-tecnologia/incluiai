@@ -968,7 +968,8 @@
       "**Don't** fazer nada flutuar sobre o conteúdo (o Assistente mora na barra de cima).",
       "**Don't** usar azul-céu, amarelo ou lima como cor de texto sobre branco.",
       "**Don't** pôr rótulo pequeno acima de título (nem no herói) nem introdução que repete o título.",
-      "**Don't** mostrar códigos (VERB, FIS-T) na assinatura.",
+      "**Don't** mostrar códigos da escala de apoio (VERB, FIS-T) em nenhuma tela, nem nas da equipe: o apoio vem sempre em palavras (`withoutSupportCodes` limpa o texto já gravado). O código da BNCC fica só para a equipe; a família lê a área (\"Ligado ao que a turma aprende em Língua Portuguesa\").",
+      "**Don't** mostrar fornecedor de IA, modelo, chave ou \"nesta instalação\" fora de \"Para a equipe técnica\": o serviço aparece pelo que faz, e o que está desligado \"ainda não foi ligado pela Secretaria\". As sugestões sem IA vêm das \"regras da plataforma\".",
       "**Don't** repetir a mesma ação na tela (o próximo passo aparece uma vez) nem fazer lista em grade de cartões no computador.",
       "**Don't** criar sombra nova nem copiar as sombras da moldura em componente.",
       "**Don't** animar com opacidade na entrada, em laço ou piscando, nem na impressão; com `prefers-reduced-motion`, nada se move."

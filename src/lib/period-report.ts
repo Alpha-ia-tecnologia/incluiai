@@ -1,6 +1,7 @@
 // Relatório do período (devolutiva à família, Portaria MEC nº 421/2026, art. 11, IV).
 import { brDay, daysBetween, isIsoDay, isoToBr } from "./dates.ts";
 import { firstName } from "./format.ts";
+import { withoutSupportCodes } from "./without-codes.ts";
 
 export type ReportObjective = {
   description: string;
@@ -73,7 +74,7 @@ export function draftOpinion(data: ReportData): string {
   const advanced = data.objectives.filter(lessSupport);
   if (data.objectives.length) {
     parts.push(advanced.length
-      ? `Em ${advanced.length} de ${data.objectives.length} objetivos, passou a precisar de menos apoio: ${advanced.map((objective) => objective.description.replace(/\.$/, "")).join("; ")}.`
+      ? `Em ${advanced.length} de ${data.objectives.length} objetivos, passou a precisar de menos apoio: ${advanced.map((objective) => withoutSupportCodes(objective.description).replace(/\.$/, "")).join("; ")}.`
       : followed.length ? `Os ${data.objectives.length} objetivos do plano seguem em acompanhamento, ainda sem redução do apoio no período.` : "Os objetivos do plano ainda não têm registros de aula neste período.");
   }
   const improvedAreas = (data.assessment ?? []).filter((row) => row.start !== null && row.end !== null && row.end < row.start).map((row) => row.label.toLowerCase());

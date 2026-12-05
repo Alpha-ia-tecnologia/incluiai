@@ -10,6 +10,7 @@ import { decimal, firstName, plural, readList } from "./format";
 import { DAY_MS, brYmd, formatDate, isPastDay } from "./dates";
 import { CHANNELS, PARTICIPATION, PREPARED_ACTIVITY_STATUSES, labelOf, toneOf, type Tone, type Trend } from "./scale";
 import { usesAac } from "./pedagogy-rules";
+import { withoutSupportCodes } from "./without-codes";
 import { upcomingEvents } from "./commemorative-dates";
 import type { CharacterVariant } from "./characters";
 import type { TrendReason } from "./support-trend";
@@ -197,7 +198,7 @@ async function teacherJourney(user: SessionUser, marks: Marks, requestedId?: str
       story: `Defina com a equipe um objetivo observável: o que ${name} vai fazer, com qual apoio, critério e prazo.`,
       why: "Um objetivo claro mostra se o apoio está diminuindo, sem depender de nota.",
       done: activeObjectives.length > 0,
-      evidence: activeObjectives[0]?.description ?? (activePlan ? "O plano está ativo, ainda sem objetivo." : null),
+      evidence: activeObjectives[0] ? withoutSupportCodes(activeObjectives[0].description) : (activePlan ? "O plano está ativo, ainda sem objetivo." : null),
       date: activePlan?.createdAt ?? null,
       action: { label: activeObjectives.length ? "Abrir o plano de ensino" : "Criar o plano e o objetivo", href: `${path}/ppi` },
     },

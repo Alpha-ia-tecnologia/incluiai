@@ -1,7 +1,7 @@
 import type { FunctionalProfile, Objective, Student } from "@prisma/client";
 import { applicableRules, type AdaptationRule } from "./rules";
 import { firstName as firstNameOf, readList, writeList } from "./format";
-import { supportInfo } from "./scale";
+import { supportLadder } from "./support-ladder";
 import { HOME_MAX_MINUTES, studentAdaptations, type ActivityContext } from "./pedagogy-rules";
 
 export interface ActivityCard {
@@ -66,16 +66,6 @@ export function activityRow(card: ActivityCard) {
     reviewNotes: card.reviewNotes?.length ? writeList(card.reviewNotes) : null,
     status: "sugerida",
     source: card.source,
-  };
-}
-
-function supportLadder(objective: Objective, interest: string) {
-  const current = supportInfo(objective.currentSupport);
-  const target = supportInfo(objective.targetSupport);
-  return {
-    below: `Mais apoio (${current.code}): reduzir opções para 2 ou 3, destacar a resposta correta com cor e oferecer ${current.label.toLowerCase()} imediato.`,
-    target: `Alvo (${target.code}): realizar a tarefa ${target.description.toLowerCase()}, mantendo o tema "${interest}" como âncora.`,
-    above: `Menos apoio: retirar a pista, aumentar o número de itens e generalizar para outro contexto (outro colega, outro material, outro momento da rotina).`,
   };
 }
 

@@ -694,7 +694,10 @@ if (!ONLY_WAIT) {
     const aiLink = Boolean(await page.$('a[href="/configuracao-ia"]'));
     await page.goto(`${BASE}/configuracao-ia`, { waitUntil: "networkidle2" });
     const settings = await contentText(page);
-    check("configuração da IA: a Secretaria abre pelo menu e vê os serviços", aiLink && ["Claude", "DeepSeek", "OpenAI"].every((name) => settings.includes(name)) && settings.includes("Não configurado"), settings.slice(0, 200));
+    // À vista, o serviço pelo que faz; fornecedor, modelo e chaves só em "Para a equipe técnica" (fechado).
+    const visible = await page.$eval(`#${CONTENT_ID}`, (main) => main.innerText).catch(() => "");
+    check("configuração da IA: a Secretaria abre pelo menu e vê os serviços pelo que fazem", aiLink && ["Planos, atividades", "Reserva", "Imagens de apoio"].every((text) => visible.includes(text)) && visible.includes("Desligado"), visible.slice(0, 200));
+    check("configuração da IA: sem fornecedor à vista; fornecedores em Para a equipe técnica", !/Claude|DeepSeek|OpenAI|Anthropic/.test(visible) && ["Claude", "DeepSeek", "OpenAI"].every((name) => settings.includes(name)), visible.slice(0, 200));
     await page.goto(`${BASE}/planejamento`, { waitUntil: "networkidle2" });
     check("secretaria: o planejamento leva aos indicadores do DUA no painel", new URL(page.url()).searchParams.get("vista") === "atividades" && Boolean(await page.$("#dua")), page.url());
     await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
@@ -843,9 +846,9 @@ await section("espera do assistente", async () => {
   await page.click('#assistente-painel button[aria-label="Nova conversa"]');
   await until(page, () => {
     const panel = document.querySelector("#assistente-painel");
-    return Boolean(panel?.textContent.includes("O assistente ainda não está ativo") || panel?.querySelector("ul[aria-label='Sugestões'] button"));
+    return Boolean(panel?.textContent.includes("O assistente ainda não foi ligado pela Secretaria") || panel?.querySelector("ul[aria-label='Sugestões'] button"));
   }, { timeout: 5000 });
-  const assistantOff = await page.evaluate(() => Boolean(document.querySelector("#assistente-painel")?.textContent.includes("O assistente ainda não está ativo")));
+  const assistantOff = await page.evaluate(() => Boolean(document.querySelector("#assistente-painel")?.textContent.includes("O assistente ainda não foi ligado pela Secretaria")));
   const turnsBefore = await counter(page, "__turns");
   const suggestion = assistantOff ? false : await page.evaluate(() => {
     const button = document.querySelector("#assistente-painel ul[aria-label='Sugestões'] button");
@@ -853,6 +856,8 @@ await section("espera do assistente", async () => {
     return Boolean(button);
   });
   if (assistantOff) {
+    const off = await page.evaluate(() => { const panel = document.querySelector("#assistente-painel"); return { field: Boolean(panel?.querySelector("textarea")), text: panel?.textContent ?? "" }; });
+    check("assistente desligado: sem campo de mensagem e sem jargão técnico", !off.field && !/Anthropic|chave|servidor|instalação/.test(off.text), off.text.slice(0, 200));
     console.log("SKIP  espera do assistente: assistente desligado nesta instalação");
   } else if (!suggestion) {
     check("espera: conversa nova mostra as sugestões", false);
@@ -1007,7 +1012,7 @@ await section("espera na página a 320 px", async () => {
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await login(page, "professor_sala");
   await page.goto(`${BASE}/assistente`, { waitUntil: "networkidle2" });
-  const assistantOff = await page.evaluate(() => document.body.innerText.includes("O assistente ainda não está ativo"));
+  const assistantOff = await page.evaluate(() => document.body.innerText.includes("O assistente ainda não foi ligado pela Secretaria"));
   const started = await page.evaluate(() => {
     const button = document.querySelector("ul[aria-label='Sugestões'] button");
     button?.click();
@@ -1658,7 +1663,7 @@ if (!ONLY_WAIT) {
     check("avisos: abrir a página zera o sino", (await bell()) === "Avisos", await bell());
     const emailOn = await family.page.$eval('input[name="notifyByEmail"]', (box) => !box.disabled).catch(() => false);
     if (emailOn) warn("avisos: sem e-mail configurado, a preferência explica", false, "este servidor tem e-mail (SMTP_URL e EMAIL_FROM); a explicação não se aplica");
-    else check("avisos: sem e-mail configurado, a preferência explica", body.includes("o e-mail não está configurado nesta instalação"));
+    else check("avisos: sem e-mail ligado, a preferência explica sem jargão técnico", body.includes("o envio por e-mail ainda não foi ligado pela Secretaria"));
 
     await family.page.$eval('input[name="weeklyCheckIn"]', (box) => { box.checked = false; });
     await clickByText(family.page, "Salvar as preferências");
@@ -1712,7 +1717,12 @@ if (!ONLY_WAIT) {
       const text = await contentText(family.page);
       const found = text.match(CODES);
       check(`códigos: a família não vê códigos internos em ${path.replace(portal, "/familia/:id")}`, !found, found?.[0]);
-      if (path.includes("/relatorios/")) check("códigos: o relatório da família diz a habilidade da BNCC em palavras", text.includes("Ligado ao que a turma aprende em"), text.slice(0, 300));
+      if (path.includes("/relatorios/")) {
+        check("códigos: o relatório da família diz a habilidade da BNCC em palavras", text.includes("Ligado ao que a turma aprende em"), text.slice(0, 300));
+        // Só a área; o texto literal da habilidade fica para a equipe.
+        const link = text.match(/Ligado ao que a turma aprende em ([^.:]{1,60})([.:])/);
+        check("códigos: o relatório da família diz a área, sem o texto literal da BNCC", link?.[2] === ".", link?.[0] ?? text.slice(0, 300));
+      }
     }
     check("códigos: o relatório da família foi conferido", links.some((href) => href.includes("/relatorios/")), JSON.stringify(links));
     check("códigos: sem erros de cliente (família)", family.errors.length === 0, family.errors.join("; "));
@@ -1727,11 +1737,17 @@ if (!ONLY_WAIT) {
     }
     await therapist.ctx.close();
 
+    // A equipe lê o apoio em palavras (o código da escala saiu das telas, V2) e continua com o código da BNCC.
+    const SUPPORT_CODE = /(?<![\p{L}\d-])(?:IND|SUP|VERB|MOD|FIS-[PT])(?![\p{L}\d-])/u;
     const team = await newSession();
     await login(team.page, "professor_aee");
-    await team.page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
-    const plan = await contentText(team.page);
-    check("códigos: a equipe continua vendo a habilidade da BNCC e o código do apoio no plano", /BNCC EF\d{2}[A-Z]{2}\d{2}/.test(plan) && /\((?:IND|SUP|VERB|MOD|FIS-[PT])\)/.test(plan), plan.slice(0, 300));
+    for (const tab of ["", "/ppi", "/perfil", "/atividades", "/diario"]) {
+      await team.page.goto(`${BASE}${danteHref}${tab}`, { waitUntil: "networkidle2" });
+      const text = await contentText(team.page);
+      const found = text.match(SUPPORT_CODE);
+      check(`códigos: a equipe lê o apoio em palavras em ${tab || "/resumo"}`, !found, found ? text.slice(Math.max(0, found.index - 80), found.index + 20) : "");
+      if (tab === "/ppi") check("códigos: a equipe continua vendo a habilidade da BNCC no plano", /BNCC EF\d{2}[A-Z]{2}\d{2}/.test(text), text.slice(0, 300));
+    }
     await team.ctx.close();
   });
   await section("dossiê", async () => {

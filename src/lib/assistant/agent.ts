@@ -47,7 +47,7 @@ export async function runAssistantTurn(input: {
     return;
   }
   if (!isAssistantEnabled()) {
-    emit({ type: "error", message: "O assistente precisa da chave da Anthropic (ANTHROPIC_API_KEY) configurada no servidor." });
+    emit({ type: "error", message: "O assistente ainda não foi ligado pela Secretaria." });
     return;
   }
 

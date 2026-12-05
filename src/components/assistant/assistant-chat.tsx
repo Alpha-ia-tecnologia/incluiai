@@ -398,7 +398,7 @@ export function AssistantChat({ layout, enabled, suggestions, initial, conversat
         </>
       ) : (
         <>
-          <p className="max-w-md rounded-2xl bg-amber-soft px-4 py-3 text-left text-sm leading-relaxed text-amber">O assistente ainda não está ativo nesta instalação: falta a chave da Anthropic no servidor.</p>
+          <p className="max-w-md rounded-2xl bg-surface-muted px-4 py-3 text-left text-sm leading-relaxed text-ink">O assistente ainda não foi ligado pela Secretaria.</p>
           <Link href="/ajuda" className={BUTTON_CLS.secondary}><CircleHelp size={16} aria-hidden /> Abrir a Ajuda</Link>
         </>
       )}
@@ -516,7 +516,7 @@ export function AssistantChat({ layout, enabled, suggestions, initial, conversat
         </header>
         {thread}
         {garden}
-        {composer}
+        {enabled ? composer : null}
       </div>
     );
   }
@@ -552,7 +552,7 @@ export function AssistantChat({ layout, enabled, suggestions, initial, conversat
         </header>
         {thread}
         {garden}
-        {composer}
+        {enabled ? composer : null}
       </section>
     </div>
   );

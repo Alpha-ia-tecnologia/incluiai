@@ -26,6 +26,7 @@ import { CriterionBar, ParticipationDonut } from "@/components/viz/student-viz";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { SupportBars } from "./support-bars";
 import { AlertTriangle, MessageCircleQuestion, ArrowRight, ChevronDown, CircleCheck } from "lucide-react";
+import { withoutSupportCodes } from "@/lib/without-codes";
 
 // Cada alerta com o botão que resolve, sem repetir links iguais.
 const ALERT_ACTIONS: Record<AlertKind, { label: string; href: (id: string) => string; icon: (typeof PART_ICONS)[keyof typeof PART_ICONS] }> = {
@@ -135,7 +136,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                 return (
                   <article key={obj.id} aria-label={`Objetivo: ${obj.action}`} className="dash-card min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="min-w-0 max-w-xl text-sm leading-relaxed text-ink">{obj.description}</p>
+                      <p className="min-w-0 max-w-xl text-sm leading-relaxed text-ink">{withoutSupportCodes(obj.description)}</p>
                       <TrendChip reading={data.trend} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
@@ -283,7 +284,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                 <h3>Apoio de que precisa em cada área</h3>
                 <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-soft group-open:rotate-180 motion-safe:transition-transform" />
               </summary>
-              <p className="mt-1 text-sm leading-relaxed text-ink-soft">0 (IND) é fazer sozinho; 5 (FIS-T), apoio físico total. Menos casas, menos apoio.</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">Menos casas, menos apoio: nenhuma casa é fazer sozinho; as cinco, apoio físico total.</p>
               <div className="mt-4 space-y-4">
                 {PROFILE_SUPPORT_GROUPS.map((group) => (
                   <div key={group.title} className="min-w-0">

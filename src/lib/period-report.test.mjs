@@ -65,3 +65,8 @@ test("parecer pronto para validar", () => {
   assert.match(opinionProblem(draftOpinion(data)), /entre colchetes/);
   assert.equal(opinionProblem(draftOpinion(data).replace(/\[complete[^\]]*\]/, "manter a prancha e ampliar a leitura de palavras.")), null);
 });
+
+test("rascunho do parecer: o objetivo entra sem o código da escala de apoio", () => {
+  const coded = { ...data, objectives: [{ ...data.objectives[0], description: "Dante identificará seu nome entre 5 opções, com pista visual (VERB), em 4 de 5 tentativas." }] };
+  assert.match(draftOpinion(coded), /menos apoio: Dante identificará seu nome entre 5 opções, com pista visual, em 4 de 5 tentativas\./);
+});

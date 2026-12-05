@@ -10,6 +10,7 @@ import { Field, FormResult } from "@/components/form-kit";
 import { choiceCls, hintCls, inputCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 import { Assurances } from "@/components/explain";
 import { useActionResult } from "@/components/use-action-result";
+import { withoutSupportCodes } from "@/lib/without-codes";
 
 export function AdaptForm({ action, canRead, aiOn, objectives, showOptions = true, adaptLabel = "Adaptar" }: {
   action: (formData: FormData) => Promise<ActionResult<TaskText>>;
@@ -100,7 +101,7 @@ export function AdaptForm({ action, canRead, aiOn, objectives, showOptions = tru
           <label htmlFor={`${id}-objective`} className={labelCls}>Objetivo do plano (opcional)</label>
           <select id={`${id}-objective`} name="objectiveId" defaultValue="" className={inputCls}>
             <option value="">Sem objetivo ligado</option>
-            {objectives.map((objective) => <option key={objective.id} value={objective.id}>{objective.description.slice(0, 120)}</option>)}
+            {objectives.map((objective) => <option key={objective.id} value={objective.id}>{withoutSupportCodes(objective.description).slice(0, 120)}</option>)}
           </select>
         </div>
       ) : null}

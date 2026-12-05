@@ -221,7 +221,7 @@ export default async function HealthReportPage({
             ) : report.status === "ia_desligada" ? (
               <>
                 <h3 className={h3}>Laudo guardado, sem leitura pela IA</h3>
-                <p className="mt-3 text-base leading-relaxed text-ink">A leitura pela IA está desligada nesta instalação. O arquivo ficou guardado para a equipe consultar e registrar no estudo de caso o que for útil.</p>
+                <p className="mt-3 text-base leading-relaxed text-ink">A leitura pela IA ainda não foi ligada pela Secretaria. O arquivo ficou guardado para a equipe consultar e registrar no estudo de caso o que for útil.</p>
               </>
             ) : report.status === "lendo" && !stale ? (
               <>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hasTeamCode, withoutCodes, withoutCodesDeep } from "./without-codes.ts";
+import { hasTeamCode, withoutCodes, withoutCodesDeep, withoutSupportCodes } from "./without-codes.ts";
 
 test("sem códigos: o código da escala entre parênteses sai, o resto fica igual", () => {
   assert.equal(
@@ -38,4 +38,15 @@ test("sem códigos: palavras parecidas ficam como estão", () => {
 test("sem códigos em todo o conteúdo: listas e objetos, sem mudar números nem chaves", () => {
   const content = { title: "Rotina (VERB)", cards: [{ text: "Apontar", level: 2 }], activities: [{ supportBelow: "Mais apoio (FIS-P): mão sobre mão", steps: ["Mostrar (MOD)", "Esperar"] }], ok: true, empty: null };
   assert.deepEqual(withoutCodesDeep(content), { title: "Rotina", cards: [{ text: "Apontar", level: 2 }], activities: [{ supportBelow: "Mais apoio: mão sobre mão", steps: ["Mostrar", "Esperar"] }], ok: true, empty: null });
+});
+
+test("telas da equipe: sai só o código da escala de apoio; a BNCC fica como a equipe usa", () => {
+  assert.equal(
+    withoutSupportCodes("Dante identificará seu nome entre 5 opções, com pista visual (VERB), em 4 de 5 tentativas (EF01LP04), ao longo de 6 semanas."),
+    "Dante identificará seu nome entre 5 opções, com pista visual, em 4 de 5 tentativas (EF01LP04), ao longo de 6 semanas.",
+  );
+  assert.equal(withoutSupportCodes("Mais apoio (MOD): reduzir opções para 2 ou 3."), "Mais apoio: reduzir opções para 2 ou 3.");
+  assert.equal(withoutSupportCodes("VERB · Instrução verbal"), "Instrução verbal");
+  assert.equal(withoutSupportCodes("Habilidade da BNCC EF01LP04"), "Habilidade da BNCC EF01LP04");
+  assert.equal(withoutSupportCodes("Supervisão da professora"), "Supervisão da professora");
 });

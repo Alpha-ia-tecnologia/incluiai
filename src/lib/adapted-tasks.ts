@@ -37,7 +37,7 @@ async function attachmentOf(file: File): Promise<AgentAttachment> {
 }
 
 const READ_UNAVAILABLE = {
-  desligada: "A leitura de foto ou PDF precisa do Claude configurado nesta instalação. Cole o texto da atividade.",
+  desligada: "A leitura de foto ou PDF ainda não foi ligada pela Secretaria. Cole o texto da atividade.",
   sem_autorizacao: "Ler foto ou PDF usa IA, e a família deste estudante ainda não autorizou. Cole o texto da atividade.",
   falhou: "Não foi possível ler o arquivo agora. Tente de novo ou cole o texto da atividade.",
 };

@@ -1,4 +1,4 @@
-export const RULES_ENGINE = "Motor de regras";
+export const RULES_ENGINE = "Regras da plataforma";
 export const AI_AGENTS = "Agentes de IA";
 export const ANONYMIZATION = "Anonimização";
 export const FINALIZATION = "Finalização";

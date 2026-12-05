@@ -15,7 +15,7 @@ export function NoticePrefsForm({ action, notifyByEmail, weeklyCheckIn, emailOn,
     <form action={submit} className="grid gap-3">
       <label className={choiceCls}>
         <input type="checkbox" name="notifyByEmail" defaultChecked={notifyByEmail} disabled={!emailOn} className="size-5 shrink-0 accent-[var(--brand)]" />
-        <span>Receber os avisos também por e-mail{emailOn ? "" : " (o e-mail não está configurado nesta instalação)"}</span>
+        <span>Receber os avisos também por e-mail{emailOn ? "" : " (o envio por e-mail ainda não foi ligado pela Secretaria)"}</span>
       </label>
       {family ? (
         <label className={choiceCls}>

@@ -40,7 +40,7 @@ export type AiJobRunner = {
 };
 
 const OFF_REASON = {
-  desligada: "A IA está desligada nesta instalação.",
+  desligada: "A IA ainda não foi ligada pela Secretaria.",
   sem_autorizacao: "A família ainda não autorizou o uso de IA com os dados deste estudante.",
 } as const;
 

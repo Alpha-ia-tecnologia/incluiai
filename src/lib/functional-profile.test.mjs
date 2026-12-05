@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { profileFromForm } from "./functional-profile.ts";
+import { PROFILE_SUPPORT_FIELDS, profileFromForm, profileOptions } from "./functional-profile.ts";
 import { UserError } from "./user-error.ts";
 
 const formOf = (entries) => {
@@ -30,4 +30,10 @@ test("Como aprende: sem interesse âncora ou com apoio fora da escala, a pessoa 
   assert.throws(() => profileFromForm(...formOf([["interests", " , "]])), (error) => error instanceof UserError && /interesse âncora/.test(error.message));
   assert.throws(() => profileFromForm(...formOf([["interests", "Música"], ["mathSupport", "6"]])), (error) => error instanceof UserError && /entre 0 e 5/.test(error.message));
   assert.throws(() => profileFromForm(...formOf([["interests", "Música"], ["mathSupport", "1.5"]])), (error) => error instanceof UserError);
+});
+
+test("Como aprende: os níveis de apoio na conversa em palavras, sem o código da escala", () => {
+  const options = profileOptions(PROFILE_SUPPORT_FIELDS[0].key);
+  assert.deepEqual(options.map((option) => option.label), ["Independente", "Supervisão", "Instrução verbal", "Modelo", "Apoio físico parcial", "Apoio físico total"]);
+  assert.ok(options.every((option) => !("code" in option) || !option.code));
 });

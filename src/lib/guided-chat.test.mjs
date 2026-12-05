@@ -25,9 +25,9 @@ test("perfil: o que a conversa envia é o que o formulário grava", () => {
   assert.equal(chatFormData(PROFILE_FIELDS, { ...profileAnswers(SAVED), usesWheelchairOrOrthosis: "nao" }).get("usesWheelchairOrOrthosis"), null);
 });
 
-test("perfil: o resumo mostra código e nome do apoio, minutos e as listas como foram gravadas", () => {
+test("perfil: o resumo mostra o apoio em palavras (sem o código da escala), minutos e as listas como foram gravadas", () => {
   const answers = profileAnswers(SAVED);
-  assert.equal(answerText(field(PROFILE_FIELDS, "readingSupport"), answers, undefined, "-"), "MOD · Modelo");
+  assert.equal(answerText(field(PROFILE_FIELDS, "readingSupport"), answers, undefined, "-"), "Modelo");
   assert.equal(answerText(field(PROFILE_FIELDS, "attentionMinutes"), answers, undefined, "-"), "12 minutos");
   assert.equal(answerText(field(PROFILE_FIELDS, "taskToleranceMinutes"), answers, undefined, "-"), "15 minutos");
   assert.equal(answerText(field(PROFILE_FIELDS, "strengths"), answers, undefined, "-"), SAVED.strengths);

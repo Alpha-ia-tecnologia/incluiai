@@ -6,6 +6,7 @@ import { activatePlanDraft, discardPlanDraft, generatePlanDraft } from "@/action
 import { addDays, brDay, formatDate, isPastDay } from "@/lib/dates";
 import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_STATUS, labelOf, toneOf } from "@/lib/scale";
 import { buildObjectiveDescription } from "@/lib/objective";
+import { withoutSupportCodes } from "@/lib/without-codes";
 import { studentAI } from "@/lib/agents/capabilities";
 import { CASE_STUDY_REQUIRED_MESSAGE, isCaseStudyConcluded, parseCaseStudy } from "@/lib/case-study";
 import { PlanProposalSchema, type CaseAnalysis, type PlanProposal } from "@/lib/agents/schemas";
@@ -173,11 +174,11 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 ]
               : [
                   { icon: ClipboardList, label: "Estudo de caso e perfil" },
-                  { icon: Cog, label: "Motor de regras propõe" },
+                  { icon: Cog, label: "As regras da plataforma propõem" },
                   { icon: UserCheck, label: "Você decide e ativa" },
                 ]}
           />
-          {!aiOn && !consentMissing ? <p className="mt-3 text-sm leading-relaxed text-ink-soft">IA desligada nesta instalação: falta configurar um provedor de IA no servidor.</p> : null}
+          {!aiOn && !consentMissing ? <p className="mt-3 text-sm leading-relaxed text-ink-soft">A IA ainda não foi ligada pela Secretaria: o plano é proposto pelas regras da plataforma.</p> : null}
           {hasData ? (
             <ActionForm action={generate} className="mt-4">
               <PendingButton className={BUTTON_CLS.primary} pendingText={aiOn ? "Os agentes estão analisando o caso e montando o plano." : "Preparando a proposta…"} wait={aiOn ? "plano" : undefined}>
@@ -346,7 +347,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           return (
             <Card key={obj.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="max-w-xl text-sm leading-relaxed text-ink">{obj.description}</p>
+                <p className="max-w-xl text-sm leading-relaxed text-ink">{withoutSupportCodes(obj.description)}</p>
                 <Badge tone={toneOf(OBJECTIVE_STATUS, obj.status)}>{labelOf(OBJECTIVE_STATUS, obj.status)}</Badge>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
@@ -390,7 +391,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             <ul className="space-y-4">
               {duaByObjective.map(({ objective, supports }) => (
                 <li key={objective.id} className="min-w-0">
-                  <p className="break-words text-sm font-medium text-ink">{objective.description}</p>
+                  <p className="break-words text-sm font-medium text-ink">{withoutSupportCodes(objective.description)}</p>
                   <ul className="mt-1 space-y-1">
                     {supports.map((support) => (
                       <li key={support.id} className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
@@ -504,7 +505,7 @@ function ProposalReview({ studentId, studentName, proposal, analysis, trace, sou
           <SectionTitle>Proposta de plano</SectionTitle>
           <p className="-mt-2 text-sm text-ink-soft">Pedida por {createdBy} em {formatDate(createdAt)}.</p>
         </div>
-        <Badge tone={source === "ia" ? "info" : "neutral"}>{source === "ia" ? <><Sparkles size={12} aria-hidden /> Agentes de IA</> : "Motor de regras"}</Badge>
+        <Badge tone={source === "ia" ? "info" : "neutral"}>{source === "ia" ? <><Sparkles size={12} aria-hidden /> Proposta da IA</> : "Proposta das regras da plataforma"}</Badge>
       </div>
 
       {analysis ? (

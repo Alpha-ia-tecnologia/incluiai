@@ -46,7 +46,7 @@ export function SuggestionReview({ planningId, purpose, supportId, profileRefs =
       <p className="mt-1 text-sm leading-relaxed text-ink-soft">
         {aiOn
           ? "A IA recebe só campos pedagógicos, sem nomes nem dados que identifiquem pessoas. Se não for possível tirar essas informações, nada é enviado. Você decide cada bloco: aceitar, editar ou recusar."
-          : "A IA está desligada nesta instalação. As sugestões vêm das regras da plataforma (barreira → opções conhecidas) e passam pela mesma revisão, bloco a bloco."}
+          : "A IA ainda não foi ligada pela Secretaria. As sugestões vêm das regras da plataforma (barreira → opções conhecidas) e passam pela mesma revisão, bloco a bloco."}
       </p>
 
       {canRequest ? (

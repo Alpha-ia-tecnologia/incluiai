@@ -37,8 +37,8 @@ export function parsePeriod(value: unknown): DashboardPeriod {
 }
 
 export const SOURCE_LABELS: Record<string, string> = {
-  regras: "Motor de regras",
-  ia: "Agentes de IA",
+  regras: "Regras da plataforma",
+  ia: "IA",
   professor: "Criadas pelo professor",
 };
 

@@ -11,7 +11,7 @@ import { MATERIAL_KIND_LABEL, normalizeMaterialContent, type MaterialActivity, t
 import { CONTEXTS, MATERIAL_STATUS, labelOf, toneOf } from "@/lib/scale";
 import type { TraceStep } from "@/lib/agents/types";
 import { cardPictogram } from "@/lib/pictograms";
-import { withoutCodes } from "@/lib/without-codes";
+import { withoutCodes, withoutSupportCodes } from "@/lib/without-codes";
 import { MaterialImagesButton, SendActivityButton } from "./material-actions";
 import { Pictogram } from "./pictogram";
 import { ReadAloud } from "@/components/read-aloud";
@@ -71,8 +71,8 @@ function ActivityCard({ activity, index, studentId, materialId, printMode, canEd
           <div>
             <p className="text-sm font-medium text-ink-soft">Escada de apoio</p>
             <dl className="mt-1.5 grid gap-1.5 text-sm">
-              <div className="rounded-lg bg-amber-soft/60 px-2.5 py-1.5"><dt className="text-sm font-medium text-amber">Se ficar difícil</dt><dd className="text-ink">{activity.supportBelow}</dd></div>
-              <div className="rounded-lg bg-brand-soft/60 px-2.5 py-1.5"><dt className="text-sm font-medium text-brand-strong">Apoio de hoje</dt><dd className="text-ink">{activity.supportTarget}</dd></div>
+              <div className="rounded-lg bg-amber-soft/60 px-2.5 py-1.5"><dt className="text-sm font-medium text-amber">Se ficar difícil</dt><dd className="text-ink">{withoutSupportCodes(activity.supportBelow)}</dd></div>
+              <div className="rounded-lg bg-brand-soft/60 px-2.5 py-1.5"><dt className="text-sm font-medium text-brand-strong">Apoio de hoje</dt><dd className="text-ink">{withoutSupportCodes(activity.supportTarget)}</dd></div>
               <div className="rounded-lg bg-green-soft/70 px-2.5 py-1.5"><dt className="text-sm font-medium text-green">Quando estiver pronto</dt><dd className="text-ink">{activity.supportAbove}</dd></div>
             </dl>
           </div>
@@ -123,7 +123,7 @@ export function MaterialView({ studentId, material, objective, imagesOn, printMo
             {material.topic ? ` · situação: ${material.topic}` : ""}
             {approved && material.approvedBy ? ` · aprovado por ${material.approvedBy}${material.approvedAt ? ` em ${formatDate(material.approvedAt)}` : ""}` : ""}
           </p>
-          {objective ? <p className="mt-1 text-sm text-ink-soft"><span className="font-medium text-ink">Objetivo do plano:</span> {objective}</p> : null}
+          {objective ? <p className="mt-1 text-sm text-ink-soft"><span className="font-medium text-ink">Objetivo do plano:</span> {withoutSupportCodes(objective)}</p> : null}
         </div>
         {!printMode ? (
           <div className="flex flex-wrap items-center gap-2 print:hidden">

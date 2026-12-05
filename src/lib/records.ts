@@ -4,6 +4,7 @@ import { db } from "./prisma";
 import { assertStudentTeam, type SessionUser } from "./auth";
 import { canAccessStudent, isFamilyActivity, isFamilyOf, isTherapistOf } from "./policy";
 import { can } from "./roles";
+import { withoutSupportCodes } from "./without-codes";
 import { CASE_STUDY_REQUIRED_MESSAGE, isCaseStudyConcluded } from "./case-study";
 import { nextReviewProblem, reviewOnTime } from "./plan-lifecycle";
 import { dayFromInput } from "./dates";
@@ -164,7 +165,7 @@ export async function setObjectiveStatus(user: SessionUser, studentId: string, o
   await prisma.objective.update({ where: { id: objectiveId }, data: { status } });
   await recordChange(user, studentId, AUDIT_ACTION.changed, `Objetivo: ${OBJECTIVE_STATUS[status].label.toLowerCase()}`);
   if (status === "alcancado") {
-    await prisma.timelineEvent.create({ data: { studentId, type: "conquista", title: "Objetivo alcançado", description: objective.description } });
+    await prisma.timelineEvent.create({ data: { studentId, type: "conquista", title: "Objetivo alcançado", description: withoutSupportCodes(objective.description) } });
   }
   invalidateStudent(studentId);
   return objective;

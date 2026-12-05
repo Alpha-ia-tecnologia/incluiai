@@ -20,7 +20,7 @@ import { MonthGrid } from "./charts";
 
 type Dua = Awaited<ReturnType<typeof duaIndicators>>;
 
-const ACCESS_LABELS: Record<string, string> = { [AUDIT_ACTION.viewed]: "Consultas", [AUDIT_ACTION.created]: "Inclusões", [AUDIT_ACTION.edited]: "Alterações", [AUDIT_ACTION.sent]: "Envios à IA de reserva" };
+const ACCESS_LABELS: Record<string, string> = { [AUDIT_ACTION.viewed]: "Consultas", [AUDIT_ACTION.created]: "Inclusões", [AUDIT_ACTION.edited]: "Alterações", [AUDIT_ACTION.sent]: "Envios a outros serviços" };
 
 function CardHeader({ title, hint, help, href, linkLabel }: { title: string; hint?: string; help?: ReactNode; href?: string; linkLabel?: string }) {
   return (
@@ -272,7 +272,7 @@ export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanD
             <CardHeader title="Uso da IA" hint={PERIODS[scope.period]} />
             <Assurances className="-mt-1 mb-3" label="Cuidados com a IA" items={[{ icon: UserCheck, text: "A IA propõe, o professor decide" }, { icon: ShieldCheck, text: "Dados pessoais saem como marcadores" }]} />
             <dl className="divide-y divide-line">
-              <AiStat label="Planos propostos pela IA" value={ai.planProposals.ia} detail={`${plural(ai.planProposals.regras, "proposto", "propostos")} pelo motor de regras`} />
+              <AiStat label="Planos propostos pela IA" value={ai.planProposals.ia} detail={`${plural(ai.planProposals.regras, "proposto", "propostos")} pelas regras da plataforma`} />
               <AiStat label="Propostas aguardando revisão" value={ai.draftsPending} detail={ai.draftsPending ? "o professor decide" : undefined} />
               <AiStat label="Imagens geradas" value={ai.images} />
             </dl>

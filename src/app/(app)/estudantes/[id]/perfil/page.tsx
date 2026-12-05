@@ -21,7 +21,7 @@ function SupportSelect({ name, label, defaultValue }: { name: string; label: str
       <label htmlFor={name} className={labelCls}>{label}</label>
       <select id={name} name={name} defaultValue={defaultValue} className={inputCls}>
         {SUPPORT_LEVELS.map((l) => (
-          <option key={l.level} value={l.level}>{l.level} · {l.code} — {l.label}</option>
+          <option key={l.level} value={l.level}>{l.label}</option>
         ))}
       </select>
     </div>

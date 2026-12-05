@@ -7,6 +7,7 @@ import { canWorkWithStudent } from "../policy";
 import { can } from "../roles";
 import { parseJson, readList } from "../format";
 import { BARRIERS, CHANNELS, supportInfo } from "../scale";
+import { withoutSupportCodes } from "../without-codes";
 import { CASE_STUDY_FIELDS, parseCaseStudy } from "../case-study";
 import {
   BARRIER_STATUSES, STUDENT_VOICE_KINDS, VOICE_ORIGINS, supportProblems,
@@ -93,7 +94,7 @@ async function buildSupportData(user: SessionUser, studentId: string, input: Sup
   const profileRefs = available.filter((ref) => input.profileFields.includes(ref.field));
   const objectives = await planObjectives(user, studentId);
   const byId = new Map(objectives.map((item) => [item.id, item]));
-  const planLinks: PlanLink[] = [...new Set(input.objectiveIds)].filter((id) => byId.has(id)).map((id) => ({ kind: "objetivo", planId: byId.get(id)!.planId, objectiveId: id, description: byId.get(id)!.description }));
+  const planLinks: PlanLink[] = [...new Set(input.objectiveIds)].filter((id) => byId.has(id)).map((id) => ({ kind: "objetivo", planId: byId.get(id)!.planId, objectiveId: id, description: withoutSupportCodes(byId.get(id)!.description) }));
   if (input.objectiveIds.some((id) => id && !byId.has(id))) throw new UserError("Um dos objetivos escolhidos não pertence ao plano deste estudante.");
   const individualText = clip(input.individualObjectiveText, 600);
   if (input.individualObjectiveId && !byId.has(input.individualObjectiveId)) throw new UserError("O objetivo individual precisa ser do plano deste estudante.");

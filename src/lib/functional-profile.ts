@@ -96,7 +96,7 @@ export const PROFILE_SECTIONS = [
   { title: "Potencialidades", description: "Interesses, talentos e barreiras observadas no contexto escolar." },
 ];
 
-const SUPPORT_OPTIONS: ChatOption[] = SUPPORT_LEVELS.map((item) => ({ value: String(item.level), code: item.code, label: item.label, description: item.description }));
+const SUPPORT_OPTIONS: ChatOption[] = SUPPORT_LEVELS.map((item) => ({ value: String(item.level), label: item.label, description: item.description }));
 const CHANNEL_OPTIONS: ChatOption[] = Object.entries(CHANNELS).map(([value, label]) => ({ value, label }));
 const SENSORY_HINT: Record<string, string> = {
   hiper: "Percebe o estímulo com muita intensidade",

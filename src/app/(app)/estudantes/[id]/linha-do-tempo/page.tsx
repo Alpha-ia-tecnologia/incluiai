@@ -14,6 +14,7 @@ import { PageHeader, Badge, EmptyState, SectionTitle } from "@/components/ui";
 import { ColumnChart, CountChips } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
+import { withoutSupportCodes } from "@/lib/without-codes";
 import {
   ClipboardList, FileText, HeartHandshake, Users, ArrowLeftRight,
   AlertTriangle, Trophy, Package, Layers, CalendarCheck, CalendarX, House, type LucideIcon,
@@ -74,7 +75,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
     .sort((a, b) => Number(b.objective.status === "ativo") - Number(a.objective.status === "ativo"));
 
   const entries: Entry[] = [
-    ...events.map((e) => ({ key: e.id, date: e.date, type: e.type, term: TIMELINE_TYPES[e.type] ?? OTHER, title: e.title, description: e.description })),
+    ...events.map((e) => ({ key: e.id, date: e.date, type: e.type, term: TIMELINE_TYPES[e.type] ?? OTHER, title: withoutSupportCodes(e.title), description: e.description ? withoutSupportCodes(e.description) : null })),
     ...evidences.map((evidence) => ({
       key: `dua-${evidence.id}`,
       date: evidence.date,

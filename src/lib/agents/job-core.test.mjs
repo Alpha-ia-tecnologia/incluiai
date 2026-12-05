@@ -45,17 +45,17 @@ test("IA liberada: o modelo recebe o texto trocado; o rastro abre com a anonimiz
 });
 
 test("IA desligada ou sem autorização: as regras respondem e o rastro diz por quê", async () => {
-  for (const [gate, reason] of [["desligada", /A IA está desligada nesta instalação\./], ["sem_autorizacao", /A família ainda não autorizou o uso de IA/]]) {
+  for (const [gate, reason] of [["desligada", /A IA ainda não foi ligada pela Secretaria\./], ["sem_autorizacao", /A família ainda não autorizou o uso de IA/]]) {
     const progress = [];
     const { runAiJob, sent, records } = setup({ gate });
     const outcome = await runAiJob(job({ report: (item) => progress.push(item) }));
     assert.deepEqual([outcome.source, outcome.reason, outcome.value], ["regras", gate, { regras: true, trace: [] }]);
     assert.equal(outcome.trace.length, 1);
-    assert.equal(outcome.trace[0].agent, "Motor de regras");
+    assert.equal(outcome.trace[0].agent, "Regras da plataforma");
     assert.match(outcome.trace[0].summary, reason);
     assert.match(outcome.trace[0].summary, /A proposta foi feita pelas regras da plataforma\.$/);
     assert.deepEqual([sent, records], [[], []]);
-    assert.deepEqual(progress, [{ agent: "Motor de regras", phase: "start" }]);
+    assert.deepEqual(progress, [{ agent: "Regras da plataforma", phase: "start" }]);
   }
 });
 

@@ -18,8 +18,7 @@ export function ObjectiveScale({ initial, latest, target, caption }: { initial: 
           return (
             <div key={item.label} className={`min-w-0 ${item.align}`}>
               <dt className={`flex items-center gap-1.5 text-xs text-ink-soft ${item.align}`}><span aria-hidden className={`inline-block size-2.5 shrink-0 ${item.marker}`} />{item.label}</dt>
-              <dd className="mt-1 font-display text-xl leading-none tracking-tight text-ink">{info.code}</dd>
-              <dd className="mt-1 text-xs leading-tight text-ink-soft">{info.label}</dd>
+              <dd className="mt-1 text-sm font-medium leading-tight text-ink">{info.label}</dd>
             </div>
           );
         })}

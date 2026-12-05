@@ -4,11 +4,9 @@ import { formatDate, isoToBr } from "@/lib/dates";
 import { decimal, firstName } from "@/lib/format";
 import { lessSupport, type ReportData, type ReportObjective } from "@/lib/period-report";
 import { OBJECTIVE_STATUS, REPORT_STATUS, labelOf, supportInfo, toneOf } from "@/lib/scale";
-import { withoutCodes } from "@/lib/without-codes";
+import { withoutCodes, withoutSupportCodes } from "@/lib/without-codes";
 import { familyAssessmentLine, familyHelp } from "@/lib/family-portal";
 import { BnccSkillLine, type BnccAudience } from "@/components/bncc-tag";
-
-const asIs = (text: string) => text;
 
 function Objective({ objective, audience, plain }: { objective: ReportObjective; audience: BnccAudience; plain: (text: string) => string }) {
   const start = supportInfo(objective.supportStart);
@@ -42,7 +40,8 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
   /** A família lê sem os códigos internos da equipe (escala de apoio e BNCC). */
   audience?: BnccAudience;
 }) {
-  const plain = audience === "familia" ? withoutCodes : asIs;
+  // A equipe lê o apoio em palavras e mantém a BNCC; a família, sem nenhum código.
+  const plain = audience === "familia" ? withoutCodes : withoutSupportCodes;
   const name = firstName(data.student.name);
   const sessions = data.aee.done + data.aee.absences;
   return (

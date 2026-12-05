@@ -29,7 +29,7 @@ export function ActivityImageForm({ action, hasImage }: {
         />
       </div>
       <div className="contents">
-        <PendingButton className={BUTTON_CLS.secondary} pendingText="A OpenAI está desenhando a imagem." wait="imagem">
+        <PendingButton className={BUTTON_CLS.secondary} pendingText="A IA está desenhando a imagem." wait="imagem">
           <ImagePlus size={16} aria-hidden /> {hasImage ? "Gerar outra imagem" : "Gerar imagem de apoio"}
         </PendingButton>
       </div>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui";
 import { BARRIER_STATUS_LABEL, type DuaSupportData } from "@/lib/dua/domain";
 import { formatDate } from "@/lib/dates";
+import { withoutSupportCodes } from "@/lib/without-codes";
 
 function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -48,7 +49,7 @@ export function SupportSummary({ data, showProfile = true }: { data: DuaSupportD
       <Item term="Objetivos do Plano de ensino ligados">
         {planLinks.length ? (
           <ul className="grid list-disc gap-1 pl-5">
-            {planLinks.map((link) => <li key={link.objectiveId}>{link.description}</li>)}
+            {planLinks.map((link) => <li key={link.objectiveId}>{withoutSupportCodes(link.description)}</li>)}
           </ul>
         ) : "Nenhum objetivo ligado."}
       </Item>
@@ -56,7 +57,7 @@ export function SupportSummary({ data, showProfile = true }: { data: DuaSupportD
         <Item term="Objetivo individual diferente do coletivo">
           <span className="block whitespace-pre-line text-ink">{individual.text}</span>
           <span className="mt-1 block">Justificativa: {individual.justification || "ainda não registrada."}</span>
-          <span className="mt-1 block">Ligado ao plano: {individualLink?.description ?? (individual.objectiveId ? "objetivo do Plano de ensino" : "ainda sem vínculo.")}</span>
+          <span className="mt-1 block">Ligado ao plano: {individualLink ? withoutSupportCodes(individualLink.description) : (individual.objectiveId ? "objetivo do Plano de ensino" : "ainda sem vínculo.")}</span>
         </Item>
       ) : null}
     </dl>
