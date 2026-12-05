@@ -1,4 +1,4 @@
-export type NoticeKind = "material_aprovado" | "relatorio_validado" | "plano_revisado" | "checkin_respondido" | "terapeuta_relatorio";
+export type NoticeKind = "material_aprovado" | "relatorio_validado" | "plano_revisado" | "checkin_respondido" | "terapeuta_relatorio" | "familia_conquista" | "atividade_casa_feita";
 
 export function noticeTitle(kind: NoticeKind, firstName: string): string {
   switch (kind) {
@@ -7,6 +7,8 @@ export function noticeTitle(kind: NoticeKind, firstName: string): string {
     case "plano_revisado": return `A escola revisou o plano de ensino de ${firstName}`;
     case "checkin_respondido": return `A família de ${firstName} respondeu a pergunta da semana`;
     case "terapeuta_relatorio": return `Nova orientação do terapeuta para ${firstName}`;
+    case "familia_conquista": return `A família de ${firstName} contou uma conquista de casa`;
+    case "atividade_casa_feita": return `A família de ${firstName} fez a atividade de casa`;
   }
 }
 

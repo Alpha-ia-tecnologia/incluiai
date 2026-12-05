@@ -1675,6 +1675,7 @@ if (!ONLY_WAIT) {
     check("pergunta da semana: o AEE vê a resposta no diário", body.includes("Da família, nesta semana") && body.includes("Dormiu bem, Teve uma conquista") && body.includes(NOTE));
     await page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
     check("avisos: a equipe é avisada da resposta da família", (await textOf(page)).includes(`A família de ${DANTE_FIRST} respondeu a pergunta da semana`));
+    check("avisos: a equipe é avisada da conquista que a família contou", (await textOf(page)).includes(`A família de ${DANTE_FIRST} contou uma conquista de casa`));
     check("avisos: sem erros de cliente (equipe)", errors.length === 0, errors.join("; "));
     await ctx.close();
   });

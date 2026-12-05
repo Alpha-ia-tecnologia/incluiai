@@ -108,6 +108,8 @@ export async function saveFamilyNote(user: SessionUser, studentId: string, note:
   const text = note.trim();
   if (!text) throw new UserError("Escreva o que aconteceu.");
   const saved = await prisma.familyNote.create({ data: { studentId, note: text, author: author.trim() || "Família" } });
+  // A família lê "A escola vai ver": a equipe recebe o aviso no sino (e por e-mail, se escolheu).
+  if (can(user.role, "familyPortal")) await notifyTeam(studentId, "familia_conquista", `/estudantes/${studentId}`);
   invalidateStudent(studentId);
   return saved;
 }
@@ -119,6 +121,8 @@ export async function recordHomeActivity(user: SessionUser, activityId: string) 
     throw new UserError("Você não tem permissão para esta ação.", "forbidden");
   }
   await prisma.familyNote.create({ data: { studentId: activity.studentId, note: homeActivityNote(activity.title), author: "Família" } });
+  // A família lê "A escola foi avisada": a equipe recebe o aviso.
+  await notifyTeam(activity.studentId, "atividade_casa_feita", `/estudantes/${activity.studentId}/atividades`);
   invalidateStudent(activity.studentId);
   revalidatePath("/jornada");
 }
