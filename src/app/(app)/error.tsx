@@ -1,26 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect } from "react";
-import { ArrowLeft, RotateCcw } from "lucide-react";
-import { PageHero } from "@/components/ui";
-import { BUTTON_CLS } from "@/components/form-styles";
+import { ErrorScreen } from "@/components/error-screen";
 
 export default function AppError({ error, unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
-  return (
-    <PageHero
-      standalone
-      character="care"
-      title="Não foi possível abrir esta tela agora"
-      lede={<p>Pode ter sido uma falha passageira de conexão. O que já estava salvo continua salvo.{error.digest ? ` Se o problema continuar, informe à equipe técnica o código ${error.digest}.` : ""}</p>}
-      actions={<>
-        <button type="button" onClick={() => unstable_retry()} className={BUTTON_CLS.primary}><RotateCcw size={16} aria-hidden /> Tentar de novo</button>
-        <Link href="/" className={BUTTON_CLS.quiet}><ArrowLeft size={16} aria-hidden /> Voltar para o início</Link>
-      </>}
-    />
-  );
+  return <ErrorScreen error={error} retry={unstable_retry} />;
 }
