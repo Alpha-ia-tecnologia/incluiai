@@ -39,7 +39,8 @@ export default async function SchoolDashboard({ searchParams }: { searchParams: 
   const now = new Date();
   const today = brYmd(now);
   const upcomingDates = upcomingEvents(today).slice(0, 3);
-  const managing = can(user.role, "adminTasks");
+  // Coordenação, gestão e Secretaria: acompanhar a escola ou a rede (DESIGN.md, Início).
+  const managing = can(user.role, "management");
   const nominal = can(user.role, "seeNames");
   const filter = parseQueueFilter(param(query.pendencias));
   const home = homeQueue(queue, filter);

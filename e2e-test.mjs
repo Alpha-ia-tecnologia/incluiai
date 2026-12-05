@@ -584,6 +584,8 @@ if (!ONLY_WAIT) {
     check("início: 'Desde ontem' traz a orientação do terapeuta", recent.some((item) => item.kind === "orientacao" && item.text.includes(DANTE)), JSON.stringify(recent));
     check("início: o estudante que avança não aparece como alerta", ![...recent, ...due].some((item) => item.crossed && item.text.includes(DANTE)), JSON.stringify([...recent, ...due].filter((item) => item.crossed)));
     check("início: sem contador de avisos nem 'Pede atenção'", !/com aviso|Pede atenção/.test(coord.text));
+    const coordActions = await coord.page.$$eval("main .page-header a", (links) => links.map((link) => ({ text: link.textContent.trim(), href: link.getAttribute("href") })));
+    check("início (coordenação): ações de quem acompanha a escola", coordActions.some((link) => link.text === "Acompanhar a escola" && link.href === "/painel") && coordActions.some((link) => link.text === "Consultar um estudante") && !coordActions.some((link) => link.text === "Registrar aula"), JSON.stringify(coordActions));
     check("início: sem erros de cliente (coordenação)", coord.errors.length === 0, coord.errors.join("; "));
     await coord.ctx.close();
 
