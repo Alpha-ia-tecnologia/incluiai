@@ -4,7 +4,7 @@ import { requireStudentPage } from "@/lib/page-context";
 import { createDiaryEntry } from "@/actions/diary";
 import { firstName, readList } from "@/lib/format";
 import { formatDate } from "@/lib/dates";
-import { PARTICIPATION, CRITERION_MET, shortOf, toneOf } from "@/lib/scale";
+import { PARTICIPATION, CRITERION_MET, shortOf } from "@/lib/scale";
 import { roleLabel } from "@/lib/roles";
 import { weeklyCounts } from "@/lib/series";
 import { stepsByObjective } from "@/lib/support-steps";
@@ -120,11 +120,12 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
                 </div>
                 {entry.objective ? <p className="mt-3 text-sm text-ink"><span className="font-medium">Objetivo: </span>{entry.objective.action}</p> : null}
                 {entry.activity ? <p className="mt-1 text-sm text-ink"><span className="font-medium">Atividade: </span>{entry.activity.title}</p> : null}
+                {/* Um registro sozinho não cruza limite: a cor de situação fica com a tendência. */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge tone={toneOf(PARTICIPATION, entry.participation)}>
+                  <Badge tone="neutral">
                     Participação: {shortOf(PARTICIPATION, entry.participation)}
                   </Badge>
-                  <Badge tone={toneOf(CRITERION_MET, entry.criterionMet)}>
+                  <Badge tone="neutral">
                     Resultado esperado: {shortOf(CRITERION_MET, entry.criterionMet)}
                   </Badge>
                 </div>

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
+import { CircleCheck, Eye, Info, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { linkCls } from "@/components/form-styles";
 import { EVIDENCE_STATUS, type EvidenceGroup, type EvidenceStatus } from "@/lib/evidence";
 
-const ICON = { ok: CircleCheck, conferir: TriangleAlert, pendente: CircleAlert, info: Info };
+// Os mesmos ícones das situações (StatusBadge): pendente é o triângulo do âmbar.
+const ICON = { ok: CircleCheck, conferir: Eye, pendente: TriangleAlert, info: Info };
 
 export function EvidenceBadge({ status }: { status: EvidenceStatus }) {
   const Icon = ICON[status];

@@ -27,8 +27,8 @@ export type EvidenceInput = {
 
 export const EVIDENCE_STATUS: Record<EvidenceStatus, Term> = {
   ok: { label: "Em dia", tone: "good" },
-  conferir: { label: "Conferir", tone: "mid" },
-  pendente: { label: "Pendente", tone: "alert" },
+  conferir: { label: "Conferir", tone: "info" },
+  pendente: { label: "Pendente", tone: "mid" },
   info: { label: "Informação", tone: "neutral" },
 };
 

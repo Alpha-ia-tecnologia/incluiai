@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { REVIEW_STATE } from "@/lib/dua/domain";
-import type { Tone } from "@/lib/scale";
+import type { StateTone } from "@/lib/scale";
 
 export type VersionStep = {
   version: number;
@@ -11,7 +11,7 @@ export type VersionStep = {
   current: boolean;
 };
 
-const MARKER: Record<Tone, string> = {
+const MARKER: Record<StateTone, string> = {
   good: "hatch bg-signal-lime text-ink-strong",
   mid: "border-2 border-signal-yellow bg-signal-yellow-soft text-ink-strong",
   alert: "border-2 border-signal-orange bg-paper-raised text-ink-strong",

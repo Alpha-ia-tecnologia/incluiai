@@ -74,7 +74,7 @@ test("marcas das abas: feito, próximo passo e o alerta da parte", () => {
     ppi: { kind: "doing", label: "próximo passo" },
   });
   const late = trailMarks({ facts: ready, next: getStudentNextStep(ready), plans: [plan({ reviewDate: new Date("2026-11-20T12:00:00Z") })], entries: [day("2026-11-02")], now: NOW });
-  assert.equal(late.ppi.kind, "warn");
+  assert.equal(late.ppi.kind, "late");
   assert.equal(late.diario.kind, "late");
   assert.equal(late.perfil.kind, "done");
 });

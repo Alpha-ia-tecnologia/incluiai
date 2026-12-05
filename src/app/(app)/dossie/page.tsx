@@ -118,7 +118,7 @@ export default async function SchoolDossierPage({ searchParams }: { searchParams
   const status = (student: StudentEvidence) => (
     <span className="flex flex-col items-start gap-1">
       {student.summary.pendente
-        ? <StatusBadge kind="late">{plural(student.summary.pendente, "pendente", "pendentes")}</StatusBadge>
+        ? <StatusBadge kind="warn">{plural(student.summary.pendente, "pendente", "pendentes")}</StatusBadge>
         : <StatusBadge kind="done">Sem pendências</StatusBadge>}
       {student.summary.conferir ? <span className="text-xs text-ink-soft">{student.summary.conferir} para conferir</span> : null}
     </span>
@@ -138,7 +138,7 @@ export default async function SchoolDossierPage({ searchParams }: { searchParams
       <Strip items={[
         { icon: AREA_ICONS.estudantes, value: students.length, text: students.length === 1 ? "estudante" : "estudantes" },
         { icon: STATUS_ICONS.done, value: clear, text: "sem pendências" },
-        { icon: STATUS_ICONS.late, value: students.length - clear, text: "com pendências" },
+        { icon: STATUS_ICONS.warn, value: students.length - clear, text: "com pendências" },
       ]}>
         <Norms />
       </Strip>

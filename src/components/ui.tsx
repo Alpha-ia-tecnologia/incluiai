@@ -78,6 +78,11 @@ const BADGE_TONES: Record<Tone, string> = {
   alert: "bg-coral-soft text-coral",
   good: "bg-green-soft text-green",
   neutral: "bg-line/60 text-ink-soft",
+  sky: "bg-sky-soft text-sky-ink",
+  teal: "bg-teal-soft text-teal-ink",
+  peach: "bg-peach-soft text-peach-ink",
+  sage: "bg-sage-soft text-sage-ink",
+  rose: "bg-rose-soft text-rose-ink",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {

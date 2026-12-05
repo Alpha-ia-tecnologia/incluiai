@@ -872,7 +872,7 @@
       },
       {
         "name": "The Rótulo Não É Estado Rule",
-        "body": "Gostos, barreiras, serviços (AEE, profissional de apoio), tipos e contextos são rótulos: selo azul-brisa ou neutro, ou um par de categoria. Verde, âmbar e coral ficam para a situação que pede ação ou confirma algo (vencido, pendente, validado, alcançado).",
+        "body": "Gostos, barreiras, serviços (AEE, profissional de apoio), tipos e contextos são rótulos: selo azul-brisa ou neutro, ou um par de categoria; as barras de barreiras e de motivos de recusa no Painel são em Azul Ação. Verde, âmbar e coral ficam para a situação que pede ação ou confirma algo (vencido, pendente, validado, alcançado). O mesmo fato tem uma cor só em todas as telas: **vencido é sempre coral** (selo, marca da aba, cabeçalho) e **pendente é sempre âmbar** (o Dossiê conta pendências em âmbar, nunca em coral). Atividade \"Sugerida\" é neutra: ainda não foi decidida. Um registro sozinho não cruza limite: os selos de participação e resultado de cada aula são neutros, e a comparação do placar do Painel é neutra (a seta diz a direção). Uma lista em que todas as linhas têm aviso não pinta todas de coral: a contagem fica neutra. O anel de prazo só aparece enquanto está no prazo; vencido, o cartão mostra \"N dias de atraso\" e o selo coral, sem anel.",
         "section": "colors"
       },
       {

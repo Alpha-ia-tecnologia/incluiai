@@ -11,7 +11,7 @@ import { decimal, plural } from "@/lib/format";
 import { roleLabel } from "@/lib/roles";
 import { supportInfo } from "@/lib/scale";
 import { Assurances, HowToRead } from "@/components/explain";
-import { BarList, type ChartSegment, ColumnChart, HatchedDonut, Legend, Meter, RingStat, SIGNAL, ShareRing, StackedBar, StatusPill, TONE_COLOR, withSegmentColors } from "@/components/viz/charts";
+import { BarList, type ChartSegment, ColumnChart, HatchedDonut, Legend, Meter, RingStat, ShareRing, StackedBar, StatusPill, TONE_COLOR, withSegmentColors } from "@/components/viz/charts";
 import { StatTile } from "@/components/viz/cards";
 import { ButtonLink } from "@/components/ui";
 import { ACTION_ICONS } from "@/components/icons";
@@ -264,7 +264,7 @@ export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanD
             {act.rejectReasons.length ? (
               <>
                 <h4 className="mb-3 mt-6 text-sm font-medium text-ink">Por que as sugestões são rejeitadas</h4>
-                <BarList rows={act.rejectReasons.map((reason) => ({ label: `“${reason.label}”`, value: reason.value }))} color={SIGNAL.yellow} />
+                <BarList rows={act.rejectReasons.map((reason) => ({ label: `“${reason.label}”`, value: reason.value }))} />
               </>
             ) : null}
           </div>
@@ -367,7 +367,7 @@ export function ProfileView({ data, periodText }: { data: Dashboard; periodText:
         {p.bySchool.length > 1 ? <div className="dash-card"><CardHeader title="Estudantes por escola" /><BarList rows={p.bySchool} /></div> : null}
         <div className="dash-card"><CardHeader title="Etapa de ensino" /><BarList rows={p.byStage} /></div>
         <div className="dash-card"><CardHeader title="Canais de comunicação" /><BarList rows={p.channels} empty="Nenhum perfil preenchido." /></div>
-        <div className="dash-card"><CardHeader title="Barreiras ativas" /><BarList rows={p.barriers} color={SIGNAL.yellow} empty="Nenhuma barreira registrada." /></div>
+        <div className="dash-card"><CardHeader title="Barreiras ativas" /><BarList rows={p.barriers} empty="Nenhuma barreira registrada." /></div>
         <div className="dash-card"><CardHeader title="Hipersensibilidade sensorial" /><BarList rows={p.hypersensitivity} empty="Nenhuma hipersensibilidade registrada." /></div>
       </div>
       {p.withoutProfile ? <p className="mt-3 px-1 text-sm text-ink-soft">{plural(p.withoutProfile, "estudante sem perfil de aprendizagem fica", "estudantes sem perfil de aprendizagem ficam")} fora destes números.</p> : null}

@@ -10,9 +10,9 @@ type Cell = { key: string; icon: LucideIcon; label: string; value: number; chang
 
 function Change({ value }: { value: number }) {
   const Icon = value > 0 ? ArrowUp : value < 0 ? ArrowDown : Minus;
-  const tone = value > 0 ? "text-green" : value < 0 ? "text-coral" : "text-ink-soft";
+  // A seta diz para onde foi; a cor fica para o limite cruzado (os avisos), não para a oscilação.
   const text = value === 0 ? "igual às 2 semanas anteriores" : `${value > 0 ? "+" : "−"}${Math.abs(value)} que nas 2 semanas anteriores`;
-  return <span className={`inline-flex items-center gap-1 ${tone}`}><Icon size={14} aria-hidden className="shrink-0" />{text}</span>;
+  return <span className="inline-flex items-center gap-1"><Icon size={14} aria-hidden className="shrink-0" />{text}</span>;
 }
 
 export function ScoreStrip({ data }: { data: Dashboard }) {

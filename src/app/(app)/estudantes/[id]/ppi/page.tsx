@@ -3,8 +3,8 @@ import { ConsentNote } from "@/components/consent-note";
 import { db } from "@/lib/prisma";
 import { createPlan, createObjective, markObjectiveStatus, reviewPlan, closePlan, updatePlanDocuments } from "@/actions/plan";
 import { activatePlanDraft, discardPlanDraft, generatePlanDraft } from "@/actions/plan-ai";
-import { addDays, brDay, daysUntil, formatDate, isPastDay } from "@/lib/dates";
-import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_STATUS, labelOf, toneOf, type Tone } from "@/lib/scale";
+import { addDays, brDay, formatDate, isPastDay } from "@/lib/dates";
+import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_STATUS, labelOf, toneOf } from "@/lib/scale";
 import { buildObjectiveDescription } from "@/lib/objective";
 import { studentAI } from "@/lib/agents/capabilities";
 import { CASE_STUDY_REQUIRED_MESSAGE, isCaseStudyConcluded, parseCaseStudy } from "@/lib/case-study";
@@ -16,7 +16,7 @@ import { censusMetaOf } from "@/lib/census";
 import { PLAN_RULES } from "@/lib/federal-guidance";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { PlanDocumentFields } from "@/components/plan-document-fields";
-import { PageHeader, Card, SectionTitle, Badge, SupportPill, AIDisclaimer } from "@/components/ui";
+import { PageHeader, Card, SectionTitle, Badge, StatusBadge, SupportPill, AIDisclaimer } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { PendingButton } from "@/components/pending-button";
 import { ActionForm } from "@/components/action-form";
@@ -31,13 +31,21 @@ import { teachingContext } from "@/lib/roles";
 import { listStudentSupports } from "@/lib/dua/supports";
 import { ReviewBadge } from "@/components/dua/badges";
 import { percentOf } from "@/lib/series";
-import { CLOSE_REASONS, reviewSummary, suggestedNextReview } from "@/lib/plan-lifecycle";
-import { HatchedDonut, Legend, RingStat, StatusPill, TONE_COLOR, segmentsOf } from "@/components/viz/charts";
+import { CLOSE_REASONS, reviewDeadline, reviewSummary, suggestedNextReview, type ReviewDeadline } from "@/lib/plan-lifecycle";
+import { HatchedDonut, Legend, RingStat, segmentsOf } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { ObjectiveScale } from "./objective-scale";
 import { lessonLogHref } from "@/lib/lesson-log";
 import { BUTTON_CLS, hintCls, inputCls, labelCls, textareaCls } from "@/components/form-styles";
 
+
+// Situação do prazo da revisão: no prazo em azul, perto ou hoje em âmbar, vencida em coral.
+const DEADLINE_BADGE: Record<ReviewDeadline["state"], { kind: "doing" | "soon" | "late"; text: string }> = {
+  no_prazo: { kind: "doing", text: "No prazo" },
+  em_breve: { kind: "soon", text: "Revisão próxima" },
+  hoje: { kind: "soon", text: "Revisão hoje" },
+  vencida: { kind: "late", text: "Revisão vencida" },
+};
 
 export default async function PlanPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();
@@ -210,9 +218,8 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const today = new Date();
   const elapsed = percentOf(today.getTime() - plan.createdAt.getTime(), new Date(plan.reviewDate).getTime() - plan.createdAt.getTime());
   const elapsedPct = elapsed === null ? null : Math.min(100, Math.max(0, elapsed));
-  const daysLeft = daysUntil(plan.reviewDate, today);
-  const reviewTone: Tone = overdue ? "alert" : daysLeft <= 14 ? "mid" : "info";
-  const reviewStatus = daysLeft < 0 ? "Data de revisão passou" : daysLeft === 0 ? "Revisão hoje" : daysLeft <= 14 ? "Revisão próxima" : "No prazo";
+  const deadline = reviewDeadline(plan.reviewDate, today);
+  const late = deadline.state === "vencida";
   const objectiveStatus = segmentsOf(OBJECTIVE_STATUS, (status) => plan.objectives.filter((objective) => objective.status === status).length);
 
   return (
@@ -220,7 +227,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
       <PageHeader level={2}
         title="Plano de ensino (PAEE e PEI)"
         lede={`Criado em ${formatDate(plan.createdAt)} · data de revisão: ${formatDate(plan.reviewDate)}`}
-        actions={<div className="flex flex-wrap items-center gap-2"><PillLink slug="objetivo-bncc" />{overdue ? <Badge tone="alert">Hora de revisar com a equipe</Badge> : <Badge tone="good">Plano ativo</Badge>}</div>}
+        actions={<div className="flex flex-wrap items-center gap-2"><PillLink slug="objetivo-bncc" />{overdue ? <StatusBadge kind="late">Revisão vencida</StatusBadge> : <Badge tone="good">Plano ativo</Badge>}</div>}
       />
       <FederalGuidance rules={PLAN_RULES} summary="Quem elabora o PAEE e o PEI" className="mb-6 max-w-3xl" />
 
@@ -235,19 +242,22 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
       <SectionTitle>Andamento do plano</SectionTitle>
       <DataBoard className="mb-6 md:grid-cols-2">
-        <DataCard title="Até a revisão do plano">
+        {/* O anel só enquanto está no prazo; vencida, o atraso em coral, sem anel cheio que pareça prazo restante. */}
+        <DataCard title={late ? "Revisão do plano atrasada" : "Até a revisão do plano"}>
           <div className="flex min-w-0 flex-wrap items-center gap-4">
-            <RingStat id="ppi-prazo" value={elapsedPct} label="Tempo do plano já percorrido" size={96} color={TONE_COLOR[reviewTone]} />
+            {late ? null : <RingStat id="ppi-prazo" value={elapsedPct} label="Tempo do plano já percorrido" size={96} />}
             <div className="min-w-0 flex-1 basis-40">
               <p className="font-display font-bold text-3xl leading-none tracking-tight text-ink tabular-nums">
-                {daysLeft === 0 ? "Hoje" : Math.abs(daysLeft)}
-                {daysLeft !== 0 ? <span className="ml-1 text-xl text-ink-soft">{Math.abs(daysLeft) === 1 ? "dia" : "dias"}</span> : null}
+                {deadline.state === "hoje" ? "Hoje" : deadline.days}
+                {deadline.state === "hoje" ? null : <span className="ml-1 text-xl text-ink-soft">{deadline.days === 1 ? "dia" : "dias"}{late ? " de atraso" : ""}</span>}
               </p>
-              <p className="mt-2"><StatusPill tone={reviewTone}>{reviewStatus}</StatusPill></p>
+              <p className="mt-2"><StatusBadge kind={DEADLINE_BADGE[deadline.state].kind}>{DEADLINE_BADGE[deadline.state].text}</StatusBadge></p>
               <p className="mt-2 text-sm text-ink-soft tabular-nums">Marcada para {formatDate(plan.reviewDate)}</p>
-              <HowToRead summary="Como ler o anel">
-                {elapsedPct === null ? "Sem base para calcular o tempo percorrido." : `O anel mostra o tempo já percorrido desde a criação do plano: ${elapsedPct}%.`}
-              </HowToRead>
+              {late ? null : (
+                <HowToRead summary="Como ler o anel">
+                  {elapsedPct === null ? "Sem base para calcular o tempo percorrido." : `O anel mostra o tempo já percorrido desde a criação do plano: ${elapsedPct}%.`}
+                </HowToRead>
+              )}
             </div>
           </div>
         </DataCard>
@@ -273,7 +283,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
             ? `${reviews.total} ${reviews.total === 1 ? "revisão" : "revisões"}, ${reviews.onTime} no prazo · próxima em ${formatDate(plan.reviewDate)}`
             : `Nenhuma revisão ainda · primeira em ${formatDate(plan.reviewDate)}`}
         </p>
-        {editable ? <details open={daysLeft <= 14} className="rounded-2xl bg-surface-muted p-4">
+        {editable ? <details open={deadline.state !== "no_prazo"} className="rounded-2xl bg-surface-muted p-4">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-brand-strong"><CalendarCheck size={16} aria-hidden /> Registrar a revisão feita com a equipe</summary>
           <ActionForm action={review} className="mt-3 grid gap-4">
             <Field id="review-summary" label="O que a equipe decidiu? (obrigatório)" hint="Ex.: objetivos mantidos, apoio reduzido, nova estratégia na sala comum.">

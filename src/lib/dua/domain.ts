@@ -1,6 +1,6 @@
 // Referência pedagógica: Diretrizes DUA 3.0 (CAST) — engajamento, representação
 // e ação e expressão. As perguntas da interface são uma tradução proposta.
-import type { Term } from "../scale.ts";
+import type { StateTone, Term } from "../scale.ts";
 
 export type DuaPrinciple = "engajamento" | "representacao" | "acao_expressao";
 export const DUA_PRINCIPLES: readonly DuaPrinciple[] = ["engajamento", "representacao", "acao_expressao"];
@@ -110,7 +110,7 @@ export function normalizeContent(value: Partial<DuaContent> | null | undefined):
 }
 
 export type ReviewState = "rascunho" | "em_revisao" | "validado";
-export const REVIEW_STATE: Record<ReviewState, Term> = {
+export const REVIEW_STATE: Record<ReviewState, Term<StateTone>> = {
   rascunho: { label: "Rascunho", tone: "neutral" },
   em_revisao: { label: "Em revisão", tone: "mid" },
   validado: { label: "Validado", tone: "good" },

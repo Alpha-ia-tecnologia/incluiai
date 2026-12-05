@@ -1,5 +1,9 @@
-export type Tone = "good" | "mid" | "alert" | "info" | "neutral";
-export type Term = { label: string; short?: string; tone: Tone };
+// Situação (verde, âmbar, coral, azul, neutro) é para o que pede ação ou confirma algo;
+// categoria (céu, verde-água, pêssego, sálvia, rosa) é para rótulo: tipo, contexto, tema.
+export type StateTone = "good" | "mid" | "alert" | "info" | "neutral";
+export type CategoryTone = "sky" | "teal" | "peach" | "sage" | "rose";
+export type Tone = StateTone | CategoryTone;
+export type Term<T extends Tone = Tone> = { label: string; short?: string; tone: T };
 export const toneOf = (table: Readonly<Record<string, Term>>, key: string | null | undefined): Tone => (key && table[key]?.tone) || "neutral";
 export const labelOf = (table: Readonly<Record<string, Term>>, key: string) => table[key]?.label ?? key;
 export const shortOf = (table: Readonly<Record<string, Term>>, key: string) => table[key]?.short ?? table[key]?.label ?? key;
@@ -111,13 +115,13 @@ export const OBJECTIVE_STATUS: Record<string, Term> = {
 };
 
 export const CONTEXTS: Record<string, Term & { long?: string }> = {
-  sala_comum: { label: "Sala comum", tone: "info" },
-  aee: { label: "AEE", long: "Atendimento educacional especializado (AEE)", tone: "mid" },
-  casa: { label: "Casa", tone: "good" },
+  sala_comum: { label: "Sala comum", tone: "sky" },
+  aee: { label: "AEE", long: "Atendimento educacional especializado (AEE)", tone: "teal" },
+  casa: { label: "Casa", tone: "sage" },
 };
 
 export const ACTIVITY_STATUS: Record<string, Term> = {
-  sugerida: { label: "Sugerida", tone: "mid" },
+  sugerida: { label: "Sugerida", tone: "neutral" },
   aceita: { label: "Aceita", tone: "info" },
   aplicada: { label: "Aplicada", tone: "good" },
   rejeitada: { label: "Rejeitada", tone: "alert" },
@@ -152,10 +156,10 @@ export const TIMELINE_TYPES: Record<string, Term> = {
   plano: { label: "Plano", tone: "info" },
   atendimento: { label: "Atendimento", tone: "neutral" },
   reuniao: { label: "Reunião", tone: "neutral" },
-  transferencia: { label: "Transferência", tone: "mid" },
+  transferencia: { label: "Transferência", tone: "neutral" },
   alerta: { label: "Alerta", tone: "alert" },
   conquista: { label: "Conquista", tone: "good" },
-  recurso: { label: "Recurso", tone: "mid" },
+  recurso: { label: "Recurso", tone: "teal" },
   familia: { label: "Família", tone: "neutral" },
 };
 

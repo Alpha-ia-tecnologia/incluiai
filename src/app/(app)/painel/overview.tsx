@@ -164,7 +164,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
                       <span className="block font-medium text-ink">{student.name}</span>
                       <span className="block text-sm text-ink-soft">{student.className}{where(student.school)} · {student.alerts.map((kind) => shortOf(ALERTS, kind)).join(" · ")}</span>
                     </span>
-                    <StatusPill tone="alert">{plural(student.alerts.length, "aviso", "avisos")}</StatusPill>
+                    <StatusPill tone="neutral">{plural(student.alerts.length, "aviso", "avisos")}</StatusPill>
                     <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-soft" />
                   </Link>
                 </li>

@@ -112,7 +112,7 @@ export function trailMarks(input: { facts: StudentJourneyInput; next: StudentNex
   for (const step of JOURNEY_STEPS) if (step.done(facts)) marks[step.path] = { kind: "done", label: "feito" };
   if (!(next.step === LAST_STEP && facts.hasDiary)) marks[JOURNEY_STEPS[next.step - 1].path] = { kind: "doing", label: "próximo passo" };
   const alerts = alertsFor({ plans: input.plans, entries: input.entries, now: input.now ?? new Date() });
-  if (alerts.some((alert) => alert.kind === "plano_vencido")) marks.ppi = { kind: "warn", label: "revisão vencida" };
+  if (alerts.some((alert) => alert.kind === "plano_vencido")) marks.ppi = { kind: "late", label: "revisão vencida" };
   if (alerts.some((alert) => alert.kind === "sem_registro")) marks.diario = { kind: "late", label: "registro atrasado" };
   return marks;
 }

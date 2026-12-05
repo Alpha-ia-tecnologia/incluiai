@@ -12,13 +12,22 @@ export const SIGNAL = {
   ink: "var(--ink-strong)",
 };
 
-export const TONE_COLOR: Record<Tone, string> = { good: SIGNAL.lime, mid: SIGNAL.yellow, alert: SIGNAL.orange, neutral: SIGNAL.track, info: SIGNAL.cyan };
+// Rótulos (categorias) entram nos gráficos pela tinta do par, que separa bem dos sinais.
+export const TONE_COLOR: Record<Tone, string> = {
+  good: SIGNAL.lime, mid: SIGNAL.yellow, alert: SIGNAL.orange, neutral: SIGNAL.track, info: SIGNAL.cyan,
+  sky: "var(--sky-ink)", teal: "var(--teal-ink)", peach: "var(--peach-ink)", sage: "var(--sage-ink)", rose: "var(--rose-ink)",
+};
 export const TONE_CLASSES: Record<Tone, string> = {
   good: "bg-signal-lime text-ink-strong",
   mid: "bg-signal-yellow text-ink-strong",
   alert: "bg-signal-orange text-ink-strong",
   neutral: "bg-signal-track text-ink-soft",
   info: "bg-accent-sky text-ink-strong",
+  sky: "bg-sky-soft text-sky-ink",
+  teal: "bg-teal-soft text-teal-ink",
+  peach: "bg-peach-soft text-peach-ink",
+  sage: "bg-sage-soft text-sage-ink",
+  rose: "bg-rose-soft text-rose-ink",
 };
 
 export type ChartSegment = { key: string; label: string; value: number; color: string };

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evidenceGroups, evidenceSummary, itemTotals } from "./evidence.ts";
+import { EVIDENCE_STATUS, evidenceGroups, evidenceSummary, itemTotals } from "./evidence.ts";
 
 const now = new Date("2026-10-22T15:00:00Z");
 const daysAgo = (days) => new Date(now.getTime() - days * 86_400_000);
@@ -145,4 +145,10 @@ test("plano e Censo: diferença, plano incompleto e estudante sem arquivo", () =
   assert.equal(incomplete.censo_plano.status, "conferir");
   assert.match(incomplete.censo_plano.detail, /Registre no PEI os atendimentos do AEE/);
   assert.equal(byId(evidenceGroups({ ...complete, census: null })).censo_plano.status, "info");
+});
+
+test("cores das situações: pendente em âmbar, conferir em azul; coral fica para o vencido", () => {
+  assert.equal(EVIDENCE_STATUS.pendente.tone, "mid");
+  assert.equal(EVIDENCE_STATUS.conferir.tone, "info");
+  assert.ok(Object.values(EVIDENCE_STATUS).every((term) => term.tone !== "alert"));
 });

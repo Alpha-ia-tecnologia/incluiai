@@ -18,11 +18,13 @@ export const CHAPTER_CLASSES: Record<ChapterTone, { soft: string; ink: string; s
   lilac: { soft: "bg-lilac-soft", ink: "text-brand-strong", solid: "bg-brand" },
 };
 
+// Progresso, não categoria: concluído na cor de ação, o capítulo de agora num tom dela, o resto na linha
+// (como nas boas-vindas). A cor de cada capítulo fica nos cartões da Jornada.
 export function JourneyBar({ journey }: { journey: Journey }) {
   return (
     <div className="flex gap-1" aria-hidden>
       {journey.chapters.map((chapter) => (
-        <span key={chapter.key} className={`h-2 flex-1 rounded-full ${chapter.done ? CHAPTER_CLASSES[chapter.tone].solid : chapter.status === "agora" ? `${CHAPTER_CLASSES[chapter.tone].soft} ring-1 ring-inset ring-current ${CHAPTER_CLASSES[chapter.tone].ink}` : "bg-line/70"}`} />
+        <span key={chapter.key} className={`h-2 flex-1 rounded-full ${chapter.done ? "bg-action" : chapter.status === "agora" ? "bg-action/45" : "bg-line/70"}`} />
       ))}
     </div>
   );

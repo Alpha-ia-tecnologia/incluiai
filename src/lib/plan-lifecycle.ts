@@ -1,9 +1,19 @@
-import { DAY_MS, addDays, brDay } from "./dates.ts";
+import { DAY_MS, addDays, brDay, daysUntil } from "./dates.ts";
 
 export const REVIEW_WEEKS = 12;
 
 export function reviewOnTime(reviewedAt: Date, dueDate: Date): boolean {
   return brDay(reviewedAt) <= brDay(dueDate);
+}
+
+// Até 14 dias antes a revisão está perto (âmbar); depois do dia marcado, vencida (coral).
+export const REVIEW_SOON_DAYS = 14;
+export type ReviewDeadline = { state: "no_prazo" | "em_breve" | "hoje" | "vencida"; days: number };
+export function reviewDeadline(reviewDate: Date, now: Date = new Date()): ReviewDeadline {
+  const left = daysUntil(reviewDate, now);
+  if (left < 0) return { state: "vencida", days: -left };
+  if (left === 0) return { state: "hoje", days: 0 };
+  return { state: left <= REVIEW_SOON_DAYS ? "em_breve" : "no_prazo", days: left };
 }
 
 export const MAX_REVIEW_DAYS = 366;
