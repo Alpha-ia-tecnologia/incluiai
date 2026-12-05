@@ -20,10 +20,12 @@
     "db:plataforma": "node scripts/prisma-db.mjs tabelas && node prisma/seed-plataforma.mjs",
     "db:plataforma-admin": "node scripts/prisma-db.mjs plataforma-admin",
     "db:tabelas-municipios": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/prisma-db.mjs tabelas-municipios",
+    "demo:recriar": "node scripts/prisma-db.mjs tabelas && node prisma/seed.mjs && node prisma/seed-resources.mjs",
     "test:e2e": "node e2e-test.mjs",
     "test:unit": "node --test \"src/lib/**/*.test.mjs\"",
     "test:e2e:playwright": "playwright test",
     "test:e2e:municipios": "node e2e-multimunicipio.mjs",
+    "test:isolado": "node scripts/testes-isolados.mjs",
     "test:visual": "node visual-check.mjs"
   },
   "dependencies": {

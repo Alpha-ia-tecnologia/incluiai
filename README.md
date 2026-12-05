@@ -18,9 +18,10 @@ Plataforma de acompanhamento do Atendimento Educacional Especializado (AEE) e ge
 npm install
 npm run db:setup         # banco SQLite (prisma/dev.db) + 6 usuários de demonstração (senha: demo123)
 npm run dev              # http://localhost:3000
+npm run demo:recriar     # volta prisma/dev.db à demonstração limpa (apaga tudo; datas relativas a hoje)
 ```
 
-Testes: `npm run test:unit` (regras puras), `BASE=http://127.0.0.1:3214 node e2e-test.mjs` (jornadas no navegador) e `BASE=… node visual-check.mjs [pasta]` (todas as telas: acessibilidade com axe, sem rolagem horizontal a 320 px, um único h1 e sem erro de cliente; `TEXT_SCALE=3` repete tudo com o texto no tamanho maior). Os dois últimos rodam contra um build (`next build` + `next start`) com um banco de demonstração.
+Testes: `npm run test:unit` (regras puras), `e2e-test.mjs` (jornadas no navegador), `e2e-playwright/` e `visual-check.mjs [pasta]` (todas as telas: acessibilidade com axe, sem rolagem horizontal a 320 px, um único h1 e sem erro de cliente; `TEXT_SCALE=3` repete tudo com o texto no tamanho maior). Os de navegador rodam contra um build e sempre num banco à parte, para a demonstração não acumular sobras: depois de `npm run build`, `npm run test:isolado -- e2e` (ou `playwright`, `visual`, `todos`) cria um banco de demonstração novo numa pasta temporária, sobe o `next start` na porta 3214 apontando para ele, roda a suíte e desliga o servidor.
 
 Opcional — IA (todas as chaves no `.env`, comentadas como exemplo; a aplicação lê cada variável de ambiente num lugar só, `src/lib/env-config.ts`):
 - `ANTHROPIC_API_KEY` liga os agentes de IA (modelo padrão `claude-opus-5-5`; troque com `ANTHROPIC_MODEL`; o assistente usa o mesmo modelo, ou o de `ASSISTANT_MODEL`).
