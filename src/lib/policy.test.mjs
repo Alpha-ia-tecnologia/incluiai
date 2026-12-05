@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchesWhere } from "./prisma-where.fixture.mjs";
-import { canAccessSchool, canAccessStudent, canWorkWithStudent, familyActivityWhere, isFamilyActivity, isFamilyMaterial, isFamilyOf, isTherapistOf, landingFor, linkedStudentIds, studentPathFor, studentScopeWhere } from "./policy.ts";
+import { canAccessSchool, canAccessStudent, canWorkWithStudent, familyActivityWhere, fixedSchoolId, isFamilyActivity, isFamilyMaterial, isFamilyOf, isTherapistOf, landingFor, linkedStudentIds, schoolScopeWhere, studentPathFor, studentScopeWhere } from "./policy.ts";
 
 const user = (role, schoolId = null, studentIds = []) => ({ role, schoolId, studentIds });
 const STUDENTS = [{ id: "a1", schoolId: "A" }, { id: "a2", schoolId: "A" }, { id: "b1", schoolId: "B" }];
@@ -29,6 +29,22 @@ test("escola: a Secretaria e a equipe dela; família e terapeuta não agem pela 
   assert.equal(canAccessSchool(user("coordenacao", "A"), "B"), false);
   assert.equal(canAccessSchool(user("gestao"), "B"), true);
   assert.equal(canAccessSchool(user("familia", null, ["a1"]), "A"), false);
+});
+
+test("o filtro de escolas devolve exatamente as escolas que a pessoa alcança", () => {
+  for (const viewer of VIEWERS) {
+    const where = schoolScopeWhere(viewer);
+    for (const id of ["A", "B"]) assert.equal(matchesWhere(where, { id }), canAccessSchool(viewer, id), `${viewer.role} ${id}`);
+  }
+});
+
+test("escola fixa: a equipe da escola fica na dela; a rede (ou quem não tem escola) escolhe", () => {
+  assert.equal(fixedSchoolId(user("coordenacao", "A")), "A");
+  assert.equal(fixedSchoolId(user("gestao", "B")), "B");
+  assert.equal(fixedSchoolId(user("professor_sala", "A")), "A");
+  assert.equal(fixedSchoolId(user("secretaria", "A")), null);
+  assert.equal(fixedSchoolId(user("secretaria")), null);
+  assert.equal(fixedSchoolId(user("gestao")), null);
 });
 
 test("equipe do estudante: quem edita a ficha e alcança o estudante", () => {

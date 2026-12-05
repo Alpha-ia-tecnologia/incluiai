@@ -5,7 +5,7 @@ import { componentLabel } from "./bncc-core";
 import { AREAS, compareAreas, reassessmentDue } from "./assessment";
 import { answersOf } from "./assessments";
 import type { SessionUser } from "./auth";
-import { canAccessStudent, isFamilyOf, linkedStudentIds } from "./policy";
+import { canAccessStudent, fixedSchoolId, isFamilyOf, linkedStudentIds, schoolScopeWhere } from "./policy";
 import { can } from "./roles";
 import { ALERTS, objectiveTrend, studentAlerts, type StudentAlert } from "./insights";
 import { JOURNEY_STEPS, getStudentNextStep, journeyFacts } from "./student-journey";
@@ -114,10 +114,12 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
   const inPeriod = (date: Date) => (!start || date >= start) && date <= now;
   const createdAt = start ? { gte: start, lte: now } : { lte: now };
 
-  const network = can(user.role, "management");
-  const schools = await prisma.school.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+  // A equipe da escola fica na própria escola, mesmo com ?escola= no endereço; a rede escolhe uma escola ou vê todas.
+  const fixed = fixedSchoolId(user);
+  const network = can(user.role, "management") && !fixed;
+  const schools = await prisma.school.findMany({ where: schoolScopeWhere(user), select: { id: true, name: true }, orderBy: { name: "asc" } });
   const requested = typeof options.school === "string" ? options.school : null;
-  const schoolId = network ? (schools.some((school) => school.id === requested) ? requested : null) : user.schoolId;
+  const schoolId = fixed ?? (network && schools.some((school) => school.id === requested) ? requested : null);
   const studentWhere = { status: "ativo", ...(schoolId ? { schoolId } : {}) };
 
   const [students, classCount, users, accessByAction, actors, proposals, images, resources, resourceActivities] = await Promise.all([

@@ -6,7 +6,7 @@ import { db } from "../prisma";
 import { recordView } from "../audit";
 import { assertStudentTeam, type SessionUser } from "../auth";
 import { can, roleGroup, type Group } from "../roles";
-import { familyActivityWhere } from "../policy";
+import { familyActivityWhere, fixedSchoolId } from "../policy";
 import { loadPlanContext, profileText } from "../agents/context";
 import { aiStatusText } from "../agents/ai-status";
 import { proposePlan } from "../plan-proposal";
@@ -394,12 +394,12 @@ const TOOLS: Record<ToolName, ToolBuilder> = {
   indicadores: tool({
     description: {
       professor: "Números do painel da escola da pessoa: jornada, avisos, planos, aulas, atividades e uso da IA.",
-      escola: NETWORK_PANEL,
+      escola: "Números do painel da escola da pessoa: jornada, avisos, planos, aulas, atividades, uso da IA e estudantes com avisos.",
       rede: NETWORK_PANEL,
     },
     input: z.object({ escolaId: z.string().optional().describe("Id da escola, para a gestão da rede; vazio para toda a rede") }),
     run: async (ctx, args) => {
-      const network = can(ctx.user.role, "management");
+      const network = can(ctx.user.role, "management") && !fixedSchoolId(ctx.user);
       const d = await loadDashboard(ctx.user, { period: "ano", school: network ? args.escolaId : undefined });
       const scope = d.scope.schoolId ? ctx.privacy.schoolLabel(d.scope.schoolId) : "toda a rede";
       return [

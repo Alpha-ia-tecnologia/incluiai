@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
+import { fixedSchoolId, schoolScopeWhere } from "@/lib/policy";
 import { createSchool, createClass, deleteClass } from "@/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { SHIFTS } from "@/lib/scale";
@@ -26,7 +27,10 @@ export default async function RegistriesPage() {
   if (!can(user.role, "management")) redirect("/");
   await recordJourneyMark(user.id, "cadastros");
 
+  // A coordenação e a gestão veem e cuidam das turmas da própria escola; escola nova é da Secretaria.
+  const ownSchool = Boolean(fixedSchoolId(user));
   const schools = await prisma.school.findMany({
+    where: schoolScopeWhere(user),
     include: { classes: { orderBy: { name: "asc" } }, _count: { select: { students: true } } },
     orderBy: { name: "asc" },
   });
@@ -43,8 +47,8 @@ export default async function RegistriesPage() {
         lede={schools.length ? [plural(schools.length, "escola", "escolas"), plural(classCount, "turma", "turmas"), plural(studentCount, "estudante", "estudantes")].join(" · ") : undefined}
         actions={
           <>
-            <a href="#nova-turma" className={buttonCls("quiet")}><ACTION_ICONS.criar size={16} aria-hidden /> Nova turma</a>
-            <a href="#nova-escola" className={buttonCls("primary")}><NewSchoolIcon size={16} aria-hidden /> Nova escola</a>
+            <a href="#nova-turma" className={buttonCls(ownSchool ? "primary" : "quiet")}><ACTION_ICONS.criar size={16} aria-hidden /> Nova turma</a>
+            {ownSchool ? null : <a href="#nova-escola" className={buttonCls("primary")}><NewSchoolIcon size={16} aria-hidden /> Nova escola</a>}
           </>
         }
       />
@@ -53,7 +57,7 @@ export default async function RegistriesPage() {
         <EmptyState title="Nenhuma escola cadastrada" hint="Cadastre a primeira escola abaixo; depois, as turmas." />
       ) : (
         <table className="data-table">
-          <caption className="sr-only">Turmas de cada escola da rede</caption>
+          <caption className="sr-only">{ownSchool ? "Turmas da escola" : "Turmas de cada escola da rede"}</caption>
           <colgroup><col /><col className="w-[24%]" /><col className="w-[20%]" /><col className="w-16" /></colgroup>
           <thead><tr><th scope="col">Turma</th><th scope="col">Ano / série</th><th scope="col">Turno</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
           {schools.map((s) => (
@@ -88,8 +92,8 @@ export default async function RegistriesPage() {
         </table>
       )}
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <Card id="nova-escola" className="flex min-w-0 scroll-mt-24 flex-col">
+      <div className={`mt-8 grid gap-5 ${ownSchool ? "max-w-3xl" : "lg:grid-cols-2"}`}>
+        {ownSchool ? null : <Card id="nova-escola" className="flex min-w-0 scroll-mt-24 flex-col">
           <SectionTitle><span className="flex items-center gap-2"><SchoolIcon size={16} aria-hidden /> Nova escola</span></SectionTitle>
           <ActionForm action={createSchool} className={formCls}>
             <div className={fieldsCls}>
@@ -103,7 +107,7 @@ export default async function RegistriesPage() {
               <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar escola</button>
             </div>
           </ActionForm>
-        </Card>
+        </Card>}
 
         <Card id="nova-turma" className="flex min-w-0 scroll-mt-24 flex-col">
           <SectionTitle><span className="flex items-center gap-2"><Users size={16} aria-hidden /> Nova turma</span></SectionTitle>

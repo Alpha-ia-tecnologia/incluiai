@@ -195,7 +195,19 @@ if (!ONLY_WAIT) {
         view: new URLSearchParams(location.search).get("vista"),
       }), tab.label));
     }
-    check("painel: cada aba abre uma vista pelo próprio endereço", tabs.length === 7 && opened.every((item) => item.current === item.label && item.title) && opened[0].view === null && opened.slice(1).every((item) => item.view), JSON.stringify(opened));
+    check("painel: cada aba abre uma vista pelo próprio endereço", tabs.length === 6 && opened.every((item) => item.current === item.label && item.title) && opened[0].view === null && opened.slice(1).every((item) => item.view), JSON.stringify(opened));
+
+    // A coordenação é da escola: o Painel e Escolas e turmas ficam na escola dela (o ?escola= de outra é conferido na seção da Secretaria).
+    const otherSchool = "EMEF Paulo Freire";
+    const ownPanel = async (path) => {
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+      return page.evaluate(() => ({ selector: Boolean(document.querySelector("select#escola")), text: document.querySelector("main")?.innerText ?? "" }));
+    };
+    const own = await ownPanel("/painel?periodo=tudo");
+    check("painel (coordenação): fica na própria escola, sem seletor nem Toda a rede e sem a aba Equipe", !own.selector && !own.text.includes("Toda a rede") && own.text.includes(DEMO_SCHOOL) && !tabs.some((tab) => tab.label === "Equipe"), tabs.map((tab) => tab.label).join());
+    await page.goto(`${BASE}/cadastros`, { waitUntil: "networkidle2" });
+    const registries = await contentText(page);
+    check("escolas e turmas (coordenação): só a própria escola, sem Nova escola", registries.includes(DEMO_SCHOOL) && !registries.includes(otherSchool) && !registries.includes("Nova escola"));
     await page.goto(`${BASE}/painel#aulas`, { waitUntil: "networkidle2" });
     check("painel: endereço antigo com âncora abre a vista que tem a seção", await until(page, () => new URLSearchParams(location.search).get("vista") === "aulas" && location.hash === "#aulas" && Boolean(document.querySelector("#aulas")), { timeout: 10000 }), page.url());
 
@@ -635,6 +647,21 @@ if (!ONLY_WAIT) {
     await page.goto(`${BASE}/painel?periodo=tudo`, { waitUntil: "networkidle2" });
     const body = await page.evaluate(() => document.body.innerText);
     check("painel: a rede em três perguntas", ["Cobertura", "O que funciona", "Escolas que precisam de ajuda"].every((title) => body.includes(title)) && body.includes("Toda a rede"));
+    const schoolOptions = await page.$$eval("select#escola option", (options) => options.map((option) => ({ value: option.value, label: option.textContent.trim() })));
+    const otherSchoolId = schoolOptions.find((option) => option.label === "EMEF Paulo Freire")?.value;
+    check("painel (Secretaria): escolhe entre Toda a rede e cada escola", schoolOptions.length === 3 && Boolean(otherSchoolId), JSON.stringify(schoolOptions));
+    await page.goto(`${BASE}/cadastros`, { waitUntil: "networkidle2" });
+    const registries = await contentText(page);
+    check("escolas e turmas (Secretaria): todas as escolas e Nova escola", registries.includes(DEMO_SCHOOL) && registries.includes("EMEF Paulo Freire") && registries.includes("Nova escola"));
+    if (otherSchoolId) {
+      const coord = await newSession();
+      await login(coord.page, "coordenacao");
+      await coord.page.goto(`${BASE}/painel?escola=${otherSchoolId}&periodo=tudo`, { waitUntil: "networkidle2" });
+      const forced = await contentText(coord.page);
+      check("painel (coordenação): ?escola= de outra escola é ignorado", forced.includes(DEMO_SCHOOL) && !forced.includes("EMEF Paulo Freire") && !forced.includes(DEMO_STUDENTS.livia.name));
+      await coord.ctx.close();
+    }
+    await page.goto(`${BASE}/painel?periodo=tudo`, { waitUntil: "networkidle2" });
     check("secretaria: painel sem nomes, com avisos por escola", body.includes("Números por escola, sem nomes") && !body.includes(DANTE));
     const views = await page.$$eval('nav[aria-label="Vistas do painel"] a', (links) => links.map((link) => link.getAttribute("href")));
     const leaks = [];

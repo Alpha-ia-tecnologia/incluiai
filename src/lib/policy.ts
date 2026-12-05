@@ -14,6 +14,19 @@ export function canAccessSchool(user: Pick<Viewer, "role" | "schoolId">, schoolI
   }
 }
 
+export function schoolScopeWhere(user: Pick<Viewer, "role" | "schoolId">): { id?: string | { in: string[] } } {
+  switch (roleScope(user.role)) {
+    case "rede": return {};
+    case "escola": return user.schoolId ? { id: user.schoolId } : {};
+    case "vinculo":
+    case "plataforma": return { id: { in: [] } };
+  }
+}
+
+/** A escola em que a pessoa fica nas telas com seletor de escola (Painel, Escolas e turmas); `null` quando ela escolhe entre as da rede. */
+export const fixedSchoolId = (user: Pick<Viewer, "role" | "schoolId">): string | null =>
+  roleScope(user.role) === "rede" ? null : user.schoolId;
+
 export const canAccessStudent = (user: Viewer, student: StudentRef): boolean =>
   roleScope(user.role) === "vinculo" ? user.studentIds.includes(student.id) : canAccessSchool(user, student.schoolId);
 
