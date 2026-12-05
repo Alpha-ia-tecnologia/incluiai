@@ -1556,6 +1556,9 @@ if (!ONLY_WAIT) {
     const entry = await page.evaluate(() => [...document.querySelectorAll("a")].find((link) => link.textContent.includes("Adaptar a atividade da turma"))?.getAttribute("href"));
     check("adaptar: atalho no passo Atividade", Boolean(entry));
     await page.goto(`${BASE}${entry}`, { waitUntil: "networkidle2" });
+    // O servidor dos testes roda sem IA: o que só a IA faz nem aparece para marcar.
+    const offered = await page.$$eval('input[name="options"]', (inputs) => inputs.map((input) => input.value));
+    check("adaptar: sem IA, nada de linguagem simples nem resposta por escolha para marcar", offered.length === 5 && !offered.includes("linguagem_simples") && !offered.includes("escolha"), offered.join());
     await page.click('input[name="kind"][value="prova"]');
     await page.type('input[name="title"]', "Prova de Ciências E2E");
     await page.type('textarea[name="text"]', PROVA);

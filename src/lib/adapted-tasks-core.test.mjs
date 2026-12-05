@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adaptByRules, answerSpaceOf, highlightParts, levelsByRules, normalizeAdapted, printPages, printSettings } from "./adapted-tasks-core.ts";
+import { adaptByRules, adaptOptionsFor, answerSpaceOf, highlightParts, levelsByRules, normalizeAdapted, printPages, printSettings } from "./adapted-tasks-core.ts";
 
 const PROVA = `Prova de Ciências - 3º ano
 1) Leia o texto. Depois, circule os animais que vivem na água.
@@ -12,6 +12,13 @@ c) peixe
 4) Desenhe um animal que você conhece.`;
 
 const adapt = (text, options = []) => adaptByRules({ title: "Atividade", text, kind: "atividade" }, options).items;
+
+test("sem IA, o formulário não oferece o que só a IA faz", () => {
+  const keys = (aiOn) => adaptOptionsFor(aiOn).map((option) => option.key);
+  assert.deepEqual(keys(false), ["ordem_por_vez", "destacar_comando", "apoio_visual", "menos_itens", "letra_ampliada"]);
+  assert.ok(keys(true).includes("linguagem_simples") && keys(true).includes("escolha"));
+  assert.equal(keys(true).length, 7);
+});
 
 test("separa as questões numeradas e as alternativas", () => {
   const items = adapt(PROVA);

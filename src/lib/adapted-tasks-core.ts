@@ -33,6 +33,8 @@ export const ADAPT_OPTIONS = [
   { key: "letra_ampliada", label: "Letra ampliada na impressão", aiOnly: false, checked: false },
 ] as const;
 export type AdaptOption = (typeof ADAPT_OPTIONS)[number]["key"];
+/** O que o formulário oferece: sem IA, linguagem simples e resposta por escolha não acontecem, então nem aparecem. */
+export const adaptOptionsFor = (aiOn: boolean) => ADAPT_OPTIONS.filter((option) => aiOn || !option.aiOnly);
 export const isAdaptOption = (value: string): value is AdaptOption => ADAPT_OPTIONS.some((option) => option.key === value);
 
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

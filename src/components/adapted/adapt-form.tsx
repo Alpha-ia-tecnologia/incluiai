@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { EyeOff, FileUp, ShieldCheck, Wand2 } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import type { TaskText } from "@/lib/adapted-tasks";
-import { ADAPT_OPTIONS } from "@/lib/adapted-tasks-core";
+import { adaptOptionsFor } from "@/lib/adapted-tasks-core";
 import { UPLOAD_LIMIT_BYTES, megabytes } from "@/lib/uploads";
 import { Field, FormResult } from "@/components/form-kit";
 import { choiceCls, hintCls, inputCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
@@ -86,10 +86,10 @@ export function AdaptForm({ action, canRead, aiOn, objectives, showOptions = tru
           <legend className={labelCls}>O que adaptar</legend>
           {!aiOn ? <p className={hintCls}>Sem IA, a plataforma organiza a apresentação; linguagem simples e resposta por escolha precisam da IA.</p> : null}
           <div className="grid gap-2 sm:grid-cols-2">
-            {ADAPT_OPTIONS.map((option) => (
+            {adaptOptionsFor(aiOn).map((option) => (
               <label key={option.key} className={choiceCls}>
                 <input type="checkbox" name="options" value={option.key} defaultChecked={option.checked} className="size-5 shrink-0 accent-[var(--brand)]" />
-                <span>{option.label}{option.aiOnly && !aiOn ? " (com IA)" : ""}</span>
+                <span>{option.label}</span>
               </label>
             ))}
           </div>
