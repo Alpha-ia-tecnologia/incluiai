@@ -84,6 +84,8 @@ model Student {
   aeeSessions        AeeSession[]
   healthReports      HealthReport[]
   card               StudentCard?
+
+  @@index([schoolId])
 }
 
 // Proposta de plano preparada pelos agentes (ou pelas regras). Fica separada
@@ -317,6 +319,8 @@ model IntersectorReport {
   strategiesToTry String // estratégias que podem ser testadas
   sharedGoals     String // objetivos compartilhados entre escola e família
   createdAt       DateTime @default(now())
+
+  @@index([studentId, createdAt])
 }
 
 // Material acessível produzido — item 17.10 (fase 3). A IA (ou as regras) propõe;
@@ -338,6 +342,8 @@ model Material {
   trace       String? // JSON: etapas da geração (anonimização, agentes, regras)
   createdAt   DateTime        @default(now())
   images      MaterialImage[]
+
+  @@index([studentId, createdAt])
 }
 
 // Imagem de um cartão do material (pictograma gerado pela OpenAI). O pedido
@@ -445,6 +451,8 @@ model Plan {
   closedReason           String?
   objectives             Objective[]
   reviews                PlanReview[]
+
+  @@index([studentId, status])
 }
 
 // Revisão do plano (seções 4, 6 e 17.9): o que a equipe decidiu, a data que
@@ -484,6 +492,8 @@ model Objective {
 
   activities   Activity[]
   diaryEntries DiaryEntry[]
+
+  @@index([planId])
 }
 
 // Atividade personalizada — item 17.4
@@ -516,6 +526,8 @@ model Activity {
 
   diaryEntries DiaryEntry[]
   image        ActivityImage?
+
+  @@index([studentId, status])
 }
 
 // Imagem de apoio gerada por IA (OpenAI) para uma atividade: sequência visual,
@@ -554,6 +566,8 @@ model DiaryEntry {
   authorId       String? // quem registrou de fato (usuário da sessão)
   authorName     String?
   createdAt      DateTime   @default(now())
+
+  @@index([studentId, date])
 }
 
 model TimelineEvent {
@@ -564,6 +578,8 @@ model TimelineEvent {
   type        String // avaliacao | plano | atendimento | reuniao | transferencia | alerta | conquista | recurso
   title       String
   description String?
+
+  @@index([studentId, date])
 }
 
 // Banco municipal de recursos inclusivos — item 13
@@ -611,6 +627,8 @@ model FamilyNote {
   date      DateTime @default(now())
   note      String
   author    String
+
+  @@index([studentId, date])
 }
 
 // Log de auditoria — item 14 (LGPD)
