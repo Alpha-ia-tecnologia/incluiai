@@ -71,6 +71,17 @@ export function getNavigation(role: string, studentIds: string[] = []): Navigati
   return [...links, help];
 }
 
+/** Os três atalhos da barra do celular (o resto fica em "Menu"): a equipe vai às aulas e ao planejamento; quem gere acompanha pelo Painel. */
+export function mobileBar(links: NavigationItem[]): NavigationItem[] {
+  if (links.length <= 4) return links;
+  const routine = links.filter((link) => link.section === "routine");
+  if (!links.some((link) => link.href === "/estudantes")) return routine.slice(0, 3);
+  const managing = links.some((link) => link.href === "/painel" && link.section === "management");
+  const wanted = (managing ? ["/", "/painel", "/estudantes"] : ["/", "/estudantes", "/planejamento"]).flatMap((href) => links.filter((link) => link.href === href));
+  const rest = routine.filter((link) => link.group !== "rodape" && link.group !== "topo" && !wanted.includes(link));
+  return [...wanted, ...rest].slice(0, 3);
+}
+
 /** Item ativo: o de endereço mais longo que contém a página atual. */
 export function activeItem(links: NavigationItem[], pathname: string): NavigationItem | null {
   return links.filter((link) => isActivePath(pathname, link.href, link.exact)).sort((a, b) => b.href.length - a.href.length)[0] ?? null;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getNavigation, isActivePath } from "./navigation.ts";
+import { getNavigation, isActivePath, mobileBar } from "./navigation.ts";
 
 const menu = (role, studentIds = []) => getNavigation(role, studentIds).map((link) => `${link.href}${link.section === "management" ? "*" : ""}`).join(" ");
 
@@ -17,6 +17,18 @@ test("menu de cada perfil", () => {
   assert.equal(menu("familia", ["a", "b"]), "/familia /jornada /assistente /calendario /ajuda");
   assert.equal(menu("terapeuta", ["a"]), "/terapeuta /jornada /assistente /calendario /ajuda");
   assert.equal(menu("plataforma"), "");
+});
+
+test("barra do celular: a professora vai às aulas, a gestão acompanha pelo Painel", () => {
+  const bar = (role, studentIds = []) => mobileBar(getNavigation(role, studentIds)).map((link) => link.href).join(" ");
+  assert.equal(bar("professor_aee"), "/ /estudantes /planejamento");
+  assert.equal(bar("professor_sala"), "/ /estudantes /planejamento");
+  assert.equal(bar("apoio"), "/ /estudantes /planejamento");
+  assert.equal(bar("coordenacao"), "/ /painel /estudantes");
+  assert.equal(bar("gestao"), "/ /painel /estudantes");
+  assert.equal(bar("secretaria"), "/ /painel /estudantes");
+  assert.equal(bar("familia", ["a"]), "/familia/a /jornada /assistente");
+  assert.equal(bar("terapeuta", ["a"]), "/terapeuta /jornada /assistente");
 });
 
 test("link ativo: a seção e as páginas dentro dela; o início só nele mesmo", () => {

@@ -48,6 +48,15 @@ const scrollInSteps = async (page, to) => {
 test.describe("moldura no celular", () => {
   test.use(PHONE);
 
+  test("barra de baixo: a professora tem Planejamento; a coordenação, o Painel", async ({ page }) => {
+    const shortcuts = async () => page.getByRole("navigation", { name: "Navegação no celular" }).getByRole("link").allTextContents();
+    await login(page, "professor_aee");
+    expect(await shortcuts()).toEqual(["Início", "Estudantes", "Planejamento"]);
+    await page.context().clearCookies();
+    await login(page, "coordenacao");
+    expect(await shortcuts()).toEqual(["Início", "Painel", "Estudantes"]);
+  });
+
   test("registro de aula: com um campo em foco, a navegação sai e o Salvar fica à vista", async ({ page }) => {
     await login(page, "professor_aee");
     await page.goto(`${await studentPath(page, DEMO_STUDENTS.dante.name)}/diario`);

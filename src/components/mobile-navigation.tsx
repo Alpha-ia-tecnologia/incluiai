@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { Menu, X } from "lucide-react";
-import { isActivePath, type NavigationItem } from "@/lib/navigation";
+import { isActivePath, mobileBar, type NavigationItem } from "@/lib/navigation";
 import { NAV_ICONS } from "./nav-icons";
 
 export function MobileNavigation({ links }: { links: NavigationItem[] }) {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
-  const primary = links.length > 4 ? links.filter((link) => link.section === "routine").slice(0, 3) : links;
+  const primary = mobileBar(links);
   const hasMore = links.length > primary.length;
   const active = (link: NavigationItem) => isActivePath(pathname, link.href, link.exact);
   return (
