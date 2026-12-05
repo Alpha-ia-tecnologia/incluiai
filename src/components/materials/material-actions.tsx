@@ -21,7 +21,7 @@ export function MaterialImagesButton({ studentId, materialId, missing }: { stude
   );
 }
 
-export function SendActivityButton({ studentId, materialId, index, title }: { studentId: string; materialId: string; index: number; title: string }) {
+export function SendActivityButton({ studentId, materialId, index, title, approved }: { studentId: string; materialId: string; index: number; title: string; approved: boolean }) {
   const [result, action] = useActionState(sendMaterialActivity.bind(null, studentId, materialId, index), null);
   const sent = Boolean(result?.ok);
   return (
@@ -29,7 +29,7 @@ export function SendActivityButton({ studentId, materialId, index, title }: { st
       <PendingButton className={BUTTON_CLS.quiet} pendingText="Levando a atividade…" disabled={sent}>
         <Send size={16} aria-hidden /> {sent ? "Já está em Atividade" : <>Levar para Atividade<span className="sr-only">: {title}</span></>}
       </PendingButton>
-      <div className={result ? "basis-full" : "contents"}><FormResult result={result} success="Levada para o passo Atividade, como sugestão para aceitar." /></div>
+      <div className={result ? "basis-full" : "contents"}><FormResult result={result} success={approved ? "Levada para o passo Atividade, já aceita: o material foi aprovado." : "Levada para o passo Atividade, como sugestão para aceitar."} /></div>
     </form>
   );
 }

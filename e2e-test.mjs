@@ -433,6 +433,21 @@ if (!ONLY_WAIT) {
     });
     check("criar material: abre a página do material (história social, com atividades para aplicar)",
       opened.path.startsWith(`${danteHref}/materiais/`) && opened.single && opened.kind && opened.title && opened.activities && opened.notice, JSON.stringify(opened));
+    // Material aprovado: a atividade levada dele já chega aceita, sem pedir outra aprovação.
+    const materialPath = opened.path;
+    await clickByText(page, "Aprovar para uso");
+    await until(page, () => document.body.innerText.includes("aprovado por"), { timeout: 20000 });
+    const carried = await page.evaluate(() => [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Levar para Atividade"))?.querySelector(".sr-only")?.textContent.replace(/^:\s*/, "") ?? "");
+    await clickByText(page, "Levar para Atividade");
+    await until(page, () => document.body.innerText.includes("Levada para o passo Atividade"), { timeout: 20000 });
+    await page.goto(`${BASE}${danteHref}/atividades`, { waitUntil: "networkidle2" });
+    const carriedCard = await page.evaluate((title) => {
+      const heading = [...document.querySelectorAll("h2, h3")].find((item) => item.textContent.trim() === title);
+      const card = heading?.closest(".ui-card");
+      return card ? { aceita: card.textContent.includes("Aceita"), aceitar: [...card.querySelectorAll("button")].some((button) => button.textContent.includes("Aceitar")) } : null;
+    }, carried);
+    check("material aprovado: a atividade levada dele chega aceita, sem segunda aprovação", Boolean(carried) && carriedCard?.aceita === true && carriedCard.aceitar === false, JSON.stringify({ carried, carriedCard }));
+    await page.goto(`${BASE}${materialPath}`, { waitUntil: "networkidle2" });
     await page.evaluate(() => [...document.querySelectorAll("a")].find((link) => link.textContent.includes("Voltar para os materiais"))?.click());
     await until(page, (before) => document.querySelectorAll("article[id^='material-']").length === before + 1, { timeout: 20000 }, materialsBefore);
     const gallery = await page.evaluate(() => [...document.querySelectorAll("article[id^='material-']")].map((item) => item.id));

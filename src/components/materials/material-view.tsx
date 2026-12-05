@@ -37,7 +37,7 @@ export function MaterialStatusBadge({ approved }: { approved: boolean }) {
   return <Badge tone={status.tone}>{approved ? <CircleCheck size={12} aria-hidden /> : null} {status.label}</Badge>;
 }
 
-function ActivityCard({ activity, index, studentId, materialId, printMode, canEdit }: { activity: MaterialActivity; index: number; studentId: string; materialId: string; printMode: boolean; canEdit: boolean }) {
+function ActivityCard({ activity, index, studentId, materialId, printMode, canEdit, approved }: { activity: MaterialActivity; index: number; studentId: string; materialId: string; printMode: boolean; canEdit: boolean; approved: boolean }) {
   const ContextIcon = activity.context === "casa" ? House : activity.context === "sala_comum" ? Users : Target;
   return (
     <li className="min-w-0 rounded-2xl border border-line bg-paper p-4 print:break-inside-avoid sm:p-5">
@@ -83,7 +83,7 @@ function ActivityCard({ activity, index, studentId, materialId, printMode, canEd
         <div className="min-w-0"><dt className="font-medium text-ink">Se não der certo</dt><dd className="text-ink-soft">{activity.planB}</dd></div>
         {activity.record ? <div className="min-w-0 sm:col-span-2"><dt className="font-medium text-ink">O que registrar depois</dt><dd className="text-ink-soft">{activity.record}</dd></div> : null}
       </dl>
-      {canEdit && !printMode ? <div className="mt-3"><SendActivityButton studentId={studentId} materialId={materialId} index={index} title={activity.title} /></div> : null}
+      {canEdit && !printMode ? <div className="mt-3"><SendActivityButton studentId={studentId} materialId={materialId} index={index} title={activity.title} approved={approved} /></div> : null}
     </li>
   );
 }
@@ -187,7 +187,7 @@ export function MaterialView({ studentId, material, objective, imagesOn, printMo
           </summary>
           <p className="mb-3 text-sm text-ink-soft">Propostas adaptadas ao perfil. Leve para Atividades a que for usar: ela segue o caminho de sempre (aceitar, aplicar e registrar a aula).</p>
           <ol className="grid min-w-0 gap-3">
-            {content.activities.map((activity, index) => <ActivityCard key={index} activity={activity} index={index} studentId={studentId} materialId={material.id} printMode={printMode} canEdit={canEdit} />)}
+            {content.activities.map((activity, index) => <ActivityCard key={index} activity={activity} index={index} studentId={studentId} materialId={material.id} printMode={printMode} canEdit={canEdit} approved={approved} />)}
           </ol>
         </details>
       ) : null}

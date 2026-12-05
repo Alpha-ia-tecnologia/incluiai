@@ -57,6 +57,13 @@ export type MaterialContent = {
   reviewNotes: string[];
 };
 
+/** A atividade levada de um material: se o material já foi aprovado, ela vale como aceita por quem o aprovou; senão, espera a aprovação como sugestão. */
+export function materialActivityDecision(material: { status: string; approvedBy: string | null; approvedAt: Date | null }) {
+  return material.status === "aprovado"
+    ? { status: "aceita" as const, decidedBy: material.approvedBy, decidedAt: material.approvedAt }
+    : { status: "sugerida" as const };
+}
+
 export function normalizeMaterialContent(value: unknown): MaterialContent {
   const raw = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const list = <T>(item: unknown): T[] => (Array.isArray(item) ? (item as T[]) : []);

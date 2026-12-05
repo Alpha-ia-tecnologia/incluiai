@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MATERIAL_KINDS, checkMaterial, finalizeMaterial, normalizeMaterialContent, profileAdaptations, rulesMaterial,
+  MATERIAL_KINDS, checkMaterial, finalizeMaterial, materialActivityDecision, normalizeMaterialContent, profileAdaptations, rulesMaterial,
 } from "./material-content.ts";
 
 const facts = (overrides = {}) => ({
@@ -122,4 +122,10 @@ test("por que assim: cada adaptação diz a base no perfil", () => {
   assert.ok(adaptations.every((item) => item.basis.startsWith("Como aprende") || item.basis.startsWith("Rotina")));
   assert.ok(adaptations.some((item) => /sonoro/.test(item.basis)));
   assert.ok(adaptations.some((item) => /Dinossauros/.test(item.text)));
+});
+
+test("atividade levada de material aprovado já chega aceita; de material à espera, chega sugerida", () => {
+  const approvedAt = new Date("2026-12-01T12:00:00Z");
+  assert.deepEqual(materialActivityDecision({ status: "aprovado", approvedBy: "Ana Souza", approvedAt }), { status: "aceita", decidedBy: "Ana Souza", decidedAt: approvedAt });
+  assert.deepEqual(materialActivityDecision({ status: "sugerido", approvedBy: null, approvedAt: null }), { status: "sugerida" });
 });

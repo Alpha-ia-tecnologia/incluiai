@@ -18,7 +18,7 @@ import { assertImagesAllowed } from "./images/save";
 import { UserError } from "./user-error";
 import { invalidateStudent } from "./invalidate";
 import {
-  MATERIAL_KIND_LABEL, checkMaterial, isMaterialKind, normalizeMaterialContent, rulesMaterial,
+  MATERIAL_KIND_LABEL, checkMaterial, isMaterialKind, materialActivityDecision, normalizeMaterialContent, rulesMaterial,
   type MaterialContent, type ProfileFacts,
 } from "./material-content";
 
@@ -158,7 +158,7 @@ export async function saveMaterialActivity(user: SessionUser, studentId: string,
     reviewNotes: content.reviewNotes,
     source: material.source === "ia" ? "ia" : "regras",
   };
-  const created = await prisma.activity.create({ data: { studentId, objectiveId: material.objectiveId, ...activityRow(card) } });
+  const created = await prisma.activity.create({ data: { studentId, objectiveId: material.objectiveId, ...activityRow(card), ...materialActivityDecision(material) } });
   await recordChange(user, studentId, AUDIT_ACTION.created, `Atividade a partir do material: ${activity.title}`);
   invalidateStudent(studentId);
   return created.id;
