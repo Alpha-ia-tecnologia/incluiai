@@ -33,7 +33,9 @@ function SheetContent({ sheet }: { sheet: PrintableSheet }) {
 
   if (sheet.kind === "worksheet") return <div className={styles.fields}>
     {sheet.fields.map((field, index) => <div key={`${field.label}-${index}`} className={styles.field}>
-      <p>{field.label}</p><div aria-label="Espaço para responder ou desenhar" className={styles.answerSpace}>
+      <p>{field.label}</p><div className={styles.answerSpace}>
+        {/* aria-label num div sem papel é proibido (axe): o aviso vai como texto para o leitor de tela, como na tabela. */}
+        <span className="sr-only">Espaço para responder ou desenhar</span>
         {Array.from({ length: field.lines ?? 2 }, (_, line) => <span key={line} className={styles.answerLine} />)}
       </div>
     </div>)}
