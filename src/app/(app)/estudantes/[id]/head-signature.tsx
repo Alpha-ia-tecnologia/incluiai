@@ -2,11 +2,11 @@ import Link from "next/link";
 import { db } from "@/lib/prisma";
 import { focusObjective, stepsFor } from "@/lib/support-steps";
 import { JOURNEY_SELECT, getStudentNextStep, journeyFacts } from "@/lib/student-journey";
-import { studentSituation, trailMarks } from "@/lib/student-situation";
+import { nextActions, studentSituation, trailMarks } from "@/lib/student-situation";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { HEAD_PART } from "@/components/student-head-parts";
 
-// O que o cabeçalho da ficha mostra para quem acompanha: o próximo passo, a
+// O que o cabeçalho da ficha mostra para quem acompanha: os próximos passos, a
 // situação mais urgente, a marca de cada aba da trilha e os degraus de apoio do
 // objetivo em foco. Três consultas, uma vez por ficha aberta.
 export async function loadRecordHead(studentId: string, status: string) {
@@ -25,6 +25,7 @@ export async function loadRecordHead(studentId: string, status: string) {
   const trends = objectives.map((objective) => ({ objectiveId: objective.id, trend: stepsFor(objective, entries).trend.trend }));
   const situation = studentSituation({ status, facts, next, plans, entries, trends });
   const marks = trailMarks({ facts, next, plans, entries });
+  const actions = nextActions({ facts, next, plans, entries });
   const focus = focusObjective(objectives, entries);
   const data = focus ? stepsFor(focus, entries) : null;
   const signature = focus && data ? (
@@ -38,5 +39,5 @@ export async function loadRecordHead(studentId: string, status: string) {
       <span className="max-2xl:hidden"><TrendChip reading={data.trend} /></span>
     </Link>
   ) : null;
-  return { next, situation, marks, signature };
+  return { next, actions, situation, marks, signature };
 }

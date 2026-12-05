@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getStudentNextStep } from "./student-journey.ts";
-import { compareSituation, journeyStage, studentSituation, trailMarks } from "./student-situation.ts";
+import { actionHere, getStudentNextStep } from "./student-journey.ts";
+import { compareSituation, journeyStage, nextActions, studentSituation, trailMarks } from "./student-situation.ts";
 
 const NOW = new Date("2026-12-03T15:00:00Z");
 const facts = (extra = {}) => ({ id: "e1", caseStudy: null, hasProfile: false, hasPlan: false, hasObjective: false, hasPreparedActivity: false, hasDiary: false, ...extra });
@@ -32,6 +32,32 @@ test("situação: revisão vencida, queda de participação e estudante fora do 
   const refusals = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"].map((iso) => day(iso, "recusou"));
   assert.equal(of(ready, { plans: [plan()], entries: refusals }).kind, "warn");
   assert.deepEqual(of(ready, { status: "transferido" }), { kind: "off", label: "Transferido", group: "inativo", rank: 5, weight: 0 });
+});
+
+test("próximos passos: o urgente vem antes da trilha, cada um para uma aba", () => {
+  // Como o Ravi da demonstração: revisão vencida, 34 dias sem registro e nenhuma atividade preparada.
+  const ravi = facts({ caseStudy: "concluido", hasProfile: true, hasPlan: true, hasObjective: true, hasDiary: true });
+  const overdue = plan({ reviewDate: new Date("2026-11-20T12:00:00Z") });
+  const actions = nextActions({ facts: ravi, next: getStudentNextStep(ravi), plans: [overdue], entries: [day("2026-10-30")], now: NOW });
+  assert.deepEqual(actions.map((action) => [action.short, action.href]), [
+    ["Registrar aula", "/estudantes/e1/diario"],
+    ["Revisar plano", "/estudantes/e1/ppi#revisao"],
+    ["Preparar atividade", "/estudantes/e1/atividades"],
+  ]);
+  assert.match(actions[0].description, /34 dias/);
+  assert.deepEqual(nextActions({ facts: ravi, next: getStudentNextStep(ravi), plans: [plan()], entries: [day("2026-11-28")], now: NOW }).map((action) => action.short), ["Preparar atividade"]);
+  // Na rotina, o registro atrasado e o passo da trilha levam à mesma aba: um botão só, com o aviso.
+  const routine = nextActions({ facts: ready, next: getStudentNextStep(ready), plans: [plan()], entries: [day("2026-11-02")], now: NOW });
+  assert.deepEqual(routine.map((action) => action.short), ["Registrar aula"]);
+  assert.match(routine[0].description, /31 dias/);
+});
+
+test("na aba do passo, o botão vira o passo seguinte", () => {
+  const actions = [{ href: "/estudantes/e1/diario", short: "Registrar aula" }, { href: "/estudantes/e1/ppi#revisao", short: "Revisar plano" }];
+  assert.equal(actionHere(actions, "/estudantes/e1")?.short, "Registrar aula");
+  assert.equal(actionHere(actions, "/estudantes/e1/diario")?.short, "Revisar plano");
+  assert.equal(actionHere(actions, "/estudantes/e1/ppi")?.short, "Registrar aula");
+  assert.equal(actionHere(actions.slice(0, 1), "/estudantes/e1/diario"), null);
 });
 
 test("etapa: a do próximo passo; na rotina de registros, Evolução", () => {

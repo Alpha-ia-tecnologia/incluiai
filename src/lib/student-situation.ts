@@ -1,6 +1,7 @@
 import { alertsFor, type ObjectiveTrend } from "./student-alerts.ts";
-import { JOURNEY_STEPS, LAST_STEP, STEP, type StudentJourneyInput, type StudentNextStep } from "./student-journey.ts";
+import { JOURNEY_STEPS, LAST_STEP, STEP, tabOf, type StudentJourneyInput, type StudentNextStep } from "./student-journey.ts";
 import { brDay, daysBetween } from "./dates.ts";
+import { plural } from "./format.ts";
 
 // A situação de cada estudante em poucas palavras, para a lista: o que pede
 // atenção vem primeiro, depois o que está em andamento, o que falta fazer e o que
@@ -53,6 +54,40 @@ export function studentSituation(input: {
   if (next.step === STEP.plano && facts.hasPlan) return situation("todo", "Objetivo a definir");
   if (next.step < LAST_STEP || !facts.hasDiary) return situation("todo", "A fazer");
   return situation("done", "Em dia");
+}
+
+/**
+ * Os próximos passos da ficha, do mais urgente ao da trilha, um por aba: o registro
+ * atrasado e a revisão vencida vêm antes, na mesma ordem da situação e como nas
+ * Pendências do Início. O primeiro é o botão principal da ficha e a ação da linha na lista.
+ */
+export function nextActions(input: { facts: StudentJourneyInput; next: StudentNextStep; plans: ReadonlyArray<PlanLike>; entries: ReadonlyArray<EntryLike>; now?: Date }): StudentNextStep[] {
+  const now = input.now ?? new Date();
+  const base = `/estudantes/${input.facts.id}`;
+  const daysSince = (date: Date) => daysBetween(brDay(date), brDay(now));
+  const alerts = alertsFor({ plans: input.plans, entries: input.entries, now });
+  const urgent: StudentNextStep[] = [];
+  const gap = alerts.find((alert) => alert.kind === "sem_registro");
+  if (gap) {
+    urgent.push({
+      href: `${base}/diario`,
+      label: "Registrar como foi a aula",
+      short: "Registrar aula",
+      description: `Faz ${daysSince(gap.since)} dias sem registro: conte como foram as últimas aulas para retomar o acompanhamento.`,
+      step: STEP.registro,
+    });
+  }
+  const overdue = alerts.find((alert) => alert.kind === "plano_vencido");
+  if (overdue) {
+    urgent.push({
+      href: `${base}/ppi#revisao`,
+      label: "Revisar o plano",
+      short: "Revisar plano",
+      description: `A revisão do plano venceu há ${plural(daysSince(overdue.since), "dia", "dias")}: veja com a equipe o que funcionou e ajuste os objetivos ou os prazos.`,
+      step: STEP.plano,
+    });
+  }
+  return [...urgent, input.next].filter((action, index, all) => all.findIndex((other) => tabOf(other.href) === tabOf(action.href)) === index);
 }
 
 /** Em que etapa da trilha o estudante está: a do próximo passo ou, na rotina de registros, Evolução. */

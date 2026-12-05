@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { studentScopeWhere } from "@/lib/policy";
 import { can, isAccountManager } from "@/lib/roles";
 import { JOURNEY_SELECT, STEP, getStudentNextStep, journeyFacts, type StudentNextStep } from "@/lib/student-journey";
-import { SITUATION_FILTERS, STAGE_FILTERS, compareSituation, journeyStage, studentSituation, type StudentSituation } from "@/lib/student-situation";
+import { SITUATION_FILTERS, STAGE_FILTERS, compareSituation, journeyStage, nextActions, studentSituation, type StudentSituation } from "@/lib/student-situation";
 import { focusObjective, stepsFor, type SupportStepsData } from "@/lib/support-steps";
 import { lessonLogHref } from "@/lib/lesson-log";
 import { formatDateShort } from "@/lib/dates";
@@ -93,7 +93,9 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     const trends = objectives.map((objective) => ({ objectiveId: objective.id, trend: stepsFor(objective, studentEntries).trend.trend }));
     const situation = studentSituation({ status: student.status, facts, next, plans: studentPlans, entries: studentEntries, trends, now });
     const lastRecord = studentEntries.reduce<Date | null>((last, entry) => (!last || entry.date > last ? entry.date : last), null);
-    return { student, facts, next, stage: journeyStage(facts, next), situation, steps: steps?.data.lessons.length ? steps : null, lastRecord };
+    // A ação da linha é o passo mais urgente, o mesmo botão principal da ficha.
+    const [first] = nextActions({ facts, next, plans: studentPlans, entries: studentEntries, now });
+    return { student, facts, next, first, stage: journeyStage(facts, next), situation, steps: steps?.data.lessons.length ? steps : null, lastRecord };
   });
   const stageCounts = new Map(STAGE_FILTERS.map((item) => [item.value, rows.filter((row) => row.stage.key === item.value).length]));
   const situationCounts = new Map(SITUATION_FILTERS.map((item) => [item.value, rows.filter((row) => row.situation.group === item.value).length]));
@@ -128,11 +130,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const canEdit = can(user.role, "editRecord");
   const canDossier = can(user.role, "dossier");
 
-  const rowAction = (studentId: string, next: StudentNextStep): RowAction => {
+  const rowAction = (studentId: string, next: StudentNextStep, first: StudentNextStep): RowAction => {
     const base = `/estudantes/${studentId}`;
     if (!nominal || !canEdit || action === "acompanhar") return { href: base, label: "Ver acompanhamento", icon: PART_ICONS.resumo };
     if (action === "preparar" && next.step >= STEP.atividade) return { href: `${base}/atividades`, label: "Preparar atividade", icon: PART_ICONS.atividade };
-    return { href: next.href, label: next.short, icon: STEP_ICONS[next.step] ?? PART_ICONS.resumo };
+    return { href: first.href, label: first.short, icon: STEP_ICONS[first.step] ?? PART_ICONS.resumo };
   };
   const rowMenu = (id: string, name: string, main: RowAction, size: "sm" | "md" = "sm") => {
     if (!nominal) return null;
@@ -274,8 +276,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     </tr>
                   </thead>
                   <tbody>
-                    {listed.map(({ student, next, stage, situation, steps, lastRecord }) => {
-                      const main = rowAction(student.id, next);
+                    {listed.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
+                      const main = rowAction(student.id, next, first);
                       return (
                         <tr key={student.id}>
                           <td>
@@ -303,8 +305,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 </table>
               ) : null}
               <ul className={`grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${showTable ? "xl:hidden" : ""}`}>
-                {listed.map(({ student, next, stage, situation, steps, lastRecord }) => {
-                  const main = rowAction(student.id, next);
+                {listed.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
+                  const main = rowAction(student.id, next, first);
                   return (
                     <li key={student.id}>
                       <article className="flex h-full min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper-raised p-4">

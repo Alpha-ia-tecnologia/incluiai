@@ -4,16 +4,15 @@ import { studentContext } from "@/lib/page-context";
 import { ageFrom, formatTime } from "@/lib/dates";
 import { STAGES, SHIFTS } from "@/lib/scale";
 import { can as allowed } from "@/lib/roles";
-import { JOURNEY_STEPS, STEP } from "@/lib/student-journey";
-import { lessonLogHref } from "@/lib/lesson-log";
-import { Avatar, Badge, ButtonLink, IconLink, StatusBadge } from "@/components/ui";
+import { Avatar, Badge, IconLink, StatusBadge } from "@/components/ui";
 import { MoreMenu } from "@/components/more-menu";
 import { menuItemCls } from "@/components/form-styles";
-import { ACTION_ICONS, PART_ICONS, TAB_ICONS } from "@/components/icons";
+import { ACTION_ICONS, PART_ICONS } from "@/components/icons";
 import { StudentTabs } from "@/components/student-tabs";
 import { StudentHead } from "@/components/student-head";
 import { HEAD_PART } from "@/components/student-head-parts";
 import { loadRecordHead } from "./head-signature";
+import { NextStepActions } from "./next-step-actions";
 
 export default async function StudentLayout({
   children,
@@ -26,9 +25,6 @@ export default async function StudentLayout({
   const { user, student, grant, can } = await studentContext(id);
   const head = can.edit ? await loadRecordHead(id, student.status) : null;
   const base = `/estudantes/${id}`;
-  const next = head?.next;
-  const nextPath = next ? JOURNEY_STEPS[next.step - 1].path : "";
-  const NextIcon = TAB_ICONS[nextPath] ?? PART_ICONS.registro;
   const urgent = head && (head.situation.kind === "late" || head.situation.kind === "warn" || head.situation.kind === "off") ? head.situation : null;
   const more = [
     { href: `${base}/linha-do-tempo`, label: "Ver a evolução", icon: PART_ICONS.evolucao },
@@ -54,15 +50,12 @@ export default async function StudentLayout({
             {student.accessibilityNotes ? <div className={`${HEAD_PART.detail} mt-1.5`}><Badge tone="mid">{student.accessibilityNotes}</Badge></div> : null}
           </div>
           {head?.signature ?? null}
-          {next ? (
+          {head ? (
             <div className={`${HEAD_PART.cta} flex basis-full flex-wrap items-center gap-2 2xl:basis-auto print:hidden`}>
               <MoreMenu text="Mais" label="Mais ações do estudante">
                 {more.map((item) => <Link key={item.href} href={item.href} className={menuItemCls}><item.icon size={16} aria-hidden /> {item.label}</Link>)}
               </MoreMenu>
-              {next.step !== STEP.plano ? <ButtonLink href={`${base}/ppi`} variant="quiet" icon={PART_ICONS.plano}>Abrir plano</ButtonLink> : null}
-              <ButtonLink href={next.step === STEP.registro ? lessonLogHref(id) : next.href} icon={NextIcon} title={next.description} className="max-sm:order-first">
-                <span className="sr-only">Próximo passo: </span>{next.short}
-              </ButtonLink>
+              <NextStepActions actions={head.actions} planHref={`${base}/ppi`} />
             </div>
           ) : null}
         </div>

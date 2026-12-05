@@ -66,6 +66,12 @@ export type StudentNextStep = {
   step: number;
 };
 
+/** O botão principal na aba aberta: o primeiro passo que leva a outra aba. Na aba do passo, o passo já está na tela. */
+export function actionHere<T extends { href: string }>(actions: readonly T[], pathname: string): T | null {
+  return actions.find((action) => tabOf(action.href) !== pathname) ?? null;
+}
+export const tabOf = (href: string) => href.split(/[?#]/)[0];
+
 export function getStudentNextStep(input: StudentJourneyInput): StudentNextStep {
   const base = `/estudantes/${input.id}`;
 
