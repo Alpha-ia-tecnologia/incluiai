@@ -1957,6 +1957,8 @@ if (!ONLY_WAIT) {
     check("vlibras: outros pedidos ao tradutor são bloqueados", review === 403 && sent.length === 1, `${review} ${sent.length}`);
     const elsewhere = await page.evaluate(async () => (await fetch("https://exemplo.com/coleta", { method: "POST", body: "texto" })).status);
     check("vlibras: envio de dados a outro site é bloqueado (fechado por padrão)", elsewhere === 403, String(elsewhere));
+    const inUrl = await page.evaluate(async () => (await fetch("https://exemplo.com/coleta?texto=Dante")).status);
+    check("vlibras: texto no endereço de um GET a outro site também é bloqueado", inUrl === 403, String(inUrl));
     const served = await fetch(`${VLIBRAS_ROOT}/vlibras-plugin.js`, { method: "HEAD", redirect: "manual" }).then((response) => response.headers.get("location") ?? "", () => "sem rede");
     warn(`vlibras: o governo trocou a versão do widget (conferida: ${VLIBRAS_CHECKED_VERSION}); confira de novo src/lib/vlibras-core.ts`, served.includes(`@v${VLIBRAS_CHECKED_VERSION}/`), served);
     check("vlibras: sem erros de cliente", errors.length === 0, errors.join("; "));

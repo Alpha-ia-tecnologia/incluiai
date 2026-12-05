@@ -18,6 +18,18 @@ test("cada pedido: tradução, bloqueado, estatística ou outro (fechado por pad
   assert.equal(requestKind("http://[::1", "POST", here), "outro");
 });
 
+test("leitura também fecha: só a própria plataforma e os endereços do VLibras (texto na URL não sai)", () => {
+  const here = "https://incluiedu.municipio.gov.br";
+  assert.equal(requestKind("https://exemplo.com/coleta?texto=Dante", "GET", here), "bloqueado");
+  assert.equal(requestKind("https://cdn.jsdelivr.net/npm/outra-coisa", "GET", here), "bloqueado");
+  assert.equal(requestKind("https://vlibras.gov.br.exemplo.com/app", "HEAD", here), "bloqueado");
+  assert.equal(requestKind("https://vlibras.gov.br/app/unity/index.html?v=7.12.3", "HEAD", here), "outro");
+  assert.equal(requestKind("https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@v7.12.3/app/vlibras-plugin-app.js", "GET", here), "outro");
+  assert.equal(requestKind("https://dicionario2.vlibras.gov.br/static/BUNDLES/CASA", "GET", here), "outro");
+  assert.equal(requestKind(`${here}/api/busca?q=Dante`, "GET", here), "outro");
+  assert.equal(requestKind("/api/busca?q=Dante", "GET", here), "outro");
+});
+
 test("corpo do pedido: só o formato conferido passa", () => {
   assert.equal(translationText('{"text":"Olá"}'), "Olá");
   assert.equal(translationText("{\"texto\":\"Olá\"}"), null);

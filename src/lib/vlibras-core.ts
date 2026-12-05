@@ -1,7 +1,10 @@
 // Conferido no código do widget desta versão: o texto vai para o tradutor do governo
 // num fetch POST com o corpo {"text": "..."}, e uma amostra das aberturas vai
 // para o PostHog (estatística de uso, nos Estados Unidos) com o endereço da página.
-export const VLIBRAS_CHECKED_VERSION = "7.12.2";
+// A página só pede, por fetch, ao vlibras.gov.br e ao tradutor; o avatar baixa os
+// sinais (dicionario2) de dentro do quadro dele. O servidor do governo sempre entrega
+// a versão mais nova: o teste de ponta a ponta avisa quando ela muda, para conferir de novo.
+export const VLIBRAS_CHECKED_VERSION = "7.12.3";
 
 // O widget vem do endereço oficial: o avatar roda numa página HTML (unity/index.html)
 // que só o servidor do governo entrega como página (o jsDelivr a entrega como texto).
@@ -9,6 +12,9 @@ export const VLIBRAS_ROOT = "https://vlibras.gov.br/app";
 
 const TRANSLATOR_HOSTS = new Set(["traducao2.vlibras.gov.br", "traducao2-dth.vlibras.gov.br"]);
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
+// Leitura também é fechada por padrão: texto na URL de um GET sai do mesmo jeito.
+const WIDGET_HOSTS = new Set(["vlibras.gov.br", "dicionario2.vlibras.gov.br"]);
+const widgetFile = (url: URL) => WIDGET_HOSTS.has(url.hostname) || (url.hostname === "cdn.jsdelivr.net" && url.pathname.startsWith("/gh/spbgovbr-vlibras/"));
 
 export type RequestKind = "traducao" | "bloqueado" | "analytics" | "outro";
 
@@ -22,8 +28,8 @@ export function requestKind(url: string, method = "GET", origin = "https://plata
   if (parsed.hostname === "posthog.com" || parsed.hostname.endsWith(".posthog.com")) return "analytics";
   const verb = method.toUpperCase();
   if (TRANSLATOR_HOSTS.has(parsed.hostname)) return parsed.pathname.replace(/\/$/, "") === "/translate" && verb === "POST" ? "traducao" : "bloqueado";
-  if (parsed.origin === new URL(origin).origin || READS.has(verb)) return "outro";
-  return "bloqueado";
+  if (parsed.origin === new URL(origin).origin) return "outro";
+  return READS.has(verb) && parsed.protocol === "https:" && widgetFile(parsed) ? "outro" : "bloqueado";
 }
 
 export function translationText(body: unknown): string | null {
