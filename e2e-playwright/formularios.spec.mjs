@@ -57,6 +57,24 @@ test.describe("formulários", () => {
     await expect(field).toHaveValue(caseText);
   });
 
+  test("planejamento DUA: sem conexão avisa, e salva sozinho quando a conexão volta", async ({ page, context }) => {
+    await login(page, "professor_sala");
+    await page.goto("/planejamento");
+    await page.locator("#novo-titulo").fill(`Teste Playwright DUA ${Date.now().toString(36)}`);
+    await page.getByRole("button", { name: "Começar o planejamento" }).click();
+    const objective = page.locator("#dua-objetivo");
+    await expect(objective).toBeVisible();
+
+    await context.setOffline(true);
+    await objective.fill("Objetivo escrito com a internet caída.");
+    await expect(page.getByRole("alert").filter({ hasText: "Não foi possível salvar" })).toBeVisible();
+
+    await context.setOffline(false);
+    await expect(page.getByRole("status").filter({ hasText: "Tudo salvo" })).toBeVisible();
+    await page.reload();
+    await expect(page.locator("#dua-objetivo")).toHaveValue("Objetivo escrito com a internet caída.");
+  });
+
   test("salvar com sucesso limpa o formulário de cadastro", async ({ page }) => {
     await login(page, "secretaria");
     await page.goto("/cadastros");

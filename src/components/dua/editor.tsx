@@ -14,6 +14,8 @@ import { StepReview } from "./step-review";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { EDITOR_STEPS as STEPS, STEP_PARAM, stepToParam } from "./editor-steps";
 
+const OFFLINE = "a conexão caiu. O que você escreveu continua aqui e será salvo quando a internet voltar.";
+
 type SaveStatus = { kind: "salvo"; at: string | null } | { kind: "alterado" } | { kind: "salvando" } | { kind: "erro"; message: string } | { kind: "conflito"; byName: string; at: string; content: DuaContent; revision: number } | { kind: "validado"; message: string };
 
 export type EditorProps = {
@@ -56,7 +58,15 @@ export function DuaEditor(props: EditorProps) {
     const snapshot = latest.current;
     setStatus({ kind: "salvando" });
     const work = (async () => {
-      const result = await saveDuaDraft({ planningId: props.planningId, version: props.version, revision: revision.current, content: snapshot });
+      let result: Awaited<ReturnType<typeof saveDuaDraft>>;
+      try {
+        result = await saveDuaDraft({ planningId: props.planningId, version: props.version, revision: revision.current, content: snapshot });
+      } catch {
+        // A resposta não chegou (internet caiu): continua com alterações a salvar, avisa e tenta de novo quando a conexão voltar.
+        dirty.current = true;
+        setStatus({ kind: "erro", message: OFFLINE });
+        return;
+      }
       if (!result.ok) {
         dirty.current = true;
         setStatus({ kind: "erro", message: result.message });
@@ -74,8 +84,11 @@ export function DuaEditor(props: EditorProps) {
       }
     })();
     saving.current = work;
-    await work;
-    saving.current = null;
+    try {
+      await work;
+    } finally {
+      saving.current = null;
+    }
   }, [props.planningId, props.version]);
 
   const flush = useCallback(async () => {
@@ -109,6 +122,12 @@ export function DuaEditor(props: EditorProps) {
   }, []);
 
   useEffect(() => {
+    const retry = () => { if (dirty.current) void save(); };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [save]);
+
+  useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     headingRef.current?.focus();
     const url = new URL(window.location.href);
@@ -134,7 +153,7 @@ export function DuaEditor(props: EditorProps) {
 
   function openNewVersion() {
     startOpening(async () => {
-      const result = await openDuaNewVersion({ planningId: props.planningId });
+      const result = await openDuaNewVersion({ planningId: props.planningId }).catch(() => ({ ok: false as const, message: OFFLINE }));
       if (result.ok) router.refresh();
       else setStatus({ kind: "erro", message: result.message });
     });
