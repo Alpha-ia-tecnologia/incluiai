@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import type { ActionResult } from "@/lib/action-result";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { NO_CONNECTION, type ActionResult } from "@/lib/action-result";
 
 type SubmitOptions<T> = {
   message?: string | ((value: T) => string);
@@ -17,7 +17,14 @@ export function useActionResult<T = void>() {
 
   function submit(call: () => Promise<ActionResult<T>>, options: SubmitOptions<T> = {}) {
     start(async () => {
-      const outcome = await call();
+      let outcome: ActionResult<T>;
+      try {
+        outcome = await call();
+      } catch (error) {
+        // Redirecionamento do servidor segue para o Next; o resto é a resposta que não chegou.
+        unstable_rethrow(error);
+        outcome = { ok: false, message: NO_CONNECTION };
+      }
       if (!outcome.ok) {
         setResult(outcome);
         return;

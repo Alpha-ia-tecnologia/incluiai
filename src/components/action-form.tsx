@@ -1,17 +1,48 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
-import type { ActionResult } from "@/lib/action-result";
+import { createContext, startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { NO_CONNECTION, type ActionResult } from "@/lib/action-result";
 import { FormResult } from "@/components/form-kit";
 
 type FormAction = (previous: ActionResult<unknown> | null, formData: FormData) => Promise<ActionResult<unknown>>;
 
+/** O envio em andamento de um ActionForm, para o PendingButton: o useFormStatus só enxerga `<form action>`. */
+export const ActionFormStatus = createContext<{ pending: boolean; data: FormData | null } | null>(null);
+
+// O envio vai pelo onSubmit, e não por `<form action>`: com action, o React devolve os campos ao valor inicial
+// ao fim de todo envio, e um salvamento que falhava (sessão encerrada, conexão caída) apagava o que foi escrito.
+// Aqui os campos só voltam ao valor salvo quando o salvamento dá certo.
 export function ActionForm({ action, success, className, children }: { action: FormAction; success?: string; className?: string; children: ReactNode }) {
-  const [result, formAction] = useActionState(action, null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [sent, setSent] = useState<FormData | null>(null);
+  const [result, formAction, pending] = useActionState(async (previous: ActionResult<unknown> | null, formData: FormData): Promise<ActionResult<unknown>> => {
+    try {
+      return await action(previous, formData);
+    } catch (error) {
+      // Redirecionamento do servidor segue para o Next; o resto é a resposta que não chegou.
+      unstable_rethrow(error);
+      return { ok: false, message: NO_CONNECTION };
+    }
+  }, null);
+
+  useEffect(() => {
+    if (result?.ok) formRef.current?.reset();
+  }, [result]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    setSent(formData);
+    startTransition(() => formAction(formData));
+  }
+
   return (
-    <form action={formAction} className={className}>
-      {children}
-      <FormResult result={result} success={success} />
-    </form>
+    <ActionFormStatus value={{ pending, data: pending ? sent : null }}>
+      <form ref={formRef} onSubmit={submit} className={className}>
+        {children}
+        <FormResult result={result} success={success} />
+      </form>
+    </ActionFormStatus>
   );
 }

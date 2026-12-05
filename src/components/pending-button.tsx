@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
+import { ActionFormStatus } from "@/components/action-form";
 import { InlineWait, type InlineScene } from "@/components/garden-wait/garden-wait";
 import { inlineCaption } from "@/lib/assistant/garden-scenes";
 
@@ -30,7 +31,11 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   wait?: InlineScene;
   imagesField?: string;
 }) {
-  const { pending, data } = useFormStatus();
+  // Dentro de um ActionForm o envio vai pelo onSubmit, que o useFormStatus não enxerga.
+  const status = useFormStatus();
+  const actionForm = useContext(ActionFormStatus);
+  const pending = status.pending || Boolean(actionForm?.pending);
+  const data = status.data ?? actionForm?.data ?? null;
   const statusRef = useRef<HTMLParagraphElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const focusInCard = useRef(false);

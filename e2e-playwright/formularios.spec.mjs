@@ -1,0 +1,71 @@
+import { expect, test } from "@playwright/test";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_STUDENTS } from "../prisma/demo-data.mjs";
+import { SESSION_ENDED } from "../src/lib/action-result.ts";
+import { CONTENT_ID } from "../src/lib/landmarks.ts";
+
+async function login(page, role) {
+  await page.goto("/login");
+  await page.locator("#email").fill(DEMO_ACCOUNTS[role].email);
+  await page.locator("#password").fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: /Entrar/ }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+}
+
+async function studentPath(page, name) {
+  await page.goto(`/estudantes?q=${encodeURIComponent(name)}`);
+  const href = await page.locator("main a[data-student-link]", { hasText: name }).first().getAttribute("href");
+  return href.match(/^\/estudantes\/[^/?#]+/)[0];
+}
+
+test.describe("formulários", () => {
+  test("salvar que falha mantém o que foi escrito", async ({ page, context }) => {
+    await login(page, "professor_aee");
+    // O estudo de caso do Ravi está em andamento (o de Dante já foi concluído e aparece como relatório).
+    await page.goto(`${await studentPath(page, DEMO_STUDENTS.ravi.name)}/estudo-de-caso`);
+    const field = page.locator(`#${CONTENT_ID} form textarea:visible`).first();
+    const typed = `Texto escrito antes de a sessão cair ${Date.now().toString(36)}`;
+    await field.fill(typed);
+
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Salvar rascunho" }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: SESSION_ENDED })).toBeVisible();
+    await expect(field).toHaveValue(typed);
+  });
+
+  test("sem conexão ao salvar: aviso no formulário, que continua na tela com o que foi escrito", async ({ page }) => {
+    await login(page, "professor_aee");
+    await page.goto(`${await studentPath(page, DEMO_STUDENTS.dante.name)}/atendimentos-aee`);
+    const note = page.locator('form textarea[name="note"]');
+    const typed = `Observação escrita sem internet ${Date.now().toString(36)}`;
+    await note.fill(typed);
+    // Só o envio cai: a ação do servidor (POST com Next-Action) não chega.
+    await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort("internetdisconnected") : route.continue()));
+    await page.getByRole("button", { name: "Registrar atendimento" }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Não foi possível confirmar o salvamento" })).toBeVisible();
+    await expect(note).toHaveValue(typed);
+
+    // O estudo de caso do Ravi está em andamento (o de Dante já foi concluído e aparece como relatório).
+    await page.goto(`${await studentPath(page, DEMO_STUDENTS.ravi.name)}/estudo-de-caso`);
+    const field = page.locator(`#${CONTENT_ID} form textarea:visible`).first();
+    const caseText = `Estudo de caso escrito sem internet ${Date.now().toString(36)}`;
+    await field.fill(caseText);
+    await page.getByRole("button", { name: "Salvar rascunho" }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Não foi possível confirmar o salvamento" })).toBeVisible();
+    await expect(field).toHaveValue(caseText);
+  });
+
+  test("salvar com sucesso limpa o formulário de cadastro", async ({ page }) => {
+    await login(page, "secretaria");
+    await page.goto("/cadastros");
+    const name = `EMEF Teste Formulário ${Date.now().toString(36)}`;
+    await page.locator("#school-name").fill(name);
+    await page.locator("#nova-escola select").selectOption({ label: "Zona urbana" });
+    await page.getByRole("button", { name: "Salvar escola" }).click();
+
+    await expect(page.locator(`#${CONTENT_ID} table`)).toContainText(name);
+    await expect(page.locator("#school-name")).toHaveValue("");
+  });
+});
