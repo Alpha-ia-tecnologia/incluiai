@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Lightbulb, ShieldCheck, UserCheck } from "lucide-react";
 import { REASSESS_WEEKS, smallNumber } from "@/lib/assessment";
+import { ADOPTION_RECENT_DAYS } from "@/lib/adoption";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { PERIODS, type Dashboard } from "@/lib/dashboard";
 import { formatDate } from "@/lib/dates";
@@ -22,11 +23,11 @@ type Dua = Awaited<ReturnType<typeof duaIndicators>>;
 
 const ACCESS_LABELS: Record<string, string> = { [AUDIT_ACTION.viewed]: "Consultas", [AUDIT_ACTION.created]: "Inclusões", [AUDIT_ACTION.edited]: "Alterações", [AUDIT_ACTION.sent]: "Envios a outros serviços" };
 
-function CardHeader({ title, hint, help, href, linkLabel }: { title: string; hint?: string; help?: ReactNode; href?: string; linkLabel?: string }) {
+function CardHeader({ title, titleId, hint, help, href, linkLabel }: { title: string; titleId?: string; hint?: string; help?: ReactNode; href?: string; linkLabel?: string }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="text-base font-medium tracking-tight text-ink">{title}</h3>
+        <h3 id={titleId} className="text-base font-medium tracking-tight text-ink">{title}</h3>
         {hint ? <p className="mt-1 text-sm leading-relaxed text-ink-soft">{hint}</p> : null}
         {help ? <HowToRead>{help}</HowToRead> : null}
       </div>
@@ -270,7 +271,7 @@ export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanD
             ) : null}
           </div>
           <section id="ia" aria-labelledby="ia-titulo" className="dash-card min-w-0 scroll-mt-24">
-            <CardHeader title="Uso da IA" hint={PERIODS[scope.period]} />
+            <CardHeader title="Uso da IA" titleId="ia-titulo" hint={PERIODS[scope.period]} />
             <Assurances className="-mt-1 mb-3" label="Cuidados com a IA" items={[{ icon: UserCheck, text: "A IA propõe, o professor decide" }, { icon: ShieldCheck, text: "Dados pessoais saem como marcadores" }]} />
             <dl className="divide-y divide-line">
               <AiStat label="Planos propostos pela IA" value={ai.planProposals.ia} detail={`${plural(ai.planProposals.regras, "proposto", "propostos")} pelas regras da plataforma`} />
@@ -420,11 +421,83 @@ export function FamilyView({ data }: { data: Dashboard }) {
   );
 }
 
+type AdoptionRow = NonNullable<Dashboard["team"]["adoption"]>["rows"][number];
+
+// Uso e adesão por escola: se as contas estão em uso e onde falta o primeiro acesso ou a formação.
+// Tabela a partir de md; no celular, cada escola vira um bloco com os quatro números, sem rolar de lado.
+function AdoptionTable({ rows, total }: { rows: AdoptionRow[]; total: AdoptionRow | null }) {
+  const columns = [`Contas ativas`, `Entraram em ${ADOPTION_RECENT_DAYS} dias`, "Ainda não entraram", "Famílias que já entraram"];
+  const values = (row: AdoptionRow): ReactNode[] => [
+    row.accounts,
+    <>{row.recent}{row.accounts ? <span className="ml-1 text-ink-soft">({Math.round((row.recent / row.accounts) * 100)}%)</span> : null}</>,
+    row.neverEntered,
+    row.families ? `${row.familiesEntered} de ${row.families}` : <span className="text-ink-soft">—</span>,
+  ];
+  const all = total ? [...rows, total] : rows;
+  return (
+    <>
+      <div className="overflow-x-auto max-md:hidden">
+        <table data-adesao className="w-full min-w-[36rem] text-sm">
+          <caption className="sr-only">Uso e adesão por escola</caption>
+          <thead>
+            <tr className="text-sm text-ink-soft">
+              <th scope="col" className="pb-2.5 text-left font-normal">Escola</th>
+              {columns.map((column) => <th key={column} scope="col" className="pb-2.5 pl-2 text-right font-normal">{column}</th>)}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line border-t border-line">
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row" className="py-3 pr-2 text-left font-normal">{row.label}</th>
+                {values(row).map((value, index) => <td key={columns[index]} className="py-3 pl-2 text-right tabular-nums">{value}</td>)}
+              </tr>
+            ))}
+          </tbody>
+          {total ? (
+            <tfoot className="border-t-2 border-line font-medium">
+              <tr>
+                <th scope="row" className="py-3 pr-2 text-left font-medium">{total.label}</th>
+                {values(total).map((value, index) => <td key={columns[index]} className="py-3 pl-2 text-right tabular-nums">{value}</td>)}
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+      </div>
+      <ul aria-label="Uso e adesão por escola" className="divide-y divide-line border-t border-line md:hidden">
+        {all.map((row) => (
+          <li key={row.key} className={`py-3 ${row === total ? "border-t-2" : ""}`}>
+            <p className={`text-sm text-ink ${row === total ? "font-semibold" : "font-medium"}`}>{row.label}</p>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+              {values(row).map((value, index) => (
+                <div key={columns[index]} className="min-w-0">
+                  <dt className="text-sm text-ink-soft">{columns[index]}</dt>
+                  <dd className="text-sm font-medium tabular-nums text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function TeamView({ data, periodText }: { data: Dashboard; periodText: string }) {
   const { team, scope } = data;
   return (
     <View id="equipe" title="Equipe e privacidade">
       <div className="dash-board grid gap-3.5 lg:grid-cols-2">
+        {team.adoption ? (
+          <section id="adesao" aria-labelledby="adesao-titulo" className="dash-card min-w-0 scroll-mt-24 lg:col-span-2">
+            <CardHeader
+              title="Uso e adesão por escola"
+              titleId="adesao-titulo"
+              hint="Só contas ativas. A equipe conta na escola dela; a família e o terapeuta, na escola do estudante."
+              help={<>&ldquo;Entraram em {ADOPTION_RECENT_DAYS} dias&rdquo; vale para os últimos {ADOPTION_RECENT_DAYS} dias, qualquer que seja o período escolhido. &ldquo;Ainda não entraram&rdquo; são contas que nunca fizeram o primeiro acesso: vale reenviar a senha ou marcar uma formação. A família com filhos em duas escolas aparece nas duas, e o total a conta uma vez.</>}
+            />
+            <AdoptionTable rows={team.adoption.rows} total={team.adoption.total} />
+          </section>
+        ) : null}
         <div className="dash-card">
           <CardHeader title="Pessoas com acesso" hint={scope.schoolId ? "Equipe da escola, famílias e terapeutas dos estudantes" : "Todos os usuários da rede"} />
           <BarList rows={team.byRole.map((row) => ({ ...row, label: roleLabel(row.key, { short: true }) }))} empty="Nenhum usuário cadastrado." />

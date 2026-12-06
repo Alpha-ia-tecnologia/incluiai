@@ -72,6 +72,16 @@ async function typeOther(page, legend, text) {
   await input.asElement().type(text);
 }
 
+// Uma linha da tabela "Uso e adesão por escola" (Painel, vista Equipe), já como números.
+async function adoptionRow(page, label) {
+  return page.evaluate((wanted) => {
+    const row = [...document.querySelectorAll("[data-adesao] tbody tr, [data-adesao] tfoot tr")].find((tr) => tr.querySelector("th")?.textContent.trim() === wanted);
+    if (!row) return null;
+    const [accounts, recent, never, families] = [...row.querySelectorAll("td")].map((td) => td.textContent.trim());
+    return { accounts: Number(accounts), recent: parseInt(recent, 10), never: Number(never), families };
+  }, label);
+}
+
 async function activitiesForm(page) {
   return page.evaluate(() => {
     const text = document.body.innerText;
@@ -942,6 +952,16 @@ if (!ONLY_WAIT) {
       if (found.length) leaks.push(`${href}: ${found.join(", ")}`);
     }
     check("secretaria: nenhuma vista do painel mostra nome de estudante nem fornecedor de IA", views.length === 7 && leaks.length === 0, leaks.join(" | ") || `${views.length} vistas`);
+    await page.goto(`${BASE}/painel?vista=equipe`, { waitUntil: "networkidle2" });
+    const adoptionLabels = await page.$$eval("[data-adesao] tbody th, [data-adesao] tfoot th", (cells) => cells.map((cell) => cell.textContent.trim()));
+    check("painel (Secretaria): uso e adesão de cada escola, das contas sem escola e da rede toda", JSON.stringify(adoptionLabels) === JSON.stringify([DEMO_SCHOOL, "EMEF Paulo Freire", "Secretaria e contas sem escola", "Toda a rede"]), JSON.stringify(adoptionLabels));
+    const ownRow = await adoptionRow(page, "Secretaria e contas sem escola");
+    check("painel (Secretaria): quem acabou de entrar conta em Entraram em 30 dias", ownRow?.accounts >= 1 && ownRow.recent >= 1, JSON.stringify(ownRow));
+    if (otherSchoolId) {
+      await page.goto(`${BASE}/painel?vista=equipe&escola=${otherSchoolId}`, { waitUntil: "networkidle2" });
+      const scoped = await page.$$eval("[data-adesao] tbody th, [data-adesao] tfoot th", (cells) => cells.map((cell) => cell.textContent.trim()));
+      check("painel (Secretaria): com uma escola no recorte, só a linha dela e sem o total", JSON.stringify(scoped) === JSON.stringify(["EMEF Paulo Freire"]), JSON.stringify(scoped));
+    }
     await page.goto(`${BASE}/painel?vista=perfil&periodo=tudo`, { waitUntil: "networkidle2" });
     check("painel: banco de práticas agregado", (await contentText(page)).toLowerCase().includes("banco de práticas por perfil"));
     const aiLink = Boolean(await page.$('a[href="/configuracao-ia"]'));
@@ -1564,6 +1584,15 @@ if (!ONLY_WAIT) {
       }
     };
     const { ctx, page, errors } = await newSession();
+    // A Secretaria acompanha a conta nova na tabela de uso e adesão da escola.
+    const network = await newSession();
+    await login(network.page, "secretaria");
+    const schoolAdoption = async () => {
+      await network.page.goto(`${BASE}/painel?vista=equipe`, { waitUntil: "networkidle2" });
+      return adoptionRow(network.page, DEMO_SCHOOL);
+    };
+    const adoptionBefore = await schoolAdoption();
+    const familiesOf = (row) => (row?.families ?? "").match(/^(\d+) de (\d+)$/)?.slice(1).map(Number) ?? [0, 0];
     await login(page, "coordenacao");
     await page.goto(`${BASE}/usuarios`, { waitUntil: "networkidle2" });
     const list = await textOf(page);
@@ -1583,6 +1612,13 @@ if (!ONLY_WAIT) {
     await appears(page, "#senha-temporaria", 20000);
     const temp = (await page.$eval("#senha-temporaria", (item) => item.textContent).catch(() => "")).trim();
     check("contas: cria a família com senha temporária", TEMPORARY_PASSWORD_PATTERN.test(temp), `senha=${temp}`);
+    const adoptionCreated = await schoolAdoption();
+    const [enteredBefore, familiesBefore] = familiesOf(adoptionBefore);
+    check(
+      "adesão: a conta nova conta na escola e ainda não entrou",
+      adoptionCreated?.accounts === adoptionBefore?.accounts + 1 && adoptionCreated.never === adoptionBefore.never + 1 && adoptionCreated.families === `${enteredBefore} de ${familiesBefore + 1}`,
+      `${JSON.stringify(adoptionBefore)} → ${JSON.stringify(adoptionCreated)}`,
+    );
     const accountHref = await page.evaluate(() => [...document.querySelectorAll('main a[href^="/usuarios/"]')].map((link) => link.getAttribute("href")).find((href) => /^\/usuarios\/(?!nova$)[^/?#]+$/.test(href)) ?? "");
 
     const family = await newSession();
@@ -1601,6 +1637,12 @@ if (!ONLY_WAIT) {
     await settle(family.page);
     const children = await family.page.$$eval('main a[href^="/familia/"]', (links) => links.length).catch(() => 0);
     check("contas: a família entra e escolhe entre os dois filhos", new URL(family.page.url()).pathname === "/familia" && children === 2, `url=${family.page.url()} filhos=${children}`);
+    const adoptionEntered = await schoolAdoption();
+    check(
+      "adesão: depois do primeiro acesso, a família entrou nos últimos 30 dias",
+      adoptionEntered?.never === adoptionBefore?.never && adoptionEntered.recent === adoptionCreated?.recent + 1 && adoptionEntered.families === `${enteredBefore + 1} de ${familiesBefore + 1}`,
+      `${JSON.stringify(adoptionCreated)} → ${JSON.stringify(adoptionEntered)}`,
+    );
 
     await family.page.goto(`${BASE}/conta/seguranca`, { waitUntil: "networkidle2" });
     await fillPasswords(family.page, "outra frase bem comprida", "senha errada aqui");
@@ -1632,6 +1674,10 @@ if (!ONLY_WAIT) {
     await login(blocked.page, email, { password: temp2 });
     check("contas: conta desativada não entra", (await textOf(blocked.page)).includes("Esta conta está desativada"), `url=${blocked.page.url()}`);
     await blocked.ctx.close();
+    const adoptionDeactivated = await schoolAdoption();
+    check("adesão: a conta desativada sai da contagem", adoptionDeactivated?.accounts === adoptionBefore?.accounts && adoptionDeactivated.families === adoptionBefore.families, `${JSON.stringify(adoptionBefore)} → ${JSON.stringify(adoptionDeactivated)}`);
+    check("adesão: sem erros de cliente", network.errors.length === 0, network.errors.join("; "));
+    await network.ctx.close();
     check("contas: sem erros de cliente", errors.length === 0 && family.errors.length === 0, [...errors, ...family.errors].join("; "));
     await family.ctx.close();
     await ctx.close();

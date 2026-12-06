@@ -17,6 +17,7 @@ import { parseJson, splitItems, readList } from "./format";
 import { aiProviders } from "./agents/capabilities";
 import { usesAac } from "./pedagogy-rules";
 import { MATERIAL_KINDS } from "./material-content";
+import { adoptionBySchool } from "./adoption";
 import { DAY_MS, MONTH_NAMES, MONTH_SHORT, brYmd, formatDateShort, isPastDay, monthIndex, monthOfIndex, monthStart } from "./dates";
 import { ACTIVITY_STATUS, BARRIERS, CHANNELS, CONTEXTS, CRITERION_MET, DIMENSIONS, PARTICIPATION, PREPARED_ACTIVITY_STATUSES, SENSORY_AREAS, SENSORY_LABELS, STAGES, TREND, shortOf, type Term, type Tone } from "./scale";
 
@@ -122,7 +123,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
   const schoolId = fixed ?? (network && schools.some((school) => school.id === requested) ? requested : null);
   const studentWhere = { status: "ativo", ...(schoolId ? { schoolId } : {}) };
 
-  const [students, classCount, users, accessByAction, actors, proposals, images, resources, resourceActivities] = await Promise.all([
+  const [students, classCount, users, accessByAction, actors, proposals, images, resources, resourceActivities, networkStudents] = await Promise.all([
     prisma.student.findMany({
       where: studentWhere,
       orderBy: { name: "asc" },
@@ -142,14 +143,17 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       },
     }),
     prisma.schoolClass.count({ where: schoolId ? { schoolId } : {} }),
-    prisma.user.findMany({ select: { role: true, schoolId: true, studentId: true, studentLinks: { select: { studentId: true } } } })
-      .then((rows) => rows.map((row) => ({ role: row.role, schoolId: row.schoolId, studentIds: linkedStudentIds(row) }))),
+    // Só contas ativas: a desativada não entra, não é paga e não conta como acesso da família.
+    prisma.user.findMany({ where: { deactivatedAt: null }, select: { role: true, schoolId: true, studentId: true, lastLoginAt: true, studentLinks: { select: { studentId: true } } } })
+      .then((rows) => rows.map((row) => ({ role: row.role, schoolId: row.schoolId, lastLoginAt: row.lastLoginAt, studentIds: linkedStudentIds(row) }))),
     prisma.accessLog.groupBy({ by: ["action"], where: { student: studentWhere, createdAt }, _count: { _all: true } }),
     prisma.accessLog.findMany({ where: { student: studentWhere, createdAt, role: { not: AI_ACTOR.role } }, distinct: ["actor"], select: { actor: true } }),
     prisma.accessLog.groupBy({ by: ["detail"], where: { student: studentWhere, createdAt, detail: { in: Object.values(PLAN_PROPOSAL_DETAIL) } }, _count: { _all: true } }),
     prisma.activityImage.count({ where: { activity: { student: studentWhere }, createdAt } }),
     prisma.resource.findMany({ select: { id: true, title: true, timesUsed: true, positiveOutcomes: true }, orderBy: [{ timesUsed: "desc" }, { title: "asc" }] }),
     prisma.resourceActivity.count(),
+    // A escola de cada estudante ativo da rede, para pôr família e terapeuta na escola certa na tabela de uso.
+    network ? prisma.student.findMany({ where: { status: "ativo" }, select: { id: true, schoolId: true } }) : [],
   ]);
 
   type ScopedStudent = (typeof students)[number];
@@ -289,6 +293,11 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
 
   const scopeIds = new Set(students.map((student) => student.id));
   const scopedUsers = schoolId ? users.filter((item) => item.schoolId === schoolId || item.studentIds.some((id) => scopeIds.has(id))) : users;
+  // Uso e adesão (vista Equipe, só na rede): todas as escolas, ou só a do recorte, sem o total.
+  const schoolAdoption = () => {
+    const { rows, total } = adoptionBySchool({ accounts: users, schools, studentSchool: new Map(networkStudents.map((student) => [student.id, student.schoolId])), now });
+    return schoolId ? { rows: rows.filter((row) => row.key === schoolId), total: null } : { rows, total };
+  };
   const accessCount = (action: string) => accessByAction.find((row) => row.action === action)?._count._all ?? 0;
   const proposalCount = (detail: string) => proposals.find((row) => row.detail === detail)?._count._all ?? 0;
   const reports = students.flatMap((student) => student.intersectorReports);
@@ -464,6 +473,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       byRole: byValue([...countBy(scopedUsers, (item) => item.role)].map(([key, value]) => ({ key, value }))),
       access: [AUDIT_ACTION.viewed, AUDIT_ACTION.created, AUDIT_ACTION.edited, AUDIT_ACTION.sent].map((action) => ({ key: action, value: accessCount(action) })),
       actors: actors.length,
+      adoption: network ? schoolAdoption() : null,
     },
   };
 }
