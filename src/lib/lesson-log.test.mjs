@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accountAuthorRole, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
+import { LESSON_DAYS_BACK, accountAuthorRole, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonDate, lessonDays, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
 
 const objective = (id, fields = {}) => ({ id, action: "identificará seu nome entre 5 opções", condition: "com pista visual", criterion: "4 de 5 tentativas", dimension: "leitura", targetSupport: 1, ...fields });
 const at = (iso) => new Date(`${iso}T12:00:00-03:00`);
@@ -148,4 +148,36 @@ test("o que tentar: a última aula sem dica não traz a de uma aula mais antiga"
 test("o que tentar: sigla no começo não vira minúscula", () => {
   const tips = lastLessonTips([lesson("a", "2026-11-12", { recommendation: "PECS com duas figuras" })]);
   assert.equal(tips.get("a").text, "PECS com duas figuras");
+});
+
+test("dia da aula: hoje fica com a hora do envio; um dia até 30 para trás, ao meio-dia de Brasília", () => {
+  const now = new Date("2026-12-06T21:40:00-03:00");
+  assert.equal(LESSON_DAYS_BACK, 30);
+  // Sem o campo (jogo, Assistente), a aula é de hoje.
+  assert.equal(lessonDate(undefined, now), now);
+  assert.equal(lessonDate("2026-12-06", now), now);
+  assert.equal(lessonDate("2026-12-05", now).toISOString(), new Date("2026-12-05T12:00:00-03:00").toISOString());
+  assert.equal(lessonDate("2026-11-06", now).toISOString(), new Date("2026-11-06T12:00:00-03:00").toISOString());
+});
+
+test("dia da aula: vazio, amanhã, mais de 30 dias atrás ou um texto qualquer não valem", () => {
+  const now = new Date("2026-12-06T21:40:00-03:00");
+  assert.equal(lessonDate("", now), null);
+  assert.equal(lessonDate("2026-12-07", now), null);
+  assert.equal(lessonDate("2026-11-05", now), null);
+  assert.equal(lessonDate("06/12/2026", now), null);
+  assert.equal(lessonDate("2026-02-30", now), null);
+});
+
+test("dia da aula: hoje e ontem pelo dia de Brasília, e o mais antigo que o calendário aceita", () => {
+  // 01h de domingo em UTC ainda é sábado à noite em Brasília.
+  assert.deepEqual(lessonDays(new Date("2026-12-07T01:00:00Z")), { today: "2026-12-06", yesterday: "2026-12-05", earliest: "2026-11-06" });
+});
+
+test("dia da aula: fora do prazo entra no resumo do que falta, com o motivo", () => {
+  const now = new Date("2026-12-06T10:00:00-03:00");
+  const answers = { participation: "total", supportLevel: 2, criterionMet: "sim", authorRole: "professor_aee" };
+  assert.deepEqual(lessonProblems({ ...answers, lessonDay: "2026-12-04" }, now), []);
+  assert.deepEqual(lessonProblems({ ...answers, lessonDay: "2026-12-09" }, now), [{ field: "lessonDay", message: "Escolha o dia da aula: de hoje até 30 dias atrás." }]);
+  assert.deepEqual(lessonProblems(answers, now), []);
 });

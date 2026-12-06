@@ -13,7 +13,7 @@ import { invalidateStudent } from "./invalidate";
 import { studentConsent } from "./consent";
 import { UserError } from "./user-error";
 import { OBJECTIVE_STATUS } from "./scale";
-import { lessonProblems, missingAnswers, type SavedLesson } from "./lesson-log";
+import { lessonDate, lessonProblems, missingAnswers, type SavedLesson } from "./lesson-log";
 import { stepsFor } from "./support-steps";
 import { validBnccCode } from "./bncc";
 import { buildObjectiveDescription } from "./objective";
@@ -38,6 +38,8 @@ export type DiaryEntryInput = {
   whatWorked?: string | null;
   recommendation?: string | null;
   authorRole: string;
+  /** Dia da aula (AAAA-MM-DD), até 30 dias para trás; sem ele, a aula é de hoje. */
+  lessonDay?: string | null;
 };
 
 export async function saveDiaryEntry(user: SessionUser, studentId: string, input: DiaryEntryInput) {
@@ -45,8 +47,10 @@ export async function saveDiaryEntry(user: SessionUser, studentId: string, input
   await assertStudentTeam(user, studentId);
   const supportLevel = Math.round(Number(input.supportLevel));
   const authorRole = input.authorRole.trim().slice(0, 60);
-  const problems = lessonProblems({ participation: input.participation, supportLevel, criterionMet: input.criterionMet, authorRole });
+  const now = new Date();
+  const problems = lessonProblems({ participation: input.participation, supportLevel, criterionMet: input.criterionMet, authorRole, lessonDay: input.lessonDay }, now);
   if (problems.length) throw new UserError(missingAnswers(problems.length), "invalid", problems);
+  const date = lessonDate(input.lessonDay, now) ?? now;
   const objectiveId = input.objectiveId || null;
   const activityId = input.activityId || null;
   if (objectiveId) {
@@ -62,6 +66,7 @@ export async function saveDiaryEntry(user: SessionUser, studentId: string, input
       studentId,
       objectiveId,
       activityId,
+      date,
       participation: input.participation,
       supportLevel,
       criterionMet: input.criterionMet,

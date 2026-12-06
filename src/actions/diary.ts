@@ -17,6 +17,8 @@ const diaryForm = z.object({
   whatWorked: formField.text(),
   recommendation: formField.text(),
   authorRole: formField.text(60),
+  // Página aberta antes do campo existir: sem ele, a aula é de hoje.
+  lessonDay: formField.optionalText(10),
 });
 
 export async function createDiaryEntry(studentId: string, formData: FormData): Promise<ActionResult<SavedLesson>> {

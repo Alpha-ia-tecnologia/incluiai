@@ -1,6 +1,6 @@
 import { CRITERION_MET, DIMENSIONS, PARTICIPATION, supportInfo } from "./scale.ts";
 import { isLinkedRole, isRole, roleGroup, roleLabel } from "./roles.ts";
-import { brDay, daysBetween, formatDateShort } from "./dates.ts";
+import { addDays, brDay, dayFromInput, daysBetween, formatDateShort, isIsoDay } from "./dates.ts";
 import { firstName } from "./format.ts";
 import type { Problem } from "./user-error.ts";
 import { reachedGoal, type SupportStepsData } from "./support-steps.ts";
@@ -64,18 +64,41 @@ export function defaultObjectiveId(objectives: readonly { id: string }[], record
 
 export const accountAuthorRole = (role: string): string => (isRole(role) && roleGroup(role) === "professor" ? role : "");
 
-export type LessonAnswers = { participation: string; supportLevel: number; criterionMet: string; authorRole: string };
+// O dia da aula: registrar no dia seguinte (ou depois de um feriado) sem a aula cair na data do envio.
+export const LESSON_DAYS_BACK = 30;
+
+/** Hoje, ontem e o dia mais antigo aceito, pelo dia de Brasília (AAAA-MM-DD). */
+export function lessonDays(now: Date = new Date()) {
+  const today = brDay(now);
+  return { today, yesterday: addDays(today, -1), earliest: addDays(today, -LESSON_DAYS_BACK) };
+}
+
+/**
+ * Hoje fica com a hora do envio; um dia até 30 para trás, ao meio-dia de Brasília. Sem o campo
+ * (jogo, Assistente), é hoje; vazio, futuro ou mais antigo: null.
+ */
+export function lessonDate(day: string | null | undefined, now: Date = new Date()): Date | null {
+  const today = brDay(now);
+  if (day === undefined || day === null || day === today) return now;
+  if (!isIsoDay(day)) return null;
+  const back = daysBetween(day, today);
+  return back > 0 && back <= LESSON_DAYS_BACK ? dayFromInput(day) : null;
+}
+
+export type LessonAnswers = { participation: string; supportLevel: number; criterionMet: string; authorRole: string; lessonDay?: string | null };
 
 export const LESSON_PROBLEM = {
+  lessonDay: `Escolha o dia da aula: de hoje até ${LESSON_DAYS_BACK} dias atrás.`,
   participation: "Marque como o estudante participou.",
   supportLevel: "Escolha quanto apoio foi necessário.",
   criterionMet: "Marque se conseguiu realizar o que era esperado.",
   authorRole: "Escolha o seu papel neste registro.",
 } as const;
 
-export function lessonProblems(answers: LessonAnswers): Problem[] {
+export function lessonProblems(answers: LessonAnswers, now: Date = new Date()): Problem[] {
   const role = answers.authorRole.trim();
   const missing: (keyof typeof LESSON_PROBLEM)[] = [
+    ...(lessonDate(answers.lessonDay, now) ? [] : ["lessonDay" as const]),
     ...(Object.hasOwn(PARTICIPATION, answers.participation) ? [] : ["participation" as const]),
     ...(Number.isInteger(answers.supportLevel) && answers.supportLevel >= 0 && answers.supportLevel <= 5 ? [] : ["supportLevel" as const]),
     ...(Object.hasOwn(CRITERION_MET, answers.criterionMet) ? [] : ["criterionMet" as const]),

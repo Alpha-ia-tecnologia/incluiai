@@ -6,7 +6,7 @@ import { ArrowRight, Check, LoaderCircle, NotebookPen, Plus, Save, Sprout, Trend
 import { CRITERION_MET, PARTICIPATION, SUPPORT_LEVELS } from "@/lib/scale";
 import { roleLabel, rolesWith } from "@/lib/roles";
 import { RECOMMENDATION_OPTIONS, WHAT_WORKED_OPTIONS } from "@/lib/form-options";
-import { lessonOutcome, lessonProblems, missingAnswers, supportFromInput, type LessonOutcome, type LessonTip, type SavedLesson } from "@/lib/lesson-log";
+import { LESSON_DAYS_BACK, lessonOutcome, lessonProblems, missingAnswers, supportFromInput, type LessonOutcome, type LessonTip, type SavedLesson } from "@/lib/lesson-log";
 import { VoiceNote } from "@/components/voice-note";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { Field, FieldError, FormResult, errorIdOf } from "@/components/form-kit";
@@ -21,16 +21,20 @@ const criterionChoices = Object.entries(CRITERION_MET).map(([value, term]) => [v
 const roleOptions = rolesWith("editRecord").map((value) => ({ value, label: roleLabel(value) }));
 const NO_ANSWER = "Não foi possível confirmar o salvamento. Suas respostas foram mantidas. Confira o histórico antes de tentar novamente.";
 const FIELD_IDS: Record<string, string> = {
+  lessonDay: "lessonDay",
   participation: `participation-${participationChoices[0][0]}`,
   supportLevel: "supportLevel",
   criterionMet: `criterionMet-${criterionChoices[0][0]}`,
   authorRole: "authorRole",
 };
 const invalidCls = "aria-invalid:border-coral";
+const DAY_CHOICES = [["hoje", "Hoje"], ["ontem", "Ontem"], ["outro", "Outro dia"]] as const;
+const dayChipCls = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand";
+type DayChoice = (typeof DAY_CHOICES)[number][0];
 const fieldName = (target: EventTarget) => (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement ? target.name : "");
 
 export function DiaryForm({
-  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, tips,
+  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, tips, days,
 }: {
   saveAction: (formData: FormData) => Promise<ActionResult<SavedLesson>>;
   studentId: string;
@@ -42,6 +46,8 @@ export function DiaryForm({
   accountRole: string;
   /** O que tentar, deixado na última aula de cada objetivo ("" para sem objetivo do plano). */
   tips: Record<string, LessonTip>;
+  /** Hoje, ontem e o dia mais antigo aceito (AAAA-MM-DD, dia de Brasília), vindos do servidor. */
+  days: { today: string; yesterday: string; earliest: string };
 }) {
   const savedRef = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -54,6 +60,8 @@ export function DiaryForm({
   const [activityId, setActivityId] = useState(initialActivityId);
   const [authorRole, setAuthorRole] = useState(accountRole);
   const [choosingRole, setChoosingRole] = useState(!accountRole);
+  // O dia fica para a próxima aula: quem registra a de ontem costuma registrar mais de uma.
+  const [dayChoice, setDayChoice] = useState<DayChoice>("hoje");
   const selectedObjective = objectives.find((objective) => objective.id === objectiveId);
   const tip = tips[objectiveId];
 
@@ -101,6 +109,7 @@ export function DiaryForm({
       supportLevel: supportFromInput(formData.get("supportLevel")),
       criterionMet: String(formData.get("criterionMet") ?? ""),
       authorRole: String(formData.get("authorRole") ?? ""),
+      lessonDay: String(formData.get("lessonDay") ?? ""),
     });
     if (problems.length) {
       focusSummary.current = true;
@@ -141,6 +150,34 @@ export function DiaryForm({
             <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">1</span>
             O que foi trabalhado
           </h3>
+          <fieldset aria-describedby={problemOf("lessonDay") ? errorIdOf("lessonDay") : undefined}>
+            <legend className={labelCls}>Dia da aula</legend>
+            {/* Fichas como as de "O que ajudou": as três cabem numa linha também no celular. */}
+            <div className="flex flex-wrap gap-2">
+              {DAY_CHOICES.map(([value, label]) => (
+                <label key={value} className={`${dayChipCls} ${dayChoice === value ? "border-brand bg-brand-soft font-medium text-brand-strong" : "border-line bg-paper-raised text-ink hover:border-brand/50 hover:bg-brand-soft/40"}`}>
+                  <input id={`dia-${value}`} type="radio" name="lessonDayChoice" value={value} checked={dayChoice === value} onChange={() => setDayChoice(value)} className="sr-only" />
+                  {dayChoice === value ? <Check size={14} aria-hidden /> : null}
+                  {label}
+                </label>
+              ))}
+            </div>
+            {dayChoice === "outro" ? (
+              <div className="mt-3">
+                <label htmlFor="lessonDay" className={labelCls}>Qual dia?</label>
+                <input
+                  id="lessonDay" type="date" name="lessonDay" min={days.earliest} max={days.today} required
+                  aria-invalid={problemOf("lessonDay") ? true : undefined}
+                  aria-describedby={`lessonDay-dica${problemOf("lessonDay") ? ` ${errorIdOf("lessonDay")}` : ""}`}
+                  className={`${inputCls} ${invalidCls} sm:max-w-60`}
+                />
+                <p id="lessonDay-dica" className="mt-1.5 text-sm text-ink-soft">De hoje até {LESSON_DAYS_BACK} dias atrás.</p>
+              </div>
+            ) : (
+              <input type="hidden" name="lessonDay" value={dayChoice === "ontem" ? days.yesterday : days.today} />
+            )}
+            {problemOf("lessonDay") ? <FieldError id={errorIdOf("lessonDay")}>{problemOf("lessonDay")}</FieldError> : null}
+          </fieldset>
           {objectives.length ? (
             <Field id="objectiveId" label="Objetivo do plano" note="opcional">
               {(control) => (

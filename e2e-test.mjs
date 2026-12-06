@@ -6,7 +6,7 @@ import { DEMO_ACCOUNTS, DEMO_SCHOOL, DEMO_STUDENTS } from "./prisma/demo-data.mj
 import { RECOVERY_CODE_COUNT, totpAt } from "./src/lib/totp.ts";
 import { TEMPORARY_PASSWORD_PATTERN } from "./src/lib/accounts-core.ts";
 import { DEFAULT_MONITOR } from "./src/lib/census-core.ts";
-import { formatDateShort, isoToBr } from "./src/lib/dates.ts";
+import { formatDate, formatDateShort, isoToBr } from "./src/lib/dates.ts";
 import { censusFile } from "./src/lib/educacenso.fixture.mjs";
 import { firstName } from "./src/lib/format.ts";
 import { CARD_TOKEN_PATTERN } from "./src/lib/student-card-core.ts";
@@ -803,6 +803,33 @@ if (!ONLY_WAIT) {
       await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
       const cardTip = await page.evaluate((id) => document.querySelector(`#objetivo-${id} [data-ultima-aula]`)?.textContent.trim() ?? "", wanted);
       check("o que tentar: o cartão do objetivo no Plano mostra a dica da última aula", cardTip === tip, JSON.stringify({ cardTip, tip }));
+
+      // A aula de ontem, registrada hoje, fica com o dia da aula.
+      await page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+      const dayField = await page.evaluate(() => ({ checked: document.querySelector('input[name="lessonDayChoice"]:checked')?.value ?? null, sent: document.querySelector('input[type="hidden"][name="lessonDay"]')?.value ?? null }));
+      check("dia da aula: o registro começa em Hoje", dayField.checked === "hoje" && /^\d{4}-\d{2}-\d{2}$/.test(dayField.sent ?? ""), JSON.stringify(dayField));
+      await page.click("label:has(#dia-outro)");
+      await appears(page, "#lessonDay", 5000);
+      const calendar = await page.$eval("#lessonDay", (input) => ({ min: input.min, max: input.max, value: input.value }));
+      check("dia da aula: Outro dia abre o calendário de hoje até 30 dias atrás", calendar.max === dayField.sent && Boolean(calendar.min) && calendar.min < calendar.max && calendar.value === "", JSON.stringify(calendar));
+      await page.click('input[name="participation"][value="parcial"]');
+      await page.select("#supportLevel", "3");
+      await page.click('input[name="criterionMet"][value="sim"]');
+      await clickByText(page, "Salvar registro");
+      await until(page, () => document.activeElement?.matches('form [role="alert"]'), { timeout: 5000 });
+      const dayAlert = await page.evaluate(() => {
+        const alert = document.querySelector('form [role="alert"]');
+        return { text: alert?.textContent ?? "", targets: [...(alert?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href")) };
+      });
+      check("dia da aula: Outro dia sem a data não salva e leva ao calendário", dayAlert.text.includes("falta 1 resposta") && dayAlert.text.includes("Escolha o dia da aula") && JSON.stringify(dayAlert.targets) === '["#lessonDay"]', JSON.stringify(dayAlert));
+      await page.click("label:has(#dia-ontem)");
+      const yesterdayNote = `Teste E2E: aula de ontem. ${Date.now()}`;
+      await page.type("#note", yesterdayNote);
+      await clickByText(page, "Salvar registro");
+      await until(page, (text) => document.querySelector("#historico-registros")?.textContent.includes(text), { timeout: 20000 }, yesterdayNote);
+      const yesterdayCard = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text))?.querySelector("h3")?.textContent ?? "", yesterdayNote);
+      const yesterday = formatDate(new Date(Date.now() - 86_400_000));
+      check("dia da aula: a aula de ontem fica com a data de ontem", yesterdayCard === yesterday, JSON.stringify({ yesterdayCard, yesterday }));
     }
     check("registro de aula sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();
