@@ -847,6 +847,75 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("plano: revisão guiada (manter, ajustar, alcançado) e o resumo montado", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
+    const readForm = () => page.evaluate(() => {
+      const details = document.querySelector("#revisao details");
+      if (details) details.open = true;
+      return [...document.querySelectorAll("#revisao fieldset[data-decisao]")].map((fieldset) => ({
+        id: fieldset.dataset.decisao,
+        action: fieldset.dataset.acao ?? "",
+        reading: fieldset.querySelector("[data-leitura]")?.textContent.trim() ?? "",
+        choices: [...fieldset.querySelectorAll('input[type="radio"]')].map((input) => input.closest("label")?.textContent.trim()),
+        checked: fieldset.querySelector("input:checked")?.value ?? "",
+      }));
+    });
+    const statusOf = (id) => page.evaluate((objectiveId) => {
+      const card = document.getElementById(`objetivo-${objectiveId}`);
+      return [...(card?.querySelectorAll("span") ?? [])].map((item) => item.textContent.trim()).find((text) => ["Ativo", "Em revisão", "Alcançado"].includes(text)) ?? "";
+    }, id);
+    const openCards = await page.evaluate(() => [...document.querySelectorAll('[id^="objetivo-"]')]
+      .filter((card) => [...card.querySelectorAll("span")].some((item) => ["Ativo", "Em revisão"].includes(item.textContent.trim())))
+      .map((card) => card.id.slice("objetivo-".length)));
+    const groups = await readForm();
+    check("revisão guiada: um grupo por objetivo aberto, com manter, ajustar e alcançado",
+      groups.length >= 2 && groups.map((group) => group.id).join() === openCards.join() && groups.every((group) => group.choices.join("|") === "Manter|Ajustar|Alcançado"),
+      JSON.stringify({ groups: groups.map((group) => group.choices), openCards }));
+    check("revisão guiada: cada objetivo diz onde está e já vem com a escolha de onde está",
+      groups.length >= 2 && groups.every((group) => /^(Ainda sem registro de aula\.|Último registro: .+ · meta: .+\.|Os registros mostram a meta alcançada \(.+\)\.)$/.test(group.reading) && ["manter", "ajustar"].includes(group.checked)),
+      JSON.stringify(groups.map((group) => [group.reading, group.checked])));
+    if (groups.length < 2) { await ctx.close(); return; }
+    const [first, second] = groups;
+
+    // Sem a escolha de um objetivo, o aviso volta ligado a ele.
+    await page.evaluate((id) => document.querySelectorAll(`input[name="decisao-${id}"]`).forEach((input) => { input.checked = false; input.required = false; }), first.id);
+    await clickByText(page, "Registrar revisão");
+    await until(page, () => Boolean(document.querySelector('#revisao [role="alert"]')), { timeout: 15000 });
+    const alert = await page.evaluate(() => ({ text: document.querySelector('#revisao [role="alert"]')?.textContent ?? "", links: [...document.querySelectorAll('#revisao [role="alert"] a')].map((link) => link.getAttribute("href")) }));
+    check("revisão guiada: sem a escolha de um objetivo, o aviso leva a ele",
+      alert.text.includes("Escolha manter, ajustar ou alcançado para cada objetivo.") && alert.links.includes(`#decisao-${first.id}-manter`), JSON.stringify(alert));
+
+    await page.click(`label:has(#decisao-${first.id}-ajustar)`);
+    await page.click(`label:has(#decisao-${second.id}-alcancado)`);
+    await page.$eval("#review-summary", (input) => { input.value = ""; });
+    await clickByText(page, "Registrar revisão");
+    await until(page, () => (document.querySelector('#revisao ol[aria-label="Revisões registradas"] li')?.textContent ?? "").includes("Para ajustar:"), { timeout: 20000 });
+    const summary = await page.$eval('#revisao ol[aria-label="Revisões registradas"] li .whitespace-pre-line', (item) => item.textContent);
+    const kept = groups.slice(2).map((group) => group.action);
+    check("revisão guiada: o resumo sai montado das escolhas, sem texto a escrever",
+      summary.includes(`Para ajustar: ${first.action}.`) && summary.includes(`Alcançado: ${second.action}.`) && kept.every((action) => summary.includes(action)),
+      summary);
+    check("revisão guiada: ajustar põe o objetivo em revisão; alcançado vira conquista", (await statusOf(first.id)) === "Em revisão" && (await statusOf(second.id)) === "Alcançado",
+      JSON.stringify([await statusOf(first.id), await statusOf(second.id)]));
+    const after = await readForm();
+    check("revisão guiada: depois, o alcançado sai da revisão, e o em revisão vem em ajustar",
+      !after.some((group) => group.id === second.id) && after.find((group) => group.id === first.id)?.checked === "ajustar", JSON.stringify(after.map((group) => [group.id, group.checked])));
+    await page.goto(`${BASE}${danteHref}/linha-do-tempo`, { waitUntil: "networkidle2" });
+    check("revisão guiada: o objetivo alcançado entra na evolução como conquista", (await textOf(page)).includes("Objetivo alcançado"));
+
+    // Os dois voltam a ser trabalhados, para as seções seguintes.
+    await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
+    for (const id of [first.id, second.id]) {
+      await page.evaluate((objectiveId) => [...document.querySelectorAll(`#objetivo-${objectiveId} button`)].find((button) => button.textContent.trim().startsWith("Voltar a trabalhar"))?.click(), id);
+      await until(page, (objectiveId) => new URLSearchParams(location.search).get("aviso") === "reativado" && new URLSearchParams(location.search).get("objetivo") === objectiveId, { timeout: 20000 }, id);
+    }
+    check("revisão guiada: os dois voltam a ser trabalhados", (await statusOf(first.id)) === "Ativo" && (await statusOf(second.id)) === "Ativo");
+    check("revisão guiada: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("registro de aula: objetivo em foco, papel da conta e erros juntos", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

@@ -14,6 +14,7 @@ import { studentConsent } from "./consent";
 import { UserError } from "./user-error";
 import { OBJECTIVE_FOLLOWERS, OBJECTIVE_STATUS, type AeeSessionStatus } from "./scale";
 import { dueFromWeeks, objectiveDueProblem, weeksUntil } from "./objective-deadline";
+import { REVIEW_CHOICE, REVIEW_PROBLEM, carriedInput, openObjectives, reviewDecisions, reviewSummaryText } from "./plan-review";
 import { LESSON_EDIT_DAYS, asksAttendance, canChangeLesson, lessonDate, lessonProblems, missedLesson, missingAnswers, type SavedLesson } from "./lesson-log";
 import { saveAeeSession } from "./aee-sessions";
 import { stepsFor } from "./support-steps";
@@ -288,7 +289,22 @@ type NewPlan = {
   reviewDate: string;
   documents: PlanDocuments;
   proposalObjectives?: number[];
+  /** Objetivos que ficaram abertos num plano encerrado, trazidos para o plano novo. */
+  carryObjectives?: string[];
 };
+
+/** Os objetivos abertos de planos encerrados do estudante, cada um com o apoio da última aula. */
+async function carriedObjectiveInputs(studentId: string, ids: string[]) {
+  if (!ids.length) return [];
+  const prisma = await db();
+  const found = await prisma.objective.findMany({ where: { id: { in: ids }, plan: { studentId, status: "encerrado" } }, orderBy: { createdAt: "asc" } });
+  const open = openObjectives(found);
+  if (open.length !== new Set(ids).size) throw new UserError("Um dos objetivos do plano anterior não foi encontrado ou já foi encerrado.", "not_found");
+  const lessons = await prisma.diaryEntry.findMany({ where: { objectiveId: { in: open.map((objective) => objective.id) } }, orderBy: { date: "desc" }, select: { objectiveId: true, supportLevel: true } });
+  const latest = new Map<string, number>();
+  for (const lesson of lessons) if (lesson.objectiveId && !latest.has(lesson.objectiveId)) latest.set(lesson.objectiveId, lesson.supportLevel);
+  return open.map((objective) => carriedInput(objective, latest.get(objective.id) ?? null));
+}
 
 export async function createStudentPlan(user: SessionUser, studentId: string, plan: NewPlan) {
   const prisma = await db();
@@ -303,7 +319,9 @@ export async function createStudentPlan(user: SessionUser, studentId: string, pl
   const draft = plan.proposalObjectives ? await prisma.planDraft.findUnique({ where: { studentId } }) : null;
   if (plan.proposalObjectives && !draft) throw new UserError("A proposta não foi encontrada. Gere uma nova proposta.", "not_found");
   const proposal = draft ? PlanProposalSchema.parse(JSON.parse(draft.content)) : null;
-  const objectives = proposal ? (plan.proposalObjectives ?? []).map((index) => proposal.objectives[index]).filter(Boolean) : [];
+  const proposed = proposal ? (plan.proposalObjectives ?? []).map((index) => proposal.objectives[index]).filter(Boolean) : [];
+  const carried = await carriedObjectiveInputs(studentId, plan.carryObjectives ?? []);
+  const objectives = [...proposed, ...carried];
 
   await prisma.plan.create({
     data: {
@@ -321,9 +339,12 @@ export async function createStudentPlan(user: SessionUser, studentId: string, pl
       studentId,
       type: "plano",
       title: "PAEE e PEI elaborados",
-      description: draft
-        ? `Plano criado a partir de proposta ${draft.source === "ia" ? "dos agentes de IA" : "do motor de regras"}, revisada pela equipe, com ${objectives.length} objetivo(s).`
-        : "Plano de ensino criado a partir do estudo de caso.",
+      description: [
+        draft
+          ? `Plano criado a partir de proposta ${draft.source === "ia" ? "dos agentes de IA" : "do motor de regras"}, revisada pela equipe, com ${proposed.length} objetivo(s).`
+          : "Plano de ensino criado a partir do estudo de caso.",
+        carried.length ? `${carried.length} ${carried.length === 1 ? "objetivo trazido" : "objetivos trazidos"} do plano anterior.` : "",
+      ].filter(Boolean).join(" "),
     },
   });
   await recordChange(user, studentId, AUDIT_ACTION.created, draft ? "Plano individual (a partir de proposta)" : "Plano individual (preenchido pela equipe)");
@@ -390,21 +411,38 @@ export async function savePlanDocuments(user: SessionUser, studentId: string, pl
   revalidatePath("/dossie");
 }
 
-export async function reviewStudentPlan(user: SessionUser, studentId: string, planId: string, input: { summary: string; nextReviewDate: string }) {
+/**
+ * Revisão do plano guiada: cada objetivo aberto recebe manter, ajustar ou alcançado (`choice` lê a escolha do formulário),
+ * a situação de cada um muda junto, e o resumo sai montado das escolhas, com o que mais a equipe decidiu no fim.
+ */
+export async function reviewStudentPlan(user: SessionUser, studentId: string, planId: string, input: { notes: string; nextReviewDate: string; choice: (name: string) => string | null }) {
   const prisma = await db();
   await assertStudentTeam(user, studentId);
-  const plan = await prisma.plan.findFirst({ where: { id: planId, studentId, status: "ativo" }, select: { id: true, reviewDate: true } });
+  const plan = await prisma.plan.findFirst({ where: { id: planId, studentId, status: "ativo" }, select: { id: true, reviewDate: true, objectives: { orderBy: { createdAt: "asc" } } } });
   if (!plan) throw new UserError("Plano ativo não encontrado para este estudante.", "not_found");
-  const summary = input.summary.trim();
-  if (!summary) throw new UserError("Conte o que a equipe decidiu na revisão.");
+  const open = openObjectives(plan.objectives);
+  const { decisions, problems } = reviewDecisions(open, input.choice);
+  if (problems.length) throw new UserError(REVIEW_PROBLEM.choice, "invalid", problems);
+  const summary = reviewSummaryText(decisions, input.notes);
+  if (!summary) throw new UserError(REVIEW_PROBLEM.summary, "invalid", [{ field: "summary", message: REVIEW_PROBLEM.summary }]);
   const nextReviewDate = dayFromInput(input.nextReviewDate) ?? new Date(Number.NaN);
   const problem = nextReviewProblem(nextReviewDate);
   if (problem) throw new UserError(problem);
   const now = new Date();
   const onTime = reviewOnTime(now, plan.reviewDate);
+  const changed = decisions.flatMap((decision) => {
+    const objective = open.find((item) => item.id === decision.id)!;
+    const status = REVIEW_CHOICE[decision.choice].status;
+    return status === objective.status ? [] : [{ objective, status }];
+  });
   await prisma.$transaction([
     prisma.planReview.create({ data: { planId, reviewedAt: now, dueDate: plan.reviewDate, onTime, summary, nextReviewDate, reviewerName: user.name, reviewerRole: user.role } }),
     prisma.plan.update({ where: { id: planId }, data: { reviewDate: nextReviewDate, reviewedAt: now } }),
+    ...changed.flatMap(({ objective, status }) => [
+      prisma.objective.update({ where: { id: objective.id }, data: { status } }),
+      prisma.accessLog.create({ data: { studentId, ...auditEntry(user, AUDIT_ACTION.changed, `Objetivo: ${OBJECTIVE_STATUS[status].label.toLowerCase()}`) } }),
+      ...(status === "alcancado" ? [prisma.timelineEvent.create({ data: { studentId, type: "conquista", title: "Objetivo alcançado", description: withoutSupportCodes(objective.description) } })] : []),
+    ]),
     prisma.timelineEvent.create({ data: { studentId, type: "plano", title: "Plano revisado", description: `${onTime ? "Revisão no prazo" : "Revisão fora do prazo"}. ${summary}`.slice(0, 600) } }),
     prisma.accessLog.create({ data: { studentId, ...auditEntry(user, AUDIT_ACTION.reviewed, "Plano individual") } }),
   ]);

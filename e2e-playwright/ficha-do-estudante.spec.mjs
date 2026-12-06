@@ -240,6 +240,27 @@ test.describe("ficha do estudante", () => {
     await expect(notice).toBeFocused();
   });
 
+  test("revisão: cada objetivo aberto tem a sua escolha, e o resumo sai montado delas", async ({ page }) => {
+    await page.goto(`${studentPath}/ppi`);
+    // Um objetivo aberto (o do teste anterior já foi alcançado).
+    const form = page.locator("#novo-objetivo form");
+    for (const label of [/O que o estudante vai fazer/, /Com qual apoio ou condição/, /Como saberemos que conseguiu/]) {
+      await form.getByLabel(label).selectOption({ index: 1 });
+    }
+    const action = await form.getByLabel(/O que o estudante vai fazer/).inputValue();
+    await form.getByRole("button", { name: "Salvar objetivo no plano" }).click();
+    await expect(form.getByRole("status").filter({ hasText: "Objetivo salvo no plano." })).toBeVisible();
+
+    await page.locator("#revisao summary").click();
+    const review = page.locator("#revisao form");
+    const decisions = review.locator("fieldset[data-decisao]");
+    await expect(decisions).toHaveCount(1);
+    await expect(decisions.first().getByLabel("Manter")).toBeChecked();
+    await expect(decisions.first()).toContainText("Ainda sem registro de aula.");
+    await review.getByRole("button", { name: /Registrar revisão/ }).click();
+    await expect(page.getByRole("list", { name: "Revisões registradas" })).toContainText(`Mantido: ${action}.`);
+  });
+
   test("plano: encerrar espera e avisa que o plano foi para o histórico; descartar a proposta também avisa", async ({ page }) => {
     await page.goto(`${studentPath}/ppi`);
     await page.getByText("Encerrar este plano", { exact: true }).click();
@@ -262,6 +283,26 @@ test.describe("ficha do estudante", () => {
     heldDiscard.release();
     await page.waitForURL(/ppi\?aviso=descartada/);
     await expect(content(page).getByRole("status").filter({ hasText: "Proposta descartada." })).toBeFocused();
+  });
+
+  test("plano seguinte: traz os objetivos que ficaram abertos, com os mantidos já marcados", async ({ page }) => {
+    await page.goto(`${studentPath}/ppi`);
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: /Salvar plano e definir objetivos/ }) });
+    if (!(await form.isVisible())) await page.locator("details").filter({ has: form }).locator("summary").first().click();
+    const carry = form.getByRole("group", { name: /Trazer do plano anterior/ });
+    await expect(carry.getByRole("checkbox")).toHaveCount(1);
+    await expect(carry.getByRole("checkbox").first()).toBeChecked();
+    const objective = (await carry.locator("label").first().innerText()).trim();
+
+    await form.getByRole("group", { name: /O que o estudante já consegue fazer/ }).getByText("Identifica cores e formas", { exact: true }).click();
+    const reviewDay = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await form.getByLabel(/Quando a equipe vai revisar este plano/).fill(reviewDay);
+    await form.getByRole("button", { name: /Salvar plano e definir objetivos/ }).click();
+    await page.waitForURL(/ppi\?aviso=salvo/);
+    const cards = content(page).locator('[id^="objetivo-"]');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText(objective);
+    await expect(cards.first()).toContainText("Ativo");
   });
 
   test("Como aprende: salvar confirma o perfil, sem erro falso", async ({ page }) => {

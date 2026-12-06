@@ -14,7 +14,8 @@ const newPlanForm = z.object({ initialSituation: formField.text(), reviewDate: f
 
 export async function createPlan(studentId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
   return runFormAction(formData, newPlanForm, async (user, data) => {
-    await createStudentPlan(user, studentId, { ...data, documents: planDocumentsFromForm((name) => formData.get(name)) });
+    const carryObjectives = formData.getAll("carry").filter((value): value is string => typeof value === "string" && Boolean(value));
+    await createStudentPlan(user, studentId, { ...data, documents: planDocumentsFromForm((name) => formData.get(name)), carryObjectives });
     redirect(planHref(studentId, "salvo"));
   });
 }
@@ -67,8 +68,16 @@ export async function adjustObjective(studentId: string, objectiveId: string, re
 
 const reviewForm = z.object({ summary: formField.text(), nextReviewDate: formField.text(10) });
 
+/** Revisão guiada: as escolhas vêm nos campos `decisao-<objetivo>`, e o texto é o que mais a equipe decidiu. */
 export async function reviewPlan(studentId: string, planId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runFormAction(formData, reviewForm, (user, data) => reviewStudentPlan(user, studentId, planId, data));
+  return runFormAction(formData, reviewForm, (user, data) => reviewStudentPlan(user, studentId, planId, {
+    notes: data.summary,
+    nextReviewDate: data.nextReviewDate,
+    choice: (name) => {
+      const value = formData.get(name);
+      return typeof value === "string" ? value : null;
+    },
+  }));
 }
 
 export async function updatePlanDocuments(studentId: string, planId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {

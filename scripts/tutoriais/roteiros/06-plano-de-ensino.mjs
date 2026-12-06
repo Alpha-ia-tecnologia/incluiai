@@ -56,7 +56,10 @@ export default {
       await t.scrollTo("#revisao", "start");
       await t.click({ text: "Registrar a revisão feita com a equipe", tag: "summary" }, { wait: false });
     });
-    await t.say("Escreva o que a equipe decidiu, confira a próxima data e clique em Registrar revisão.", async () => {
+    await t.say("Para cada objetivo, escolha manter, ajustar ou alcançado: o resumo sai montado das escolhas.", async () => {
+      await t.point("#revisao fieldset[data-decisao]", { hold: 1200 });
+    });
+    await t.say("Acrescente o que mais a equipe decidiu, confira a próxima data e clique em Registrar revisão.", async () => {
       await t.type("#review-summary", "Objetivos mantidos. A prancha passa a ser usada também no recreio.", { delay: 22 });
       await t.point("#next-review", { hold: 600 });
       await t.click({ text: "Registrar revisão", tag: "button" });

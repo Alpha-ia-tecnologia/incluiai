@@ -7,6 +7,7 @@ import { activatePlanDraft, discardPlanDraft, generatePlanDraft } from "@/action
 import { addDays, brDay, formatDate, isPastDay } from "@/lib/dates";
 import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_FOLLOWER, OBJECTIVE_STATUS, labelOf, toneOf } from "@/lib/scale";
 import { objectiveDeadline } from "@/lib/objective-deadline";
+import { REVIEW_CHOICE, REVIEW_CHOICES, carriedObjectives, openObjectives, reviewChoiceOf, reviewField, reviewReading } from "@/lib/plan-review";
 import { FollowedByField } from "@/components/followed-by-field";
 import { ACTION_ICONS } from "@/components/icons";
 import { buildObjectiveDescription } from "@/lib/objective";
@@ -45,7 +46,7 @@ import { HatchedDonut, Legend, RingStat, segmentsOf } from "@/components/viz/cha
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { ObjectiveScale } from "./objective-scale";
 import { lastLessonTips, lessonLogHref, type LessonTip } from "@/lib/lesson-log";
-import { BUTTON_CLS, hintCls, inputCls, labelCls, textareaCls } from "@/components/form-styles";
+import { BUTTON_CLS, choiceCls, hintCls, inputCls, labelCls, textareaCls } from "@/components/form-styles";
 
 
 // Situação do prazo da revisão: no prazo em azul, perto ou hoje em âmbar, vencida em coral.
@@ -126,6 +127,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     const consentMissing = waitingConsent.text;
     const generate = generatePlanDraft.bind(null, id);
     const caseDefaults = planDefaultsFromCaseStudy(parseCaseStudy(student.caseStudy?.content), teachingContext(viewer.role) === "aee" ? viewer.name : null);
+    // O plano seguinte começa do anterior: os objetivos que ficaram abertos, com os mantidos já marcados.
+    const carried = pastPlans[0] ? carriedObjectives(pastPlans[0].objectives) : [];
     const manualForm = (
         <Card className="max-w-2xl">
           <SectionTitle>{draft ? "Preencher o plano do zero" : "Comece o plano do estudante"}</SectionTitle>
@@ -133,6 +136,20 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <ActionForm action={create}>
             <div className="space-y-6">
               <MultiChoiceField name="initialSituation" label="O que o estudante já consegue fazer? *" options={INITIAL_SITUATION_OPTIONS} required hint="Marque o que se aplica e use Outro para acrescentar." />
+              {carried.length ? (
+                <fieldset className="min-w-0" aria-describedby="carry-hint">
+                  <legend className={labelCls}>Trazer do plano anterior</legend>
+                  <p id="carry-hint" className={hintCls}>Os objetivos que ficaram abertos. Os mantidos na revisão já vêm marcados; cada um recomeça do apoio da última aula.</p>
+                  <div className="grid gap-2">
+                    {carried.map((objective) => (
+                      <label key={objective.id} className={`${choiceCls} items-start`}>
+                        <input type="checkbox" name="carry" value={objective.id} defaultChecked={objective.checked} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
+                        <span className="min-w-0 leading-relaxed">{withoutSupportCodes(objective.description)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
               <PlanDocumentFields idPrefix="novo" defaults={caseDefaults} />
               <div>
                 <label htmlFor="reviewDate" className={labelCls}>Quando a equipe vai revisar este plano? *</label>
@@ -246,6 +263,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     .map((objective) => ({ objective, supports: dua.supports.filter((support) => (support.data.planLinks ?? []).some((link) => link.planId === plan.id && link.objectiveId === objective.id)) }))
     .filter((group) => group.supports.length);
   const { latest: latestSupport, tips } = await lessonsByObjective(id, plan.objectives.map((objective) => objective.id));
+  // Revisão guiada: cada objetivo aberto com onde está e a escolha que reflete a situação dele.
+  const reviewing = openObjectives(plan.objectives).map((objective) => ({
+    objective,
+    field: reviewField(objective.id),
+    choice: reviewChoiceOf(objective.status),
+    reading: reviewReading(latestSupport.get(objective.id)?.level ?? null, objective.targetSupport),
+  }));
+  const reviewFields = Object.fromEntries([...reviewing.map(({ field, choice }) => [field, `${field}-${choice}`]), ["summary", "review-summary"]]);
   const hasScale = plan.objectives.some((objective) => latestSupport.has(objective.id));
 
   const today = new Date();
@@ -287,6 +312,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               </p>
               <p className="mt-2"><StatusBadge kind={DEADLINE_BADGE[deadline.state].kind}>{DEADLINE_BADGE[deadline.state].text}</StatusBadge></p>
               <p className="mt-2 text-sm text-ink-soft tabular-nums">Marcada para {formatDate(plan.reviewDate)}</p>
+              {editable && deadline.state !== "no_prazo" ? <Link href="#revisao" className={`${BUTTON_CLS.secondary} mt-3`}><CalendarCheck size={16} aria-hidden /> Revisar agora</Link> : null}
               {late ? null : (
                 <HowToRead summary="Como ler o anel">
                   {elapsedPct === null ? "Sem base para calcular o tempo percorrido." : `O anel mostra o tempo já percorrido desde a criação do plano: ${elapsedPct}%.`}
@@ -319,10 +345,40 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         </p>
         {editable ? <details open={deadline.state !== "no_prazo"} className="rounded-2xl bg-surface-muted p-4">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-brand-strong"><CalendarCheck size={16} aria-hidden /> Registrar a revisão feita com a equipe</summary>
-          <ActionForm action={review} className="mt-3 grid gap-4">
-            <Field id="review-summary" label="O que a equipe decidiu? (obrigatório)" hint="Ex.: objetivos mantidos, apoio reduzido, nova estratégia na sala comum.">
-              {(control) => <textarea {...control} name="summary" required maxLength={600} rows={4} className={textareaCls} />}
-            </Field>
+          <ActionForm action={review} fields={reviewFields} className="mt-3 grid gap-4">
+            {reviewing.length ? (
+              <div className="grid gap-3">
+                <p className="text-sm leading-relaxed text-ink">Para cada objetivo, o que a equipe decidiu? O resumo da revisão sai montado destas escolhas.</p>
+                {reviewing.map(({ objective, field, choice, reading }) => (
+                  <div key={objective.id} className="min-w-0 rounded-xl border border-line bg-paper p-3.5">
+                    <fieldset data-decisao={objective.id} data-acao={objective.action} aria-describedby={`${field}-leitura`} className="min-w-0">
+                      <legend className="text-sm font-medium leading-relaxed text-ink">{withoutSupportCodes(objective.description)}</legend>
+                      <p id={`${field}-leitura`} data-leitura className="mt-1 flex items-start gap-1.5 text-sm leading-relaxed text-ink-soft">
+                        {reading.reached ? <CircleCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-green" /> : null}
+                        {reading.text}
+                      </p>
+                      <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                        {REVIEW_CHOICES.map((item) => (
+                          <label key={item} className={choiceCls}>
+                            <input type="radio" id={`${field}-${item}`} name={field} value={item} defaultChecked={item === choice} required className="size-4 shrink-0 accent-[var(--brand)]" />
+                            {REVIEW_CHOICE[item].label}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {reviewing.length ? (
+              <Field id="review-summary" label="O que mais a equipe decidiu?" hint="Opcional. Ex.: apoio reduzido, nova estratégia na sala comum, combinado com a família.">
+                {(control) => <textarea {...control} name="summary" maxLength={600} rows={3} className={textareaCls} />}
+              </Field>
+            ) : (
+              <Field id="review-summary" label="O que a equipe decidiu? (obrigatório)" hint="Ex.: objetivos mantidos, apoio reduzido, nova estratégia na sala comum.">
+                {(control) => <textarea {...control} name="summary" required maxLength={600} rows={4} className={textareaCls} />}
+              </Field>
+            )}
             <div className="max-w-xs">
               <label htmlFor="next-review" className={labelCls}>Próxima revisão (obrigatório)</label>
               <input id="next-review" name="nextReviewDate" type="date" required defaultValue={suggestedNextReview()} className={inputCls} />
