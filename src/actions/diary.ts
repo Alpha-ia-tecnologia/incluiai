@@ -6,6 +6,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { formField } from "@/lib/form-data";
 import { runAction, runFormAction } from "@/lib/server-action";
 import { deleteDiaryEntry, recordHomeActivity, saveDiaryEntry, savedLesson, updateDiaryEntry } from "@/lib/records";
+import { lessonStepProposal } from "@/lib/step-records";
 import { diaryNoticeHref } from "@/lib/search-params";
 import { supportFromInput, type SavedLesson } from "@/lib/lesson-log";
 
@@ -29,7 +30,8 @@ export async function createDiaryEntry(studentId: string, formData: FormData): P
   return runFormAction(formData, diaryForm, async (user, entry) => {
     const saved = await saveDiaryEntry(user, studentId, entry);
     if (saved.attendance && saved.attendance !== "realizado") return { objectiveId: null, steps: null, attendance: saved.attendance, day: saved.day };
-    return { ...(await savedLesson(user, studentId, saved.objectiveId)), attendance: saved.attendance, day: saved.day };
+    const [lesson, proposal] = await Promise.all([savedLesson(user, studentId, saved.objectiveId), lessonStepProposal(studentId, saved.objectiveId)]);
+    return { ...lesson, attendance: saved.attendance, day: saved.day, proposal };
   });
 }
 

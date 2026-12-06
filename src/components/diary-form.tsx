@@ -8,6 +8,7 @@ import { roleLabel, rolesWith } from "@/lib/roles";
 import { RECOMMENDATION_OPTIONS, WHAT_WORKED_OPTIONS } from "@/lib/form-options";
 import { LESSON_DAYS_BACK, asksAttendance, lessonOutcome, lessonProblems, missedLesson, missingAnswers, supportFromInput, type LessonOutcome, type LessonTip, type SavedLesson } from "@/lib/lesson-log";
 import { isoToBr } from "@/lib/dates";
+import { proposalText } from "@/lib/objective-step";
 import { VoiceNote } from "@/components/voice-note";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { Field, FieldError, FormResult, errorIdOf } from "@/components/form-kit";
@@ -374,6 +375,13 @@ function SavedLessonCard({ headingRef, saved, objectiveLabel, studentId, student
         <div className="min-w-0 rounded-2xl border border-line p-4 sm:p-5">
           <SupportSteps data={saved.steps} size="regular" highlightLast name={objectiveLabel ?? undefined} />
           {outcome ? <OutcomeLine outcome={outcome} /> : null}
+          {/* Subir ou descer o degrau: os registros propõem, a equipe decide no Plano. */}
+          {saved.proposal && saved.proposal.direction !== "manter" && saved.objectiveId ? (
+            <p data-proposta-degrau className="mt-3 text-sm leading-relaxed text-ink">
+              {proposalText(saved.proposal)}{" "}
+              <Link href={`/estudantes/${studentId}/ppi#objetivo-${saved.objectiveId}`} className="inline-flex min-h-11 items-center font-medium text-brand-strong underline underline-offset-4">Decidir no Plano</Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">

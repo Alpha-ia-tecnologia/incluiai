@@ -45,6 +45,8 @@ import { CLOSE_REASONS, reviewDeadline, reviewSummary, suggestedNextReview, type
 import { HatchedDonut, Legend, RingStat, segmentsOf } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { ObjectiveScale } from "./objective-scale";
+import { ObjectiveStepBox } from "./objective-step-box";
+import { objectiveStepBoxes } from "@/lib/step-records";
 import { lastLessonTips, lessonLogHref, type LessonTip } from "@/lib/lesson-log";
 import { BUTTON_CLS, choiceCls, hintCls, inputCls, labelCls, textareaCls } from "@/components/form-styles";
 
@@ -67,6 +69,9 @@ const PLAN_NOTICE_TEXT: Record<PlanNotice, string> = {
   descartada: "Proposta descartada.",
   ajustado: "Objetivo ajustado.",
   reativado: "Objetivo ativo de novo.",
+  "degrau-subiu": "O degrau de trabalho subiu. As próximas atividades miram o degrau seguinte.",
+  "degrau-desceu": "O degrau de trabalho desceu. As próximas atividades dão mais apoio.",
+  "degrau-mantido": "Degrau mantido. A próxima proposta vem com 3 aulas novas.",
 };
 
 export const metadata: Metadata = { title: "Plano" };
@@ -262,7 +267,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const duaByObjective = plan.objectives
     .map((objective) => ({ objective, supports: dua.supports.filter((support) => (support.data.planLinks ?? []).some((link) => link.planId === plan.id && link.objectiveId === objective.id)) }))
     .filter((group) => group.supports.length);
-  const { latest: latestSupport, tips } = await lessonsByObjective(id, plan.objectives.map((objective) => objective.id));
+  const [{ latest: latestSupport, tips }, stepBoxes] = await Promise.all([
+    lessonsByObjective(id, plan.objectives.map((objective) => objective.id)),
+    objectiveStepBoxes(plan.objectives.filter((objective) => objective.status === "ativo")),
+  ]);
   // Revisão guiada: cada objetivo aberto com onde está e a escolha que reflete a situação dele.
   const reviewing = openObjectives(plan.objectives).map((objective) => ({
     objective,
@@ -436,6 +444,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           const latest = latestSupport.get(obj.id);
           const tip = tips.get(obj.id);
           const due = obj.status === "ativo" ? objectiveDeadline(obj, today) : null;
+          const stepBox = stepBoxes.get(obj.id);
           return (
             <Card key={obj.id} id={`objetivo-${obj.id}`} className="scroll-mt-24">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -475,6 +484,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                   <span className="font-medium">{tip.lead}: </span>{tip.text}
                 </p>
               ) : null}
+              {/* O próximo degrau, proposto pelos registros: só com aula registrada ou decisão anterior. */}
+              {stepBox && (stepBox.lessons || stepBox.history.length) ? <ObjectiveStepBox studentId={id} objectiveId={obj.id} action={obj.action} box={stepBox} editable={editable} /> : null}
               {editable && obj.status === "ativo" ? (
                 <div className="mt-4 flex flex-wrap items-start gap-2">
                   <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}><NotebookPen size={16} aria-hidden /> Registrar aula<span className="sr-only">: {obj.action}</span></Link>

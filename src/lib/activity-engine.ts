@@ -2,6 +2,7 @@ import type { FunctionalProfile, Objective, Student } from "@prisma/client";
 import { applicableRules, type AdaptationRule } from "./rules.ts";
 import { firstName as firstNameOf, readList, writeList } from "./format.ts";
 import { supportLadder } from "./support-ladder.ts";
+import { stepLevels } from "./objective-step.ts";
 import { HOME_MAX_MINUTES, studentAdaptations, type ActivityContext } from "./pedagogy-rules.ts";
 
 export interface ActivityCard {
@@ -81,7 +82,9 @@ export function generateActivityCards(input: EngineInput): ActivityCard[] {
   const adaptations = adaptationsFrom(rules);
   const responseForm = responseFormFor(profile);
   const duration = durationFor(profile);
-  const ladder = supportLadder(objective, interest);
+  // Os degraus partem do degrau de trabalho (o que os registros indicaram) e miram o próximo, não a meta final.
+  const levels = stepLevels(objective);
+  const ladder = supportLadder({ currentSupport: levels.step, targetSupport: levels.aim }, interest);
   const topic = lessonTopic?.trim() || "o conteúdo da aula da turma";
   const shortPause = profile.taskToleranceMinutes > 0 && profile.taskToleranceMinutes < 10;
   const goal = objective.action;

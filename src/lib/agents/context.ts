@@ -7,10 +7,17 @@ import { CASE_STUDY_FIELDS, caseFieldLeavesPlatform, parseCaseStudy } from "../c
 import { PROFILE_SUPPORT_FIELDS } from "../functional-profile";
 import { strategiesThatWorked } from "../insights";
 import { guidanceForPlan, parseAccepted } from "../health-reports-core";
+import { stepLevels } from "../objective-step";
 
 const supportText = (level: number) => {
   const info = supportInfo(level);
   return `${info.code} (${info.description.toLowerCase()})`;
+};
+
+// O degrau de trabalho (indicado pelos registros), o que a atividade mira (um degrau a menos de apoio) e a meta.
+const supportLine = (objective: Pick<Objective, "currentSupport" | "stepSupport" | "targetSupport">) => {
+  const { step, aim, target } = stepLevels(objective);
+  return `Degrau de trabalho (apoio de hoje): ${supportText(step)}. A atividade mira o próximo degrau: ${supportText(aim)}. Meta do objetivo: ${supportText(target)}.`;
 };
 
 function studentLine(student: Student) {
@@ -102,7 +109,7 @@ export function activityContextText(input: {
   return [
     studentLine(student),
     `\n## Objetivo trabalhado\n${objective.action}, ${objective.condition}, em ${objective.criterion} (${DIMENSIONS[objective.dimension] ?? objective.dimension}).`,
-    `Apoio atual: ${supportText(objective.currentSupport)}. Apoio que queremos alcançar: ${supportText(objective.targetSupport)}.`,
+    supportLine(objective),
     objective.bnccCode ? `Habilidade da BNCC: ${objective.bnccCode}.` : "",
     `\n## Conteúdo da aula da turma\n${lessonTopic?.trim() || "Não informado: escolha um conteúdo comum ao ano escolar."}`,
     `\n## Como aprende\n${profileText(profile)}`,
@@ -114,7 +121,7 @@ export function materialContextText(input: {
   student: Student;
   profile: FunctionalProfile;
   caseStudyContent?: string | null;
-  objective?: Pick<Objective, "id" | "dimension" | "action" | "condition" | "criterion" | "currentSupport" | "targetSupport" | "bnccCode"> | null;
+  objective?: Pick<Objective, "id" | "dimension" | "action" | "condition" | "criterion" | "currentSupport" | "stepSupport" | "targetSupport" | "bnccCode"> | null;
   entries?: DiaryEntry[];
   reportGuidance?: string[];
 }) {
@@ -125,7 +132,7 @@ export function materialContextText(input: {
     objective
       ? [
         `\n## Objetivo do plano que o material apoia\n${objective.action}, ${objective.condition}, em ${objective.criterion} (${DIMENSIONS[objective.dimension] ?? objective.dimension}).`,
-        `Apoio atual: ${supportText(objective.currentSupport)}. Apoio que queremos alcançar: ${supportText(objective.targetSupport)}.`,
+        supportLine(objective),
         objective.bnccCode ? `Habilidade da BNCC: ${objective.bnccCode}.` : "",
       ].filter(Boolean).join("\n")
       : "\n## Objetivo do plano\nNenhum objetivo vinculado: o material e as atividades se ligam à situação pedida.",

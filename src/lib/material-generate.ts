@@ -56,7 +56,7 @@ export async function createStudentMaterial(user: SessionUser, studentId: string
   const profile = student.profile;
   if (!profile) throw new UserError("Preencha Como aprende antes de gerar materiais.");
   const objective = request.objectiveId
-    ? await prisma.objective.findFirst({ where: { id: request.objectiveId, plan: { studentId } }, select: { id: true, dimension: true, action: true, condition: true, criterion: true, currentSupport: true, targetSupport: true, bnccCode: true } })
+    ? await prisma.objective.findFirst({ where: { id: request.objectiveId, plan: { studentId } }, select: { id: true, dimension: true, action: true, condition: true, criterion: true, currentSupport: true, stepSupport: true, targetSupport: true, bnccCode: true } })
     : null;
   if (request.objectiveId && !objective) throw new UserError("O objetivo escolhido não é do plano deste estudante.");
   const objectiveText = objective ? `${objective.action}, ${objective.condition}, ${objective.criterion}` : null;

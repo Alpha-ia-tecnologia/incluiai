@@ -916,6 +916,95 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("plano: próximo degrau proposto pelos registros (subir, manter e o ritmo)", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}/estudantes?q=${encodeURIComponent(RAVI)}`, { waitUntil: "networkidle2" });
+    const raviHref = await page.evaluate((name) => [...document.querySelectorAll("main a[data-student-link]")].find((link) => link.textContent.includes(name))?.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0] ?? "", RAVI);
+    check("degrau: a equipe do AEE abre o plano do Ravi", Boolean(raviHref), raviHref);
+    if (!raviHref) { await ctx.close(); return; }
+
+    // Um objetivo novo: no início com apoio físico parcial; meta, supervisão.
+    await page.goto(`${BASE}${raviHref}/ppi`, { waitUntil: "networkidle2" });
+    const before = await page.$$eval('[id^="objetivo-"]', (cards) => cards.map((card) => card.id));
+    for (const label of ["O que o estudante vai fazer", "Com qual apoio ou condição", "Como saberemos que conseguiu"]) {
+      const value = await page.evaluate((l) => [...[...document.querySelectorAll("#novo-objetivo label")].find((item) => item.textContent.includes(l))?.control?.options ?? []].find((option) => option.value && !option.value.startsWith("__"))?.value ?? "", label);
+      if (value) await choose(page, label, value);
+    }
+    await page.select("#currentSupport", "4");
+    await page.select("#targetSupport", "1");
+    await clickByText(page, "Salvar objetivo no plano");
+    await until(page, () => (document.querySelector("#novo-objetivo")?.textContent ?? "").includes("Objetivo salvo no plano."), { timeout: 20000 });
+    await page.goto(`${BASE}${raviHref}/ppi`, { waitUntil: "networkidle2" });
+    const objectiveId = (await page.$$eval('[id^="objetivo-"]', (cards) => cards.map((card) => card.id))).find((id) => !before.includes(id))?.slice("objetivo-".length) ?? "";
+    check("degrau: o objetivo novo entra no plano", Boolean(objectiveId));
+    if (!objectiveId) { await ctx.close(); return; }
+    const box = () => page.evaluate((id) => {
+      const card = document.getElementById(`objetivo-${id}`);
+      const step = card?.querySelector("[data-degrau]");
+      return {
+        text: step?.textContent.replace(/\s+/g, " ").trim() ?? "",
+        proposal: step?.querySelector("[data-proposta]")?.textContent.trim() ?? "",
+        pace: step?.querySelector("[data-ritmo]")?.textContent.trim() ?? "",
+        buttons: [...(step?.querySelectorAll("button") ?? [])].map((button) => button.textContent.replace(/:.*$/, "").trim()),
+        history: [...(step?.querySelectorAll("details li") ?? [])].map((item) => item.textContent.replace(/\s+/g, " ").trim()),
+      };
+    }, objectiveId);
+    const lesson = async (level, daysBack = 0) => {
+      await page.goto(`${BASE}${raviHref}/diario?objetivo=${objectiveId}`, { waitUntil: "networkidle2" });
+      if (daysBack) {
+        await page.click("label:has(#dia-outro)");
+        await appears(page, "#lessonDay", 5000);
+        await page.$eval("#lessonDay", (input, value) => { input.value = value; input.dispatchEvent(new Event("change", { bubbles: true })); }, addDays(brDay(), -daysBack));
+      }
+      await page.click('input[name="participation"][value="total"]');
+      await page.select("#supportLevel", String(level));
+      await page.click('input[name="criterionMet"][value="parcial"]');
+      await clickByText(page, "Salvar registro");
+      await until(page, () => Boolean(document.querySelector("[data-resultado-registro]")), { timeout: 20000 });
+      return page.evaluate(() => ({ text: document.querySelector("[data-proposta-degrau]")?.textContent.trim() ?? "", href: document.querySelector("[data-proposta-degrau] a")?.getAttribute("href") ?? "" }));
+    };
+
+    // Quatro aulas (há 3, 2 e 1 semana, e hoje): a primeira com apoio físico parcial, as três seguintes com modelo.
+    await lesson(4, 21);
+    await lesson(3, 14);
+    const third = await lesson(3, 7);
+    check("degrau: com menos de 3 aulas com menos apoio, o registro salvo não propõe mudar", third.text === "", third.text);
+    const fourth = await lesson(3);
+    check("degrau: no registro salvo, a proposta de subir e o caminho para decidir no Plano",
+      fourth.text.startsWith("As 3 últimas aulas saíram com menos apoio que Apoio físico parcial. Os registros propõem subir para Modelo.") && fourth.href === `${raviHref}/ppi#objetivo-${objectiveId}`, JSON.stringify(fourth));
+    await page.goto(`${BASE}${raviHref}/ppi`, { waitUntil: "networkidle2" });
+    const proposed = await box();
+    check("degrau: o objetivo diz o degrau de trabalho, o que as atividades miram e a proposta dos registros",
+      proposed.text.startsWith("Degrau de trabalho: Apoio físico parcial · as atividades miram Modelo") && proposed.proposal.endsWith("Os registros propõem subir para Modelo.") && JSON.stringify(proposed.buttons) === JSON.stringify(["Subir o degrau para Modelo", "Manter em Apoio físico parcial"]),
+      JSON.stringify(proposed));
+    check("degrau: com 4 aulas, só a equipe vê o ritmo até a meta", /^No ritmo atual, meta em ~\d+ semanas?\.$/.test(proposed.pace), proposed.pace);
+
+    // Manter: fica no histórico, e a próxima proposta espera 3 aulas novas.
+    await page.evaluate((id) => [...document.querySelectorAll(`#objetivo-${id} [data-degrau] button`)].find((button) => button.textContent.trim().startsWith("Manter em"))?.click(), objectiveId);
+    await until(page, (id) => new URLSearchParams(location.search).get("aviso") === "degrau-mantido" && new URLSearchParams(location.search).get("objetivo") === id, { timeout: 20000 }, objectiveId);
+    const kept = await box();
+    check("degrau: manter fica no histórico, e a proposta espera 3 aulas novas",
+      (await textOf(page)).includes("Degrau mantido.") && kept.buttons.length === 0 && kept.text.includes("Com 3 aulas registradas desde a última mudança, a plataforma propõe o próximo degrau.") && kept.history.length === 1 && kept.history[0].startsWith("Manteve em Apoio físico parcial"),
+      JSON.stringify(kept));
+
+    // Três aulas novas com modelo: a proposta volta, e subir muda o degrau de trabalho.
+    for (let index = 0; index < 3; index += 1) await lesson(3);
+    await page.goto(`${BASE}${raviHref}/ppi`, { waitUntil: "networkidle2" });
+    check("degrau: com 3 aulas novas, a proposta de subir volta", (await box()).buttons.includes("Subir o degrau para Modelo"));
+    await page.evaluate((id) => [...document.querySelectorAll(`#objetivo-${id} [data-degrau] button`)].find((button) => button.textContent.trim().startsWith("Subir o degrau"))?.click(), objectiveId);
+    await until(page, (id) => new URLSearchParams(location.search).get("aviso") === "degrau-subiu" && new URLSearchParams(location.search).get("objetivo") === id, { timeout: 20000 }, objectiveId);
+    const climbed = await box();
+    check("degrau: subir muda o degrau de trabalho, e as atividades passam a mirar o próximo",
+      (await textOf(page)).includes("O degrau de trabalho subiu.") && climbed.text.startsWith("Degrau de trabalho: Modelo · as atividades miram Instrução verbal") && climbed.buttons.length === 0,
+      JSON.stringify(climbed));
+    check("degrau: o histórico guarda as duas decisões, a mais recente primeiro, com quem decidiu",
+      climbed.history.length === 2 && climbed.history[0].startsWith("Subiu de Apoio físico parcial para Modelo") && climbed.history[0].includes(DEMO_ACCOUNTS.professor_aee.name) && climbed.history[1].startsWith("Manteve em Apoio físico parcial"),
+      JSON.stringify(climbed.history));
+    check("degrau: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("registro de aula: objetivo em foco, papel da conta e erros juntos", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

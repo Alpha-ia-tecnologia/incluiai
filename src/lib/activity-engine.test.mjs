@@ -55,3 +55,12 @@ test("as atividades da variante seguem as regras da plataforma (passos, sala com
     assert.deepEqual(checkActivity(card, profile.taskToleranceMinutes), [], card.title);
   }
 });
+
+test("os degraus da atividade partem do degrau de trabalho e miram o próximo, não a meta final", () => {
+  const [start] = generateActivityCards(input());
+  assert.match(start.supportBelow, /^Mais apoio \(modelo\)/);
+  assert.match(start.supportTarget, /^Alvo \(instrução verbal\)/);
+  const [moved] = generateActivityCards(input({ input: { objective: { ...input().objective, stepSupport: 2 } } }));
+  assert.match(moved.supportBelow, /^Mais apoio \(instrução verbal\)/);
+  assert.match(moved.supportTarget, /^Alvo \(supervisão\)/);
+});

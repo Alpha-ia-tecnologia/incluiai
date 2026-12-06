@@ -489,12 +489,30 @@ model Objective {
   status         String   @default("ativo") // ativo | alcancado | em_revisao
   followedBy     String   @default("ambos") // quem acompanha: aee | sala_comum | ambos
   dueAt          DateTime? // data-limite; nos objetivos de antes dela, o início mais as semanas do prazo
+  stepSupport    Int? // degrau de trabalho (0-5); vazio, é o apoio do início (currentSupport)
   createdAt      DateTime @default(now())
 
   activities   Activity[]
   diaryEntries DiaryEntry[]
+  steps        ObjectiveStep[]
 
   @@index([planId])
+}
+
+// Histórico do degrau de trabalho: subir, manter ou descer, proposto pelos registros e decidido pela equipe.
+model ObjectiveStep {
+  id          String    @id @default(cuid())
+  objectiveId String
+  objective   Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+  direction   String // subir | manter | descer
+  fromLevel   Int // 0-5
+  toLevel     Int // 0-5
+  reason      String // o que os registros mostraram
+  authorName  String
+  authorRole  String
+  createdAt   DateTime  @default(now())
+
+  @@index([objectiveId, createdAt])
 }
 
 // Atividade personalizada — item 17.4

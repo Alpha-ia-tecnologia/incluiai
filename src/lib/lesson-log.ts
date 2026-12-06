@@ -4,6 +4,7 @@ import { DAY_MS, addDays, brDay, dayFromInput, daysBetween, formatDateShort, isI
 import { firstName } from "./format.ts";
 import type { Problem } from "./user-error.ts";
 import { reachedGoal, type SupportStepsData } from "./support-steps.ts";
+import type { StepProposal } from "./objective-step.ts";
 
 export const lessonLogHref = (studentId: string, objectiveId?: string | null) =>
   `/estudantes/${studentId}/diario${objectiveId ? `?objetivo=${encodeURIComponent(objectiveId)}` : ""}`;
@@ -188,6 +189,8 @@ export type SavedLesson = {
   /** A frequência do AEE salva junto, e o dia (AAAA-MM-DD): falta ou cancelamento não têm aula. */
   attendance?: "realizado" | "falta" | "cancelamento" | null;
   day?: string;
+  /** O que os registros propõem para o degrau do objetivo; subir ou descer se decide no Plano. */
+  proposal?: StepProposal | null;
 };
 
 export type LessonOutcome = { reached: boolean; level: string; goal: string | null; note: string; streak: number };
