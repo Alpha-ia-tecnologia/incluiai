@@ -297,7 +297,7 @@ O tom é **calmo, preciso e profissional**. O marinho segura a moldura (menu lat
 `docs/visual.md` é o caderno de regras detalhado do projeto (tokens, escala, cantos, kit de formulário, moldura no celular, "Menos texto", assinatura, personagens, movimento); este DESIGN.md é o resumo legível por máquina. `docs/plano-interface-profissional.md` registra a reforma de interface (botões, ícones, estrutura, listas, ficha, Início, Painel, formulários, configurações e tom) que este arquivo descreve como ela ficou no código.
 
 **Key Characteristics:**
-- Marinho como moldura: menu lateral em grupos e barra do celular; no conteúdo, só nas telas da família, da terapeuta, de aviso, nas boas-vindas da jornada e no login, com troca de papéis de cor (`surface-navy`).
+- Marinho como moldura: menu lateral em grupos e barra do celular; no conteúdo, só nas telas da família, da terapeuta, de aviso, nas boas-vindas da jornada e no painel das contas de demonstração do login, com troca de papéis de cor (`surface-navy`).
 - Cabeçalho comum nas telas da equipe: título, data ou contexto numa linha, ações à direita (a principal por último).
 - Cartões e tabelas brancos com borda fina sobre papel cinza-azulado; profundidade por tom, não por sombra.
 - Uma família tipográfica (Noto Sans), títulos e números em negrito; 12 px só em selo e gráfico.
@@ -312,7 +312,7 @@ O tom é **calmo, preciso e profissional**. O marinho segura a moldura (menu lat
 Uma paleta fria e contida: marinho e azul estruturam tudo, o azul-claro marca ação e item ativo sobre o marinho, e os sinais quentes ficam guardados para quando os dados pedem.
 
 ### Primary
-- **Marinho Âncora** (`navy`): superfície do menu lateral, da barra do celular, do herói das telas da família, da terapeuta e de aviso, das boas-vindas da jornada e do login. Também é a cor do texto (`ink`, mesmo valor) em todo o papel claro.
+- **Marinho Âncora** (`navy`): superfície do menu lateral, da barra do celular, do herói das telas da família, da terapeuta e de aviso, das boas-vindas da jornada e do painel das contas de demonstração do login. Também é a cor do texto (`ink`, mesmo valor) em todo o papel claro.
 - **Marinho Profundo** (`ink-strong`): texto sobre os preenchimentos claros (azul-claro, lima, amarelo, laranja), fundo da dica dos botões só de ícone e cor dos quadrados dos Degraus de apoio.
 - **Azul Ação** (`brand`): botões primários, links, foco do teclado, barra de carregamento, traço da aba atual e toda quantidade sem juízo nos gráficos (barras, colunas, anéis, medidores, nível de apoio).
 - **Azul Ação Firme** (`brand-strong`): hover do botão primário, texto de link, de aba atual, do botão secundário e do botão fantasma.
@@ -342,7 +342,7 @@ Uma paleta fria e contida: marinho e azul estruturam tudo, o azul-claro marca a�
 
 **The Rótulo Não É Estado Rule.** Gostos, barreiras, serviços (AEE, profissional de apoio), tipos e contextos são rótulos: selo azul-brisa ou neutro, ou um par de categoria; as barras de barreiras e de motivos de recusa no Painel são em Azul Ação. Verde, âmbar e coral ficam para a situação que pede ação ou confirma algo (vencido, pendente, validado, alcançado). O mesmo fato tem uma cor só em todas as telas: **vencido é sempre coral** (selo, marca da aba, cabeçalho) e **pendente é sempre âmbar** (o Dossiê conta pendências em âmbar, nunca em coral). Atividade "Sugerida" é neutra: ainda não foi decidida. Um registro sozinho não cruza limite: os selos de participação e resultado de cada aula são neutros, e a comparação do placar do Painel é neutra (a seta diz a direção). Uma lista em que todas as linhas têm aviso não pinta todas de coral: a contagem fica neutra. O anel de prazo só aparece enquanto está no prazo; vencido, o cartão mostra "N dias de atraso" e o selo coral, sem anel.
 
-**The Um Marinho Rule.** No máximo um bloco marinho por tela, além do menu, e as telas da equipe não têm nenhum: abrem com o cabeçalho comum (`PageHeader`). O marinho no conteúdo fica para o herói da família, da terapeuta e das telas de aviso, para as boas-vindas da jornada e para o login. Dentro dele, texto só em `on-navy`/`on-navy-soft` e ação em azul-céu; nunca `ink`, `ink-soft` ou `brand` sobre o marinho. Os componentes leem os papéis (`action`, `surface-ink`…) que `surface-navy` troca, e não fixam cor dentro dele (na impressão, o marinho vira papel claro).
+**The Um Marinho Rule.** No máximo um bloco marinho por tela, além do menu, e as telas da equipe não têm nenhum: abrem com o cabeçalho comum (`PageHeader`). O marinho no conteúdo fica para o herói da família, da terapeuta e das telas de aviso, para as boas-vindas da jornada e para o painel das contas de demonstração do login. Dentro dele, texto só em `on-navy`/`on-navy-soft` e ação em azul-céu; nunca `ink`, `ink-soft` ou `brand` sobre o marinho. Os componentes leem os papéis (`action`, `surface-ink`…) que `surface-navy` troca, e não fixam cor dentro dele (na impressão, o marinho vira papel claro).
 
 **The Nenhum Hex Novo Rule.** Só os tokens de `src/app/globals.css`; nada de hex novo nem de cor da paleta padrão do Tailwind nos componentes. O tema do município troca os tokens, não os componentes.
 
@@ -508,6 +508,7 @@ A assinatura do produto (componente `SupportSteps`, `src/components/viz/support-
 - **Do** escrever para a família em palavras do dia a dia ("com uma dica falada ou visual"), nunca com a escala de 0 a 5 nem com códigos.
 - **Do** usar personagens só no portal da família, nas telas da terapeuta, na Ajuda, em Minha jornada (com as boas-vindas da jornada no Início), nos jogos e nas telas de aviso, sempre decorativos (`aria-hidden`); nas telas da equipe, o estado vazio usa o ícone.
 - **Do** deixar as boas-vindas só para o primeiro dia (no Início e na terapeuta): quem já usa a plataforma abre direto no trabalho.
+- **Do** manter o login de produto: a marca (do município, quando há), "Entrar", e-mail, senha com olho e uma frase de ajuda para o primeiro acesso; sem slogans. O painel marinho das contas de demonstração só existe no ambiente de demonstração; fora dele, o login é um cartão só.
 
 ### Don't:
 - **Don't** pintar nível de apoio de âmbar, laranja ou coral: precisar de apoio físico não é alerta.

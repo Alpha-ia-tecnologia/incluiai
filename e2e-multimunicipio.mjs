@@ -134,6 +134,13 @@ let cityTemp = "";
 let cityCookies = [];
 {
   const { ctx, page, errors } = await newSession();
+  // Login de produto (V10): a marca do município em cima e nenhum painel de contas de demonstração.
+  await page.goto(`${CITY}/login`, { waitUntil: "networkidle2" });
+  const entry = await page.evaluate(() => {
+    const img = document.querySelector('main img[src^="/marca/logo"]');
+    return { logo: Boolean(img?.complete && img.naturalWidth > 0), h1: document.querySelector("h1")?.textContent.trim(), demo: Boolean(document.querySelector("#demo-title")) || document.body.innerText.includes("demo123") };
+  });
+  check("município novo: login com o logo do município, Entrar e sem contas de demonstração", entry.logo && entry.h1 === "Entrar" && !entry.demo, JSON.stringify(entry));
   await login(page, ADMIN_EMAIL, { base: CITY, password: cityTemp });
   check("município novo: senha temporária leva a criar a própria", pathOf(page) === "/login/nova-senha", page.url());
   for (const name of ["password", "confirm"]) await fill(page, `input[name="${name}"]`, "girassol na varanda azul");

@@ -610,6 +610,11 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   .save-bar[data-stuck] { padding-right: 8px; }
   .app-content { padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
 }
+/* Login no celular e no tablet: sem a navegação de baixo, o botão do VLibras sairia no meio da
+   altura, em cima do formulário; desce para o canto de baixo. */
+@media (max-width: 1023px) {
+  :root:has(main[data-login]) { --vlibras-top: auto; --vlibras-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); --vlibras-right: 12px; }
+}
 @media (max-width: 1023px) {
   :root[data-text-scale]:has(.mobile-nav) { --vlibras-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); --vlibras-right: 12px; }
   html[data-text-scale] .mobile-nav { padding-right: 5px; }

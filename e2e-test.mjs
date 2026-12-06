@@ -92,6 +92,45 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("login de produto", async () => {
+    // V10: marca, "Entrar", e-mail, senha com olho e uma frase de ajuda; sem slogans nem seta de enfeite.
+    // Este banco é de demonstração: o painel das contas aparece (fora dele, o e2e de municípios confere que some).
+    const { ctx, page, errors } = await newSession();
+    await page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+    const view = await page.evaluate(() => ({
+      h1: document.querySelector("h1")?.textContent.trim(),
+      text: document.body.innerText,
+      arrow: Boolean(document.querySelector(".lucide-arrow-up-right")),
+      submit: document.querySelector('form:has(#password) button[type="submit"]')?.textContent.trim(),
+      demo: document.querySelector("#demo-title")?.textContent.trim() ?? null,
+    }));
+    const slogans = ["Que bom ter", "Um espaço para cada possibilidade", "Conectando escolas", "Educação que aproxima", "Muitas conexões", "Toda trajetória é única"].filter((slogan) => view.text.includes(slogan));
+    check("login: o título é Entrar, e o botão também", view.h1 === "Entrar" && view.submit === "Entrar", JSON.stringify({ h1: view.h1, submit: view.submit }));
+    check("login: sem slogans nem seta de enfeite", slogans.length === 0 && !view.arrow, JSON.stringify({ slogans, arrow: view.arrow }));
+    check("login: uma frase de ajuda para o primeiro acesso e a senha esquecida", /Primeiro acesso ou esqueceu a senha\?/.test(view.text), view.text.slice(0, 300));
+    check("login (demonstração): o painel das contas, com a senha", view.demo === "Contas de demonstração" && view.text.includes("demo123"), String(view.demo));
+    // A senha com olho: mostra e esconde, com o nome do botão dizendo o que vai fazer, e alvo de 44 px.
+    const eye = 'button[aria-controls="password"]';
+    const before = await page.$eval(eye, (button) => ({ label: button.getAttribute("aria-label"), type: document.querySelector("#password").type, size: [button.getBoundingClientRect().width, button.getBoundingClientRect().height] })).catch(() => null);
+    if (before) await page.click(eye);
+    const shown = before ? await page.$eval(eye, (button) => ({ label: button.getAttribute("aria-label"), type: document.querySelector("#password").type })) : null;
+    check("login: o olho mostra e esconde a senha", before?.type === "password" && before.label === "Mostrar a senha" && shown?.type === "text" && shown.label === "Ocultar a senha" && before.size.every((side) => side >= 44), JSON.stringify({ before, shown }));
+    // No celular, o botão do VLibras (que vem do servidor do governo) não fica em cima do formulário.
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+    // O botão fica no shadow root do widget (o wrapper em si é vazio); vlibras.tsx põe o lugar dele.
+    if (await until(page, () => Boolean((window.VLibrasWidget?.access ?? document.getElementById("vlibras-access-wrapper")?.shadowRoot?.getElementById("vlibras-access"))?.getBoundingClientRect().width), { timeout: 30000 })) {
+      const covered = await page.evaluate(() => {
+        const libras = (window.VLibrasWidget?.access ?? document.getElementById("vlibras-access-wrapper").shadowRoot.getElementById("vlibras-access")).getBoundingClientRect();
+        const overlaps = (box) => box.left < libras.right && libras.left < box.right && box.top < libras.bottom && libras.top < box.bottom;
+        return [...document.querySelectorAll("form:has(#password) input, form:has(#password) button")].filter((control) => overlaps(control.getBoundingClientRect())).map((control) => control.id || control.textContent.trim() || control.getAttribute("aria-label"));
+      });
+      check("login no celular: o VLibras não cobre o formulário", covered.length === 0, JSON.stringify(covered));
+    } else warn("login no celular: o VLibras não apareceu para conferir", false, "o widget vem do servidor do governo");
+    check("login: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+  });
+
   await section("sessão", async () => {
     const { ctx, page } = await newSession();
     await login(page, "professor_aee");

@@ -15,8 +15,8 @@ export default {
 
     await t.say("Na tela de entrada, digite o e-mail de acesso que a escola cadastrou para você.", () => t.type("#email", DEMO_ACCOUNTS.professor_aee.email));
     await t.say("Depois, digite a sua senha.", () => t.type("#password", DEMO_PASSWORD, { delay: 90 }));
-    await t.say("E clique em Entrar na plataforma.", async () => {
-      await t.click("Entrar na plataforma");
+    await t.say("E clique em Entrar.", async () => {
+      await t.click({ text: "Entrar", exact: true });
       await t.waitForText("O que vamos fazer hoje?");
     });
 

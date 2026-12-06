@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowRight, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
 import { buttonCls } from "@/components/form-styles";
 import { login } from "@/actions/auth";
 import { FormResult } from "@/components/form-kit";
@@ -12,6 +12,7 @@ const labelCls = "mb-2 block text-sm font-medium text-ink";
 export function LoginForm() {
   const [result, action, pending] = useActionState(login, null);
   const [email, setEmail] = useState("");
+  const [shown, setShown] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function LoginForm() {
 
   return (
     <div className="w-full">
-      <form action={action} className="space-y-5" aria-label="Entrar na plataforma">
+      <form action={action} className="space-y-5" aria-label="Entrar">
         <div>
           <label htmlFor="email" className={labelCls}>E-mail</label>
           <div className="relative">
@@ -32,13 +33,23 @@ export function LoginForm() {
           <label htmlFor="password" className={labelCls}>Senha</label>
           <div className="relative">
             <LockKeyhole size={17} strokeWidth={1.6} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-            <input ref={passwordRef} id="password" name="password" type="password" required autoComplete="current-password" placeholder="Sua senha" className={inputCls} />
+            <input ref={passwordRef} id="password" name="password" type={shown ? "text" : "password"} required autoComplete="current-password" placeholder="Sua senha" className={inputCls.replace("pr-4", "pr-14")} />
+            {/* O nome diz o que o botão vai fazer; o foco fica nele, e a senha não perde o que foi digitado. */}
+            <button
+              type="button"
+              aria-controls="password"
+              aria-label={shown ? "Ocultar a senha" : "Mostrar a senha"}
+              onClick={() => setShown((value) => !value)}
+              className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink"
+            >
+              {shown ? <EyeOff size={18} strokeWidth={1.6} aria-hidden="true" /> : <Eye size={18} strokeWidth={1.6} aria-hidden="true" />}
+            </button>
           </div>
         </div>
         <FormResult result={result} />
-        <button type="submit" disabled={pending} className={`${buttonCls("primary", "lg")} w-full justify-between disabled:cursor-wait`}>
-          <span>{pending ? "Entrando…" : "Entrar na plataforma"}</span>
-          {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowRight size={18} strokeWidth={1.6} aria-hidden="true" />}
+        <button type="submit" disabled={pending} className={`${buttonCls("primary", "lg")} w-full justify-center disabled:cursor-wait`}>
+          {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
+          <span>{pending ? "Entrando…" : "Entrar"}</span>
         </button>
       </form>
     </div>
