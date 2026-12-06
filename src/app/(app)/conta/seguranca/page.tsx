@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { KeyRound, LogIn, LogOut, ShieldAlert, ShieldCheck, ShieldOff, Smartphone, UserLock } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { currentSessionId, getCurrentUser, twoFactorRequired } from "@/lib/auth";
@@ -18,13 +17,14 @@ import { TwoFactorSetup } from "@/components/two-factor-setup";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances, Steps } from "@/components/explain";
 import { readRecoveryCodeUsed, type SearchParams } from "@/lib/search-params";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Segurança da conta" };
 
 export default async function AccountSecurityPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const prisma = await db();
   const [session, query] = await Promise.all([getCurrentUser(), searchParams]);
-  if (!session) redirect("/login");
+  if (!session) return redirectToLogin();
   const now = new Date();
   const [user, sessions, current, events] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: session.id }, select: { email: true, totpEnabledAt: true, totpPendingSecret: true, recoveryCodes: true, passwordChangedAt: true } }),

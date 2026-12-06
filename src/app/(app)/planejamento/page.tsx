@@ -16,6 +16,7 @@ import { BUTTON_CLS, inputCls, labelCls } from "@/components/form-styles";
 import { DonutSummary, Meter, StackedBar, segmentsOf, withSegmentColors } from "@/components/viz/charts";
 import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
 import { Assurances } from "@/components/explain";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const REVIEW_ORDER: ReviewState[] = ["rascunho", "em_revisao", "validado"];
 
@@ -31,7 +32,7 @@ export const metadata: Metadata = { title: "Planejamento com DUA" };
 
 export default async function PlanningListPage({ searchParams }: { searchParams: Promise<{ q?: string; meus?: string; reaproveitar?: string }> }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "planDua")) redirect(can(user.role, "duaIndicators") ? "/painel?vista=atividades#dua" : "/");
   const params = await searchParams;
   const query = (params.q ?? "").slice(0, 120);

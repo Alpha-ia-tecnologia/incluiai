@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { can, roleLabel, rolesWith } from "@/lib/roles";
@@ -16,6 +16,7 @@ import { ActionForm } from "@/components/action-form";
 import { PendingButton } from "@/components/pending-button";
 import { BUTTON_CLS, choiceCls, hintCls, inputCls, labelCls } from "@/components/form-styles";
 import { ACTION_ICONS } from "@/components/icons";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Aula da turma" };
 
@@ -27,7 +28,7 @@ const initials = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).m
 export default async function ClassLessonPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const query = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const key = param(query.turma);
   const parsed = parseClassKey(key);
   const students = parsed ? await classStudents(user, key) : [];

@@ -12,6 +12,7 @@ import { StepBarriers } from "./step-barriers";
 import { StepOptions } from "./step-options";
 import { StepReview } from "./step-review";
 import { BUTTON_CLS } from "@/components/form-styles";
+import { noteSessionContact } from "@/components/session-watch";
 import { EDITOR_STEPS as STEPS, STEP_PARAM, stepToParam } from "./editor-steps";
 
 const OFFLINE = "a conexão caiu. O que você escreveu continua aqui e será salvo quando a internet voltar.";
@@ -73,6 +74,7 @@ export function DuaEditor(props: EditorProps) {
         return;
       }
       const value = result.value;
+      noteSessionContact();
       if (value.ok) {
         revision.current = value.revision;
         setStatus(dirty.current ? { kind: "alterado" } : { kind: "salvo", at: value.savedAt });

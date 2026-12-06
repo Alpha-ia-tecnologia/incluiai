@@ -2,8 +2,9 @@
 
 import { createContext, startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { NO_CONNECTION, type ActionResult } from "@/lib/action-result";
+import { NO_CONNECTION, SESSION_ENDED, type ActionResult } from "@/lib/action-result";
 import { FormResult } from "@/components/form-kit";
+import { noteSessionContact } from "@/components/session-watch";
 
 type FormAction = (previous: ActionResult<unknown> | null, formData: FormData) => Promise<ActionResult<unknown>>;
 
@@ -29,6 +30,8 @@ export function ActionForm({ action, success, fields, className, children }: { a
 
   useEffect(() => {
     if (result?.ok) formRef.current?.reset();
+    // O servidor respondeu com a sessão em uso: conta como uso, para o aviso de fim da sessão.
+    if (result && result.message !== SESSION_ENDED && result.message !== NO_CONNECTION) noteSessionContact();
   }, [result]);
 
   function submit(event: FormEvent<HTMLFormElement>) {

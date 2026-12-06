@@ -8,6 +8,7 @@ import { can } from "@/lib/roles";
 import { requestNominalAccess } from "@/actions/access";
 import { Card, PageHeader } from "@/components/ui";
 import { NominalAccessForm } from "@/components/nominal-access-form";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Abrir a ficha com nome" };
 
@@ -15,7 +16,7 @@ export default async function NominalAccessPage({ params }: { params: Promise<{ 
   const prisma = await db();
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (can(user.role, "seeNames")) redirect(`/estudantes/${id}`);
   const student = await prisma.student.findUnique({ where: { id }, select: { id: true, name: true, schoolId: true, className: true, school: { select: { name: true } } } });
   if (!student || !canAccessStudent(user, student)) notFound();

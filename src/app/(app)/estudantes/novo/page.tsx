@@ -6,13 +6,14 @@ import { can } from "@/lib/roles";
 import { PageHeader } from "@/components/ui";
 import { StudentRegistrationChat } from "@/components/student-registration-chat";
 import { createStudentAction } from "@/actions/students";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Cadastrar estudante" };
 
 export default async function NewStudentPage() {
   const prisma = await db();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
 
   const own = user.schoolId ? { schoolId: user.schoolId } : {};

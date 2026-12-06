@@ -5,12 +5,13 @@ import { tutorialsFor } from "@/lib/tutorials";
 import { PageHeader } from "@/components/ui";
 import { TutorialCard } from "@/components/tutorial-card";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Vídeos" };
 
 export default async function TutorialsPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const tutorials = await tutorialsFor(user.role);
   if (!tutorials.length) redirect("/ajuda");
   return (

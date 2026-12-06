@@ -9,6 +9,7 @@ import { firstName, readList } from "@/lib/format";
 import { gameById, isFullScreenId, isLevel } from "@/lib/games/registry";
 import { fullScreenSession, isThemeKey, suggestedLevel, themeFromInterests } from "@/lib/games/themes";
 import { GamePlayer } from "@/components/games/game-player";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export async function generateMetadata({ params }: { params: Promise<{ jogo: string }> }): Promise<Metadata> {
   const { jogo } = await params;
@@ -22,7 +23,7 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   const [{ jogo }, query] = await Promise.all([params, searchParams]);
   if (!isFullScreenId(jogo)) notFound();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "editRecord")) redirect("/");
   const student = query.estudante
     ? await prisma.student.findUnique({

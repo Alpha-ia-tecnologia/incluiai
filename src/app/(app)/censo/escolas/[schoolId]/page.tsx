@@ -15,6 +15,7 @@ import { FederalGuidance } from "@/components/federal-guidance";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
 import { readCensusApplied, type SearchParams } from "@/lib/search-params";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const PENDING: Exclude<CoverageStatus, "dupla">[] = ["ausente", "sem_aee", "sem_comum", "sem_marcacao"];
 const blocked = (row: CoverageRow) => row.issues.some((issue) => BLOCKING_ISSUES.has(issue));
@@ -34,7 +35,7 @@ export const metadata: Metadata = { title: "Censo da escola" };
 export default async function CensusSchoolPage({ params, searchParams }: { params: Promise<{ schoolId: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const { schoolId } = await params;
   if (!canOpenSchool(user, schoolId)) redirect("/censo");
   const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { id: true, name: true, inepCode: true } });

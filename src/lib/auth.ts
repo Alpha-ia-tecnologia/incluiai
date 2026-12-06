@@ -1,13 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { db, isPlatformArea } from "./prisma";
 import { MFA_PENDING_MS, SESSION_COOKIE, SESSION_MAX_AGE_MS, hashSessionToken, newSessionToken, sessionState, shouldTouchSession } from "./session-core";
 import { can, isLinkedRole, isPlatformRole, isRole, type Role } from "./roles";
 import { canWorkWithStudent, linkedStudentIds } from "./policy";
 import { UserError } from "./user-error";
 import { requireTwoFactor, secureCookies } from "./env-config";
+import { redirectToLogin } from "./login-redirect";
 
 export async function createSession(userId: string, { pending = false }: { pending?: boolean } = {}): Promise<void> {
   const prisma = await db();
@@ -80,22 +81,28 @@ export type SessionUser = {
   studentIds: string[];
 };
 
-const sessionUser = cache(async (): Promise<SessionUser | null> => {
+/** A sessão do cookie, se ainda vale para entrar (sem renovar); a vencida ou de conta desativada é apagada. */
+async function usableSession(now: Date) {
   const prisma = await db();
   const session = await sessionFromCookie();
   if (!session) return null;
-  const now = new Date();
-  if (sessionState(session, now) !== "valida") {
-    await prisma.session.deleteMany({ where: { id: session.id } });
-    return null;
-  }
-  if (session.user.deactivatedAt) {
+  if (sessionState(session, now) !== "valida" || session.user.deactivatedAt) {
     await prisma.session.deleteMany({ where: { id: session.id } });
     return null;
   }
   const { user } = session;
+  if (!isRole(user.role) || session.mfaPending || user.mustChangePassword || (twoFactorRequired(user.role) && !user.totpEnabledAt)) return null;
+  return session;
+}
+
+const sessionUser = cache(async (): Promise<SessionUser | null> => {
+  const prisma = await db();
+  const now = new Date();
+  const session = await usableSession(now);
+  if (!session) return null;
+  const { user } = session;
   const role = user.role;
-  if (!isRole(role) || session.mfaPending || user.mustChangePassword || (twoFactorRequired(role) && !user.totpEnabledAt)) return null;
+  if (!isRole(role)) return null;
   if (shouldTouchSession(session.lastSeenAt, now)) await prisma.session.update({ where: { id: session.id }, data: { lastSeenAt: now } });
   const linked = isLinkedRole(role);
   if (linked && !user.studentLinks.length && user.studentId) {
@@ -107,6 +114,26 @@ const sessionUser = cache(async (): Promise<SessionUser | null> => {
   }
   return { id: user.id, name: user.name, email: user.email, role, schoolId: user.schoolId, studentIds: linked ? linkedStudentIds(user) : [] };
 });
+
+/** Os horários da sessão (em ms), com o "agora" do servidor, para o navegador descontar a diferença do relógio dele. */
+export type ServerSessionClock = { expiresAt: number; lastSeenAt: number; now: number };
+
+/** Os horários da sessão em uso, sem renovar: o navegador pergunta antes de avisar que ela vai terminar. */
+export async function sessionClock(): Promise<ServerSessionClock | null> {
+  const now = new Date();
+  const session = await usableSession(now);
+  return session ? { expiresAt: session.expiresAt.getTime(), lastSeenAt: session.lastSeenAt.getTime(), now: now.getTime() } : null;
+}
+
+/** Renova a sessão agora (a pessoa está digitando ou pediu para continuar); o limite de 8 horas não muda. */
+export async function keepSessionAlive(): Promise<ServerSessionClock | null> {
+  const lastSeenAt = new Date();
+  const session = await usableSession(lastSeenAt);
+  if (!session) return null;
+  const prisma = await db();
+  await prisma.session.update({ where: { id: session.id }, data: { lastSeenAt } });
+  return { expiresAt: session.expiresAt.getTime(), lastSeenAt: lastSeenAt.getTime(), now: lastSeenAt.getTime() };
+}
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const user = await sessionUser();
@@ -121,7 +148,7 @@ export async function getPlatformUser(): Promise<SessionUser | null> {
 export async function requirePlatformUser(): Promise<SessionUser> {
   if (!(await isPlatformArea())) notFound();
   const user = await getPlatformUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   return user;
 }
 

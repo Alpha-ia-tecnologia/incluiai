@@ -14,12 +14,13 @@ import { ActionForm } from "@/components/action-form";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Conta de acesso" };
 
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, user] = await Promise.all([params, getCurrentUser()]);
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!isAccountManager(user.role)) redirect("/");
   const account = await managedAccount(user, id);
   if (!account) notFound();

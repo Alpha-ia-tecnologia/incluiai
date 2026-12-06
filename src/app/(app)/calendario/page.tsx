@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { recordJourneyMark } from "@/lib/user-journey";
-import { redirect } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, Megaphone, MessageCircle, Users } from "lucide-react";
 import { IconLink, ButtonLink, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -9,6 +8,7 @@ import { Assurances } from "@/components/explain";
 import { PrintButton } from "@/components/print-button";
 import { CALENDAR_THEMES, MONTHLY_CAMPAIGNS, dateRangeLabel, monthEvents, relativeLabel, type CalendarEvent, type CalendarTheme } from "@/lib/commemorative-dates";
 import { MONTH_NAMES, MONTH_SHORT, brYmd, dayIndex, daysInMonth, monthKey, type YMD, weekdayOf } from "@/lib/dates";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const WEEKDAYS = [["Dom", "domingo"], ["Seg", "segunda-feira"], ["Ter", "terça-feira"], ["Qua", "quarta-feira"], ["Qui", "quinta-feira"], ["Sex", "sexta-feira"], ["Sáb", "sábado"]];
 
@@ -42,7 +42,7 @@ export default async function CalendarPage({
 }) {
   const filters = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   await recordJourneyMark(user.id, "calendario");
 
   const today = brYmd();

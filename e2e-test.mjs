@@ -1,8 +1,8 @@
 import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BASE, afterAction, appears, clickByText, clickExact, emailOf, fill, launchChrome, login, newSession as openSession, report, settle, textOf, totpCodes, until } from "./e2e-support.mjs";
-import { DEMO_ACCOUNTS, DEMO_SCHOOL, DEMO_STUDENTS } from "./prisma/demo-data.mjs";
+import { BASE, afterAction, appears, clickByText, clickExact, emailOf, fill, launchChrome, login, newSession as openSession, report, settle, studentHref, textOf, totpCodes, until } from "./e2e-support.mjs";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_SCHOOL, DEMO_STUDENTS } from "./prisma/demo-data.mjs";
 import { RECOVERY_CODE_COUNT, totpAt } from "./src/lib/totp.ts";
 import { TEMPORARY_PASSWORD_PATTERN } from "./src/lib/accounts-core.ts";
 import { DEFAULT_MONITOR } from "./src/lib/census-core.ts";
@@ -169,6 +169,46 @@ if (!ONLY_WAIT) {
       }
     }
     check(`login: ${LOGIN_MAX_FAILURES + 1}ª tentativa errada seguida é bloqueada`, message.includes("Muitas tentativas"), message.slice(0, 200));
+    await ctx.close();
+  });
+
+  await section("sessão: consultar sem renovar e voltar ao mesmo lugar depois de entrar", async () => {
+    const { ctx, page, errors } = await newSession();
+    const ask = (method) => page.evaluate(async (method) => (await fetch("/api/sessao", { method, cache: "no-store" })).json(), method);
+    const enter = async () => {
+      await fill(page, "#email", emailOf("professor_aee"));
+      await fill(page, "#password", DEMO_PASSWORD);
+      await afterAction(page, () => page.click('form:has(#password) button[type="submit"]'));
+      await until(page, () => location.pathname !== "/login", { timeout: 30000 });
+      await settle(page);
+    };
+    await page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+    const none = await ask("GET");
+    check("sessão: sem entrar, a consulta diz que a sessão terminou", none.estado === "encerrada", JSON.stringify(none));
+    await login(page, "professor_aee");
+    const first = await ask("GET");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const second = await ask("GET");
+    check("sessão: consultar não renova (o aviso pergunta sem contar como uso)",
+      first.estado === "valida" && second.lastSeenAt === first.lastSeenAt && first.expiresAt - first.now > 7 * 3600e3, JSON.stringify({ first, second }));
+    const renewed = await ask("POST");
+    check("sessão: digitar renova, sem mudar o limite de 8 horas", renewed.lastSeenAt > first.lastSeenAt && renewed.expiresAt === first.expiresAt, JSON.stringify({ first, renewed }));
+
+    // Sem sessão, a página leva ao login com o endereço dela; depois de entrar, volta a ela.
+    const target = `${await studentHref(page, DEMO_STUDENTS.ravi.name)}/estudo-de-caso`;
+    await page.deleteCookie({ name: SESSION_COOKIE, url: BASE });
+    await page.goto(`${BASE}${target}`, { waitUntil: "networkidle2" });
+    const atLogin = new URL(page.url());
+    check("sessão terminada: a página leva ao login com o lugar de volta", atLogin.pathname === "/login" && atLogin.searchParams.get("voltar") === target, page.url());
+    await enter();
+    check("depois de entrar de novo, volta ao mesmo lugar", new URL(page.url()).pathname === target, page.url());
+    await page.goto(`${BASE}/login?voltar=${encodeURIComponent("/avisos")}`, { waitUntil: "networkidle2" });
+    check("já conectado: o login com lugar de volta leva direto a ele", new URL(page.url()).pathname === "/avisos", page.url());
+    await page.deleteCookie({ name: SESSION_COOKIE, url: BASE });
+    await page.goto(`${BASE}/login?voltar=${encodeURIComponent("https://exemplo.com/x")}`, { waitUntil: "networkidle2" });
+    await enter();
+    check("lugar de volta fora da plataforma não vale: entra no Início", new URL(page.url()).pathname === "/", page.url());
+    check("sessão e volta: sem erros de cliente", errors.length === 0, errors.join(" | "));
     await ctx.close();
   });
 
@@ -1976,7 +2016,13 @@ if (!ONLY_WAIT) {
     check("2FA: a tela mostra a verificação ligada", (await textOf(page)).includes("Ligada desde"));
 
     await logoutFrom(page);
-    url = await login(page, role);
+    // Entra pelo login com lugar de volta: ele espera pelas duas etapas.
+    await page.goto(`${BASE}/login?voltar=${encodeURIComponent("/avisos")}`, { waitUntil: "networkidle2" });
+    await fill(page, "#email", emailOf(role));
+    await fill(page, "#password", DEMO_PASSWORD);
+    await page.click('form:has(#password) button[type="submit"]');
+    await until(page, () => location.pathname !== "/login", { timeout: 30000 });
+    url = page.url();
     check("2FA: depois da senha, pede o código", url.includes("/login/duas-etapas"), `url=${url}`);
     await page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
     check("2FA: sessão sem o código não abre a plataforma", page.url().includes("/login"), `url=${page.url()}`);
@@ -1992,6 +2038,7 @@ if (!ONLY_WAIT) {
     await clickByText(page, "Entrar");
     await until(page, () => !location.pathname.startsWith("/login"));
     check("2FA: código certo entra na plataforma", !page.url().includes("/login"), `url=${page.url()}`);
+    check("2FA: depois do código, volta ao lugar de antes", new URL(page.url()).pathname === "/avisos", page.url());
 
     await logoutFrom(page);
     await login(page, role);

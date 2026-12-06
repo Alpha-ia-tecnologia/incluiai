@@ -9,12 +9,13 @@ import { PageHeader, Card } from "@/components/ui";
 import { AccountForm } from "@/components/accounts/account-form";
 import { Steps } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Nova conta" };
 
 export default async function NewAccountPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!isAccountManager(user.role)) redirect("/");
   const [schools, students] = await Promise.all([schoolsFor(user), linkableStudents(user)]);
   return (

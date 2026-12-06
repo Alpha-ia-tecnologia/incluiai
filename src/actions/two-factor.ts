@@ -21,7 +21,8 @@ export async function verifySecondStep(_previous: unknown, formData: FormData): 
     if (!pending.user.totpEnabledAt) redirect("/login/duas-etapas");
     const kind = await security.confirmSecondStep(pending, readForm(formData, codeForm).code);
     const home = await homeAfterLogin();
-    redirect(kind === "recuperacao" && home === "/" ? RECOVERY_CODE_USED_HREF : home);
+    // Código de recuperação usado: o aviso vem antes do lugar de volta (fora da área da plataforma).
+    redirect(kind === "recuperacao" && !home.startsWith("/plataforma") ? RECOVERY_CODE_USED_HREF : home);
   });
 }
 

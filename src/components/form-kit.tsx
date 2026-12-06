@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from "react";
 import { CircleAlert, Sprout } from "lucide-react";
-import type { ActionResult } from "@/lib/action-result";
+import { SESSION_ENDED, type ActionResult } from "@/lib/action-result";
+import { SessionEndedLink } from "@/components/session-watch";
+import { SESSION_TEXT } from "@/lib/session-watch";
 import { hintCls, labelCls } from "@/components/form-styles";
 
 type FieldControl = { id: string; "aria-describedby"?: string; "aria-invalid"?: true };
@@ -44,6 +46,13 @@ export function FormResult({ result, success, fields, ref }: { result: ActionRes
   return (
     <div ref={ref} tabIndex={ref ? -1 : undefined} role="alert" className="mt-3 rounded-xl bg-coral-soft px-3 py-2 text-sm text-coral">
       <p className="font-medium">{result.message}</p>
+      {/* Sessão terminada: entrar em outra aba e voltar aqui, sem perder o que foi escrito. */}
+      {result.message === SESSION_ENDED ? (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <SessionEndedLink />
+          <span className="text-ink">{SESSION_TEXT.depois}</span>
+        </div>
+      ) : null}
       {result.problems?.length ? (
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
           {result.problems.map((problem) => {

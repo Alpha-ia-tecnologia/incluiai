@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Clock } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import type { Metadata } from "next";
@@ -7,6 +7,7 @@ import { formatDuration } from "@/lib/tutorials-core";
 import { Badge, PageHeader } from "@/components/ui";
 import { TutorialCard } from "@/components/tutorial-card";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function TutorialPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const { id } = await params;
   const tutorials = await tutorialsFor(user.role);
   const index = tutorials.findIndex((tutorial) => tutorial.id === id);

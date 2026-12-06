@@ -28,6 +28,7 @@ import { DataBoard, StatTile } from "@/components/viz/cards";
 import { monthlyCounts } from "@/lib/series";
 import { Timeline } from "@/components/viz/timeline";
 import { param, type SearchParams } from "@/lib/search-params";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 
 export const metadata: Metadata = { title: "Orientações para a escola" };
@@ -35,7 +36,7 @@ export const metadata: Metadata = { title: "Orientações para a escola" };
 export default async function TherapistPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const prisma = await db();
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "intersectorReports") || !user.studentIds.length) redirect("/");
   const asked = param(query.estudante);
   const studentId = asked && user.studentIds.includes(asked) ? asked : user.studentIds[0];

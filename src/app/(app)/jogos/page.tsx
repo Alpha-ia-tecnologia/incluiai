@@ -7,13 +7,14 @@ import { can } from "@/lib/roles";
 import { firstName, readList } from "@/lib/format";
 import { suggestedLevel, themeFromInterests } from "@/lib/games/themes";
 import { GamesHub, type HubStudent } from "@/components/games/games-hub";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Jogos educativos" };
 
 export default async function GamesPage({ searchParams }: { searchParams: Promise<{ estudante?: string }> }) {
   const prisma = await db();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "editRecord")) redirect("/");
   const { estudante } = await searchParams;
   const students: HubStudent[] = (await prisma.student.findMany({

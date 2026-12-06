@@ -13,6 +13,7 @@ import { buttonCls, inputBoxCls, menuDangerCls, menuItemCls } from "@/components
 import { ACTION_ICONS, AREA_ICONS, STATUS_ICONS } from "@/components/icons";
 import { param, type SearchParams } from "@/lib/search-params";
 import { firstName, plural } from "@/lib/format";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const STATUS_FILTERS = [
   { value: "ativas", label: "Ativas" },
@@ -36,7 +37,7 @@ export const metadata: Metadata = { title: "Pessoas e acessos" };
 
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!isAccountManager(user.role)) redirect("/");
   const accounts = await manageableAccounts(user);
   const roles = assignableRoles(user.role);

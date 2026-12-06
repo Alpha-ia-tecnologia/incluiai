@@ -13,6 +13,7 @@ import { COMPLEXITY_LABELS, RESOURCE_TYPES, resourcePresentation, resourceTypeLa
 import { Search, ListChecks, ListFilter, X } from "lucide-react";
 import { plural } from "@/lib/format";
 import { percentOf } from "@/lib/series";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const TYPE_COLORS: Record<string, string> = {
   plano_de_aula: "bg-sage-soft",
@@ -32,7 +33,7 @@ export default async function ResourcesPage({
 }) {
   const filters = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
   await recordJourneyMark(user.id, "recursos");
   const q = filters.q?.trim() ?? "";

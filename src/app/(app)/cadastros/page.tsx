@@ -16,6 +16,7 @@ import { ChoiceField } from "@/components/choice-field";
 import { CLASS_NAME_OPTIONS, GRADE_YEAR_OPTIONS, REGION_OPTIONS } from "@/lib/form-options";
 import { MapPin, Save, School as SchoolIcon, Users } from "lucide-react";
 import { buttonCls, inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const shiftOptions = Object.entries(SHIFTS).map(([value, label]) => ({ value, label }));
 const formCls = "@container flex flex-1 flex-col gap-5";
@@ -27,7 +28,7 @@ export const metadata: Metadata = { title: "Escolas e turmas" };
 export default async function RegistriesPage() {
   const prisma = await db();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "management")) redirect("/");
   await recordJourneyMark(user.id, "cadastros");
 

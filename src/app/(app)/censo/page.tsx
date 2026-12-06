@@ -15,6 +15,7 @@ import { CensusVerifyForm, CensusWindowForm, FndeForm } from "@/components/censu
 import { Assurances, HowToRead, Steps } from "@/components/explain";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const STATUS_TONE = { ativo: "good", aguardando: "info", fora: "mid", desligado: "neutral" } as const;
 
@@ -41,7 +42,7 @@ export const metadata: Metadata = { title: "Censo Escolar" };
 // Censo Escolar (Educacenso): o INEP não tem API. A escola exporta o arquivo de migração.
 export default async function CensusPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const overview = await censusOverview(user);
   if (!overview) redirect("/");
   const now = new Date();

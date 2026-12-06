@@ -9,10 +9,11 @@ import { can } from "./roles";
 import { isTabVisible } from "./student-tab-list";
 import { UserError } from "./user-error";
 import { loadPlanning } from "./dua/plannings";
+import { redirectToLogin } from "./login-redirect";
 
 async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   return user;
 }
 
@@ -34,7 +35,7 @@ const studentAccess = cache(async (studentId: string) => {
 async function studentInView(studentId: string) {
   const access = await studentAccess(studentId);
   if ("denied" in access) {
-    if (access.denied === "login") redirect("/login");
+    if (access.denied === "login") return redirectToLogin();
     if (access.denied === "missing") notFound();
     if (access.denied === "forbidden") redirect("/");
     redirect(`/acesso-nominal/${studentId}`);

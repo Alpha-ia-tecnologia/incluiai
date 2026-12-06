@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Bell } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
@@ -10,12 +9,13 @@ import { readNotices } from "@/lib/notifications";
 import { setNoticePrefs } from "@/actions/notifications";
 import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
 import { NoticePrefsForm } from "@/components/notice-forms";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Avisos" };
 
 export default async function NoticesPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const { notices, unread, prefs } = await readNotices(user);
   return (
     <>

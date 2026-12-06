@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowRight, Check, CircleHelp, Hourglass, Lock, Sparkles, Trophy } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import type { ReactNode } from "react";
@@ -15,6 +14,7 @@ import { Character } from "@/components/character";
 import { EmptyState } from "@/components/ui";
 import { JourneyBar, CHAPTER_CLASSES } from "@/components/journey-ui";
 import { HowToRead } from "@/components/explain";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const STATUS_LABELS: Record<Chapter["status"], string> = {
   concluido: "Concluído",
@@ -41,7 +41,7 @@ export const metadata: Metadata = { title: "Minha jornada" };
 export default async function JourneyPage({ searchParams }: { searchParams: Promise<{ estudante?: string }> }) {
   const filters = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   await recordJourneyMark(user.id, "boas_vindas");
   const journey = await loadJourney(user, { studentId: filters.estudante });
   const { chapters, current } = journey;

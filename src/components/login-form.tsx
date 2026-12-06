@@ -9,7 +9,7 @@ import { FormResult } from "@/components/form-kit";
 const inputCls = "w-full rounded-control border border-line bg-paper-raised py-3.5 pl-11 pr-4 text-sm text-ink transition-colors hover:border-ink/25 focus:border-ink";
 const labelCls = "mb-2 block text-sm font-medium text-ink";
 
-export function LoginForm() {
+export function LoginForm({ returnTo }: { returnTo?: string | null }) {
   const [result, action, pending] = useActionState(login, null);
   const [email, setEmail] = useState("");
   const [shown, setShown] = useState(false);
@@ -22,6 +22,7 @@ export function LoginForm() {
   return (
     <div className="w-full">
       <form action={action} className="space-y-5" aria-label="Entrar">
+        {returnTo ? <input type="hidden" name="voltar" value={returnTo} /> : null}
         <div>
           <label htmlFor="email" className={labelCls}>E-mail</label>
           <div className="relative">

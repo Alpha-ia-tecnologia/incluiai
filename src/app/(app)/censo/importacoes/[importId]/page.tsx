@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { loadImport, maskCpf } from "@/lib/census";
@@ -16,6 +16,7 @@ import { CensusApplyForm, CensusDecisionForm } from "@/components/census/census-
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances, Steps } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const shown = (diff: FieldDiff, value: string) => (diff.field === "cpf" ? maskCpf(value) || "vazio" : diff.field === "birthDate" ? (value ? isoToBr(value) : "vazio") : value || "vazio");
 const DECISION_LABEL = { link: "Vínculo escolhido na revisão", create: "Cadastrar: decidido na revisão", ignore: "Ignorado" };
@@ -33,7 +34,7 @@ export const metadata: Metadata = { title: "Prévia do Censo" };
 
 export default async function CensusImportPage({ params }: { params: Promise<{ importId: string }> }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const { importId } = await params;
   const loaded = await loadImport(user, importId);
   if (!loaded) notFound();

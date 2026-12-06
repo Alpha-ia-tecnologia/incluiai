@@ -8,12 +8,13 @@ import { claudeSettings, deepseekSettings, openaiSettings } from "@/lib/env-conf
 import { Assurances, HowToRead } from "@/components/explain";
 import { SettingsFrame } from "@/components/settings-frame";
 import { StatusPill } from "@/components/viz/charts";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Serviços de IA" };
 
 export default async function AiSettingsPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "configureAi")) redirect("/");
 
   const active = aiProviders();

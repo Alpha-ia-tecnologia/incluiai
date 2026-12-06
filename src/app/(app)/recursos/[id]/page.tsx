@@ -26,6 +26,7 @@ import {
   PackageOpen, ListChecks, SlidersHorizontal, ClipboardCheck, Sprout,
 } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const user = await getCurrentUser();
@@ -39,7 +40,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
   const prisma = await db();
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
 
   const resource = await prisma.resource.findUnique({

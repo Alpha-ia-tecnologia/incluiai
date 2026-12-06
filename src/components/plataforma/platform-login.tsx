@@ -11,7 +11,7 @@ const POINTS = [
   { icon: Building2, text: "O endereço próprio e a primeira conta da Secretaria" },
 ];
 
-export async function PlatformLogin() {
+export async function PlatformLogin({ returnTo }: { returnTo: string | null }) {
   const demo = await platformDb().user.findFirst({ where: { role: PLATFORM_ROLE, demo: true, deactivatedAt: null }, select: { email: true } });
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas p-3 sm:p-6 lg:p-8">
@@ -28,7 +28,7 @@ export async function PlatformLogin() {
             </span>
             <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-[-0.045em] text-ink sm:text-4xl">Entre para cuidar dos municípios.</h1>
             <p className="mb-8 mt-4 text-sm leading-relaxed text-ink-soft">Por aqui entra só quem administra a plataforma. As equipes das escolas e das Secretarias entram pelo endereço do próprio município.</p>
-            <LoginForm />
+            <LoginForm returnTo={returnTo} />
           </div>
         </section>
         <aside className="surface-navy flex flex-col rounded-2xl px-5 py-8 sm:rounded-3xl sm:px-8 sm:py-10 xl:px-10" aria-labelledby="plataforma-titulo">

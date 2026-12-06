@@ -8,6 +8,8 @@ import { getCurrentUser, getPlatformUser } from "@/lib/auth";
 import { isPlatformArea } from "@/lib/prisma";
 import { currentBrand } from "@/lib/tenant";
 import { LoginForm } from "@/components/login-form";
+import { afterLoginPath, safeReturnPath } from "@/lib/login-return";
+import { param, type SearchParams } from "@/lib/search-params";
 import { PlatformLogin } from "@/components/plataforma/platform-login";
 import { roleLabel } from "@/lib/roles";
 import { demoAccounts } from "@/lib/accounts";
@@ -26,13 +28,15 @@ const PROFILES = [
 // Login de produto: a marca (do município, quando há), "Entrar", e-mail, senha com olho e uma
 // frase de ajuda. O painel das contas de demonstração só existe no ambiente de demonstração;
 // fora dele, o login é um cartão só.
-export default async function LoginPage() {
+// `?voltar=`: depois de entrar, a pessoa volta à página em que estava quando a sessão terminou.
+export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const returnTo = safeReturnPath(param((await searchParams).voltar));
   if (await isPlatformArea()) {
-    if (await getPlatformUser()) redirect("/plataforma");
-    return <PlatformLogin />;
+    if (await getPlatformUser()) redirect(afterLoginPath(returnTo, { platform: true }));
+    return <PlatformLogin returnTo={returnTo} />;
   }
   const user = await getCurrentUser();
-  if (user) redirect("/");
+  if (user) redirect(afterLoginPath(returnTo, { platform: false }));
   const brand = await currentBrand();
   const accounts = await demoAccounts();
   const fromCard = Boolean((await cookies()).get(PENDING_CARD_COOKIE)?.value);
@@ -71,7 +75,7 @@ export default async function LoginPage() {
                 <IdCard size={18} aria-hidden className="mt-0.5 shrink-0 text-brand-strong" /> Você leu o código de uma carteirinha. Entre para abrir o acompanhamento.
               </p>
             ) : null}
-            <div className="mt-8"><LoginForm /></div>
+            <div className="mt-8"><LoginForm returnTo={returnTo} /></div>
             <p className="mt-6 text-sm leading-relaxed text-ink-soft">Primeiro acesso ou esqueceu a senha? Peça a quem criou a sua conta: a escola ou a Secretaria de Educação.</p>
           </div>
         </section>

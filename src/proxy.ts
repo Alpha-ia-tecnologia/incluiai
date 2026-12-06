@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PLATFORM_HEADER, TENANT_HEADER, parseHost, requestHost, routeRequest, STATUS_PATH, type HostArea } from "@/lib/tenancy-core";
 import { platformDomain } from "@/lib/env-config";
 import { findMunicipality } from "@/lib/prisma";
+import { PATH_HEADER } from "@/lib/login-return";
 
 // Navegação de página (documento ou payload RSC do roteador); fetch de API, imagens e ações seguem para a rota.
 const isPageRequest = (request: NextRequest) =>
@@ -22,10 +23,12 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.delete(TENANT_HEADER);
   headers.delete(PLATFORM_HEADER);
-  if (!domain) {
-    const forged = request.headers.has(TENANT_HEADER) || request.headers.has(PLATFORM_HEADER);
-    return forged ? NextResponse.next({ request: { headers } }) : NextResponse.next();
-  }
+  // O caminho da página, para o login voltar a ela (o layout não conhece o endereço);
+  // sem o parâmetro interno da navegação do roteador.
+  const query = new URLSearchParams(request.nextUrl.searchParams);
+  query.delete("_rsc");
+  headers.set(PATH_HEADER, `${request.nextUrl.pathname}${query.size ? `?${query}` : ""}`);
+  if (!domain) return NextResponse.next({ request: { headers } });
   const host = parseHost(requestHost((name) => request.headers.get(name)), domain);
   const decision = routeRequest(host, request.nextUrl.pathname);
   if (decision.action === "redirecionar") return NextResponse.redirect(publicUrl(request, host, decision.path));

@@ -21,12 +21,13 @@ import { MONTH_SHORT, brYmd, formatWeekdayDate, monthKey } from "@/lib/dates";
 import { param, type SearchParams } from "@/lib/search-params";
 import { AREA_ICONS, PART_ICONS } from "@/components/icons";
 import { Eye, FileLock2, Plus } from "lucide-react";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Início" };
 
 export default async function SchoolDashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const pendingCard = (await cookies()).get(PENDING_CARD_COOKIE)?.value;
   if (pendingCard && CARD_TOKEN_PATTERN.test(pendingCard)) redirect(cardPath(pendingCard));
   if (isLinkedRole(user.role) && !user.studentIds.length) {

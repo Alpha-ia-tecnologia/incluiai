@@ -20,6 +20,7 @@ import { ScoreStrip } from "./score";
 import { LegacyAnchor } from "./legacy-anchor";
 import { Overview } from "./overview";
 import { ActivitiesView, FamilyView, LessonsView, ObjectivesView, ProfileView, TeamView } from "./views";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const PERIOD_SHORT: Record<DashboardPeriod, string> = { "30d": "30 dias", "90d": "90 dias", ano: "Este ano", tudo: "Todo o histórico" };
 const VIEW_ICONS: Record<PanelView, LucideIcon> = {
@@ -37,7 +38,7 @@ export const metadata: Metadata = { title: "Painel" };
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ periodo?: string; escola?: string; vista?: string }> }) {
   const filters = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
   await recordJourneyMark(user.id, "painel");
 

@@ -7,13 +7,14 @@ import { landingFor, studentScopeWhere } from "@/lib/policy";
 import { can } from "@/lib/roles";
 import { PageHero, Card } from "@/components/ui";
 import { ArrowRight } from "lucide-react";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 export const metadata: Metadata = { title: "Portal da família" };
 
 export default async function FamilyPortalIndex() {
   const prisma = await db();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const family = can(user.role, "familyPortal");
   if (family && landingFor(user) !== "/familia") redirect(landingFor(user));
   if (!family && (!can(user.role, "pedagogical") || !can(user.role, "seeNames"))) redirect("/");

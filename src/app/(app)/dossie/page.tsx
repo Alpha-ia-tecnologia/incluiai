@@ -16,6 +16,7 @@ import { menuItemCls } from "@/components/form-styles";
 import { ACTION_ICONS, AREA_ICONS, STATUS_ICONS } from "@/components/icons";
 import { Assurances, HowToRead } from "@/components/explain";
 import { FederalGuidance } from "@/components/federal-guidance";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 function Totals({ students, network }: { students: StudentEvidence[]; network: boolean }) {
   const totals = itemTotals(students).slice(0, 6);
@@ -60,7 +61,7 @@ export const metadata: Metadata = { title: "Dossiê de evidências" };
 
 export default async function SchoolDossierPage({ searchParams }: { searchParams: Promise<{ filtro?: string | string[] }> }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "dossier")) redirect("/");
   const network = !can(user.role, "seeNames");
   const filter = (await searchParams).filtro === "pendentes" ? "pendentes" : "";

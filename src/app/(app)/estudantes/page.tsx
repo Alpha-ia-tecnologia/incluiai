@@ -27,6 +27,7 @@ import { ArrowRight, ArrowUpDown, LayoutGrid, List, Sprout, Users, X } from "luc
 import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const normalized = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").trim();
 
@@ -60,7 +61,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const action = ["registrar", "preparar", "acompanhar"].includes(requestedAction) ? requestedAction : "";
   const lote = readActivitiesBatch(params);
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
   const allStudents = await prisma.student.findMany({
     where: studentScopeWhere(user),

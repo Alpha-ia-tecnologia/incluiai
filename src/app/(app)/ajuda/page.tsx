@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { landingFor } from "@/lib/policy";
 import { can } from "@/lib/roles";
@@ -9,6 +8,7 @@ import { ArrowRight, BookOpen, CircleHelp, GraduationCap, PlayCircle, Route } fr
 import { PILLS, readingMinutes } from "@/lib/learning-pills";
 import { tutorialsFor } from "@/lib/tutorials";
 import { TutorialCard } from "@/components/tutorial-card";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const teachingSteps = [
   { title: "Estudo de caso", text: "Abra Estudantes, escolha um nome e entre em Estudo de caso. Registre o que a família, a escola e o próprio estudante contam, observe-o nos espaços da escola e conclua com a síntese e os apoios necessários. Você pode salvar e continuar depois.", href: "/estudantes", action: "Escolher estudante" },
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Ajuda" };
 
 export default async function HelpPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   const family = can(user.role, "familyPortal");
   const therapist = can(user.role, "intersectorReports");
   const managing = can(user.role, "adminTasks");

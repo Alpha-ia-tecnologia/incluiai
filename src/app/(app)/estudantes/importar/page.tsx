@@ -8,6 +8,7 @@ import { PageHeader, Card, SectionTitle } from "@/components/ui";
 import { StudentImportForm } from "@/components/student-import-form";
 import { Assurances, HowToRead } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+import { redirectToLogin } from "@/lib/login-redirect";
 
 const REQUIRED = [
   ["nome", "nome completo do estudante"],
@@ -35,7 +36,7 @@ export const metadata: Metadata = { title: "Importar estudantes" };
 
 export default async function ImportStudentsPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) return redirectToLogin();
   if (!isAccountManager(user.role)) redirect("/estudantes");
   const schools = await schoolsFor(user);
   return (
