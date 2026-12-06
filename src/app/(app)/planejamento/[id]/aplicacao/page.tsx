@@ -4,8 +4,8 @@ import { planningContext } from "@/lib/page-context";
 import { teachingContext } from "@/lib/roles";
 import { studentsInReach } from "@/lib/dua/shared";
 import { listApplications } from "@/lib/dua/applications";
-import { CRITERION_STATUS, CRITERION_STATUSES, isObserved } from "@/lib/dua/domain";
-import { brDay, formatDate } from "@/lib/dates";
+import { CRITERION_STATUS, CRITERION_STATUSES, isObserved, versionOptionLabel } from "@/lib/dua/domain";
+import { brDay } from "@/lib/dates";
 import { Card, EmptyState, SectionTitle } from "@/components/ui";
 import { linkCls } from "@/components/form-styles";
 import { NewApplicationForm } from "@/components/dua/applications/new-application-form";
@@ -23,7 +23,7 @@ export default async function ApplicationsPage({ params }: { params: Promise<{ i
     const info = versionInfo.get(item.version);
     return {
       version: item.version,
-      label: `Versão ${item.version}${info?.validatedAt ? ` · validada em ${formatDate(info.validatedAt)}${info.validatedByName ? ` por ${info.validatedByName}` : ""}` : ""}`,
+      label: versionOptionLabel(item.version, info?.validatedAt ?? null),
       resources: item.content.context.resources.join(", "),
       organization: item.content.context.organization,
     };

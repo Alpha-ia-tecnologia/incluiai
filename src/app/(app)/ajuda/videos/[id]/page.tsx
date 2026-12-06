@@ -1,11 +1,11 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { tutorialsFor } from "@/lib/tutorials";
 import { formatDuration } from "@/lib/tutorials-core";
 import { Badge, PageHeader } from "@/components/ui";
 import { TutorialCard } from "@/components/tutorial-card";
+import { BackLink } from "@/components/back-link";
 
 export default async function TutorialPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -18,7 +18,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ id: s
   const next = [...tutorials.slice(index + 1), ...tutorials.slice(0, index)].slice(0, 3);
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href={tutorials.length > 1 ? "/ajuda/videos" : "/ajuda"} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> {tutorials.length > 1 ? "Vídeos" : "Ajuda"}</Link>
+      <BackLink href={tutorials.length > 1 ? "/ajuda/videos" : "/ajuda"}>{tutorials.length > 1 ? "Vídeos" : "Ajuda"}</BackLink>
       <PageHeader title={tutorial.title} lede={tutorial.summary} />
       <p className="-mt-2 mb-5 flex flex-wrap gap-2">
         <Badge tone="info"><Clock size={12} aria-hidden /> {formatDuration(tutorial.seconds)}</Badge>

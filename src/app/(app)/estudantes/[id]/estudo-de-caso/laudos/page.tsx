@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ClipboardList, EyeOff, FileUp, ListChecks, LockKeyhole, ShieldAlert, ShieldCheck, Sparkles, Sprout, UserCheck } from "lucide-react";
+import { ArrowRight, ClipboardList, EyeOff, FileUp, ListChecks, LockKeyhole, ShieldAlert, ShieldCheck, Sparkles, Sprout, UserCheck } from "lucide-react";
 import { Assurances, Steps } from "@/components/explain";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
@@ -10,9 +10,9 @@ import { formatDate } from "@/lib/dates";
 import { uploadHealthReportAction } from "@/actions/health-reports";
 import { HealthReportUpload } from "@/components/health-report-upload";
 import { Badge, Card, PageHeader } from "@/components/ui";
-import { linkCls } from "@/components/form-styles";
 import { readHealthReportNotice, type SearchParams } from "@/lib/search-params";
 import { firstName as firstNameOf } from "@/lib/format";
+import { BackLink } from "@/components/back-link";
 
 const sizeText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
@@ -42,9 +42,7 @@ export default async function HealthReportsPage({
 
   return (
     <>
-      <Link href={`/estudantes/${id}/estudo-de-caso`} className={`${linkCls} mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm print:hidden`}>
-        <ArrowLeft size={16} aria-hidden /> Estudo de caso
-      </Link>
+      <BackLink href={`/estudantes/${id}/estudo-de-caso`} className="mb-3">Estudo de caso</BackLink>
       <PageHeader
         level={2}
         title="Laudos e relatórios de saúde"

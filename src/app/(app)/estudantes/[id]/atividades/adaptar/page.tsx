@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, FilePen, FileUp, Wand2 } from "lucide-react";
+import { FilePen, FileUp, Wand2 } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { studentAI } from "@/lib/agents/capabilities";
@@ -9,7 +8,7 @@ import { PillLink } from "@/components/pill-link";
 import { ConsentNote } from "@/components/consent-note";
 import { AdaptForm } from "@/components/adapted/adapt-form";
 import { Steps } from "@/components/explain";
-import { linkCls } from "@/components/form-styles";
+import { BackLink } from "@/components/back-link";
 
 export default async function AdaptTaskPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();
@@ -21,7 +20,7 @@ export default async function AdaptTaskPage({ params }: { params: Promise<{ id: 
   ]);
   return (
     <>
-      <Link href={`/estudantes/${id}/atividades`} className={`mb-4 inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Atividades</Link>
+      <BackLink href={`/estudantes/${id}/atividades`}>Atividade</BackLink>
       <PageHeader level={2} title="Adaptar uma atividade ou prova da turma" actions={<PillLink slug="adaptar-prova" />} />
       <Steps
         label="Como funciona"

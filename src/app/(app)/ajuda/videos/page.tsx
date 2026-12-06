@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { tutorialsFor } from "@/lib/tutorials";
 import { PageHeader } from "@/components/ui";
 import { TutorialCard } from "@/components/tutorial-card";
+import { BackLink } from "@/components/back-link";
 
 export default async function TutorialsPage() {
   const user = await getCurrentUser();
@@ -13,7 +12,7 @@ export default async function TutorialsPage() {
   if (!tutorials.length) redirect("/ajuda");
   return (
     <div className="mx-auto max-w-5xl">
-      <Link href="/ajuda" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> Ajuda</Link>
+      <BackLink href="/ajuda">Ajuda</BackLink>
       <PageHeader title="Vídeos" />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tutorials.map((tutorial) => <li key={tutorial.id} className="min-w-0"><TutorialCard tutorial={tutorial} /></li>)}

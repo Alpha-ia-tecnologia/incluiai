@@ -10,12 +10,13 @@ import { EMPTY_ICON, STATUS_ICONS, type StatusKind } from "./icons";
 
 // Cabeçalho padrão das telas da equipe: título sóbrio, uma linha dizendo para que
 // serve a tela e as ações à direita (a principal por último; as raras no "Mais").
-export function PageHeader({ title, lede, actions, level = 1, children }: { title: string; lede?: ReactNode; actions?: ReactNode; level?: 1 | 2; children?: ReactNode }) {
+/** crumb: o nome curto da página no caminho do topo, quando o título é uma pergunta ou frase longa. */
+export function PageHeader({ title, lede, actions, level = 1, crumb, children }: { title: string; lede?: ReactNode; actions?: ReactNode; level?: 1 | 2; crumb?: string; children?: ReactNode }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
     <div className="page-header mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl">
-        <Heading className={level === 1
+        <Heading data-crumb={crumb} className={level === 1
           ? "font-display text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl"
           : "font-display text-xl font-semibold leading-tight tracking-tight text-ink sm:text-2xl"}>{title}</Heading>
         {lede ? <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{lede}</p> : null}

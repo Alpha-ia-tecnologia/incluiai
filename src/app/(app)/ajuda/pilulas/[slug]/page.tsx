@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { PILLS, pillBySlug, readingMinutes } from "@/lib/learning-pills";
 import { Badge, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { ReadAloud } from "@/components/read-aloud";
 import { linkCls } from "@/components/form-styles";
+import { BackLink } from "@/components/back-link";
 
 export default async function PillPage({ params }: { params: Promise<{ slug: string }> }) {
   const user = await getCurrentUser();
@@ -17,7 +18,7 @@ export default async function PillPage({ params }: { params: Promise<{ slug: str
   const others = PILLS.filter((other) => other.slug !== pill.slug);
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/ajuda#pilulas" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> Formação em pílulas</Link>
+      <BackLink href="/ajuda#pilulas">Formação em pílulas</BackLink>
       <PageHeader title={pill.title} lede={pill.summary} actions={<ReadAloud targetId="pilula" label="Ouvir esta pílula" />} />
       <article id="pilula" className="grid min-w-0 gap-6">
         <p className="flex flex-wrap gap-2"><Badge tone="info"><BookOpen size={12} aria-hidden /> Leitura de {readingMinutes(pill)} min</Badge></p>

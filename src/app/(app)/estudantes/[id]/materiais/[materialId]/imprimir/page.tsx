@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { PrintButton } from "@/components/print-button";
 import { MaterialView } from "@/components/materials/material-view";
+import { BackLink } from "@/components/back-link";
 
 export default async function PrintMaterialPage({ params }: { params: Promise<{ id: string; materialId: string }> }) {
   const prisma = await db();
@@ -22,9 +21,7 @@ export default async function PrintMaterialPage({ params }: { params: Promise<{ 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/estudantes/${id}/materiais/${material.id}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
-          <ArrowLeft size={16} aria-hidden /> Voltar para o material
-        </Link>
+        <BackLink href={`/estudantes/${id}/materiais/${material.id}`} className="">Material</BackLink>
         <PrintButton label="Imprimir este material" />
       </div>
       <MaterialView studentId={id} material={material} objective={objective?.description ?? null} imagesOn={false} printMode />

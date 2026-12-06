@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Check, CircleCheck, Eye, FileDown, TriangleAlert, Upload } from "lucide-react";
+import { Check, CircleCheck, Eye, FileDown, TriangleAlert, Upload } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { canOpenSchool, schoolImports, schoolReferences } from "@/lib/census";
@@ -13,6 +13,7 @@ import { HowToRead, Steps } from "@/components/explain";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
 import { readCensusApplied, type SearchParams } from "@/lib/search-params";
+import { BackLink } from "@/components/back-link";
 
 const PENDING: Exclude<CoverageStatus, "dupla">[] = ["ausente", "sem_aee", "sem_comum", "sem_marcacao"];
 const blocked = (row: CoverageRow) => row.issues.some((issue) => BLOCKING_ISSUES.has(issue));
@@ -51,7 +52,7 @@ export default async function CensusSchoolPage({ params, searchParams }: { param
 
   return (
     <>
-      <Link href="/censo" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> Censo Escolar</Link>
+      <BackLink href="/censo">Censo Escolar</BackLink>
       <PageHeader title={`Censo: ${school.name}`} />
       <div className="grid min-w-0 max-w-4xl gap-6">
         {applied ? <p role="status" className="flex items-center gap-2 rounded-2xl bg-green-soft px-4 py-3 text-sm font-medium text-green"><Check size={18} aria-hidden /> Arquivo aplicado: {applied.created} {applied.created === 1 ? "estudante cadastrado" : "estudantes cadastrados"} e {applied.updated} {applied.updated === 1 ? "atualizado" : "atualizados"}. A referência da escola foi atualizada.</p> : null}

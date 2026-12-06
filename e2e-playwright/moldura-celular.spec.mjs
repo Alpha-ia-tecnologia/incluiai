@@ -139,3 +139,30 @@ test("computador: o Assistente fica na barra de cima, sem flutuar sobre o conte�
   await expect(button).toBeVisible();
   expect(await button.evaluate((element) => getComputedStyle(element).position)).not.toBe("fixed");
 });
+
+test("computador: o painel do Assistente abre dentro da moldura, sem contorno em volta", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, "professor_aee");
+  // Pelo teclado: o foco vai para o painel (o leitor anuncia o diálogo), sem um anel em volta dele todo.
+  const button = page.getByRole("banner").locator('button[aria-controls="assistente-painel"]');
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const panel = page.locator("#assistente-painel");
+  await expect(panel).toBeVisible();
+  const found = await panel.evaluate((element) => {
+    const frame = document.querySelector(".app-frame").getBoundingClientRect();
+    const own = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      // A moldura vai até 18 px da janela e tem 16 px de respiro por dentro: o painel fica dentro dos dois.
+      right: frame.right - own.right,
+      bottom: Math.min(frame.bottom, innerHeight - 18) - own.bottom,
+      focused: document.activeElement === element,
+      outline: style.outlineStyle === "none" || parseFloat(style.outlineWidth) === 0,
+    };
+  });
+  expect(found.right, "o painel não encosta na borda direita da moldura").toBeGreaterThanOrEqual(15);
+  expect(found.bottom, "o painel não pisa na faixa do pé da moldura").toBeGreaterThanOrEqual(15);
+  expect(found.focused, "o foco vai para o painel").toBe(true);
+  expect(found.outline, "sem contorno de foco em volta do painel inteiro").toBe(true);
+});

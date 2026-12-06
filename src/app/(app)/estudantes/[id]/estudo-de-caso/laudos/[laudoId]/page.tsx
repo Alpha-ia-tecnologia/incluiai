@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Sprout, Trash2, X } from "lucide-react";
+import { ArrowRight, ExternalLink, RotateCcw, Sprout, Trash2, X } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { parseCaseStudy } from "@/lib/case-study";
@@ -10,9 +9,10 @@ import { deleteHealthReportAction, retryHealthReportAction, reviewHealthReportAc
 import { AIDisclaimer, ButtonLink, Card, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/pending-button";
 import { ActionForm } from "@/components/action-form";
-import { choiceCls, BUTTON_CLS, linkCls } from "@/components/form-styles";
+import { choiceCls, BUTTON_CLS } from "@/components/form-styles";
 import { readHealthReportNotice, type SearchParams } from "@/lib/search-params";
 import { firstName as firstNameOf } from "@/lib/format";
+import { BackLink } from "@/components/back-link";
 
 const h3 = "text-base font-semibold text-ink";
 const quote = (value: string) => `“${value}”`;
@@ -83,9 +83,7 @@ export default async function HealthReportPage({
 
   return (
     <>
-      <Link href={`${base}/laudos`} className={`${linkCls} mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm print:hidden`}>
-        <ArrowLeft size={16} aria-hidden /> Laudos e relatórios de saúde
-      </Link>
+      <BackLink href={`${base}/laudos`} className="mb-3">Laudos e relatórios de saúde</BackLink>
       <PageHeader
         level={2}
         title="Leitura do laudo"

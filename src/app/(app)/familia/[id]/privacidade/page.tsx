@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, ChevronDown, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronDown, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { studentConsent } from "@/lib/consent";
 import { formatDate } from "@/lib/dates";
@@ -17,6 +16,7 @@ import { PendingButton } from "@/components/pending-button";
 import { CardPreferencesForm } from "@/components/student-card-forms";
 import { StudentCardView } from "@/components/student-card-view";
 import { Card, PageHeader, SectionTitle } from "@/components/ui";
+import { BackLink } from "@/components/back-link";
 
 const ACCESS_SHOWN = 8;
 
@@ -36,7 +36,7 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <Link href={`/familia/${id}`} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> Acompanhamento de {firstName}</Link>
+      <BackLink href={`/familia/${id}`}>{`Acompanhamento de ${firstName}`}</BackLink>
       <PageHeader title="Privacidade e acessos" />
       <div className="grid max-w-3xl gap-5">
         <ConsentCard studentId={id} firstName={firstName} consent={consent} canDecide={isFamily && user.studentIds.includes(id)} />

@@ -1,14 +1,13 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, KeyRound, LockKeyhole, UserPlus } from "lucide-react";
+import { KeyRound, LockKeyhole, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { linkableStudents, schoolsFor } from "@/lib/accounts";
 import { createAccount } from "@/actions/users";
 import { assignableRoles, isAccountManager, roleLabel } from "@/lib/roles";
 import { PageHeader, Card } from "@/components/ui";
 import { AccountForm } from "@/components/accounts/account-form";
-import { linkCls } from "@/components/form-styles";
 import { Steps } from "@/components/explain";
+import { BackLink } from "@/components/back-link";
 
 export default async function NewAccountPage() {
   const user = await getCurrentUser();
@@ -17,7 +16,7 @@ export default async function NewAccountPage() {
   const [schools, students] = await Promise.all([schoolsFor(user), linkableStudents(user)]);
   return (
     <>
-      <Link href="/usuarios" className={`mb-4 inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Pessoas e acessos</Link>
+      <BackLink href="/usuarios">Pessoas e acessos</BackLink>
       <PageHeader title="Nova conta" />
       <Steps
         label="Como a pessoa passa a entrar"

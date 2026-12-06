@@ -1,13 +1,12 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldCheck, UserCheck } from "lucide-react";
+import { ShieldCheck, UserCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { schoolsFor } from "@/lib/accounts";
 import { isAccountManager } from "@/lib/roles";
 import { PageHeader, Card, SectionTitle } from "@/components/ui";
 import { StudentImportForm } from "@/components/student-import-form";
-import { linkCls } from "@/components/form-styles";
 import { Assurances, HowToRead } from "@/components/explain";
+import { BackLink } from "@/components/back-link";
 
 const REQUIRED = [
   ["nome", "nome completo do estudante"],
@@ -38,7 +37,7 @@ export default async function ImportStudentsPage() {
   const schools = await schoolsFor(user);
   return (
     <>
-      <Link href="/estudantes" className={`mb-4 inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Estudantes</Link>
+      <BackLink href="/estudantes">Estudantes</BackLink>
       <PageHeader title="Importar estudantes" />
       <div className="grid max-w-3xl gap-6">
         <Assurances

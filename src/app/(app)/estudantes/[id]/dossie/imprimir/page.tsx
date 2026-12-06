@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { requireStudentPage } from "@/lib/page-context";
 import { loadEvidence } from "@/lib/dossier";
 import { formatDate } from "@/lib/dates";
 import { PrintButton } from "@/components/print-button";
 import { EvidenceList } from "@/components/dossier/evidence-list";
 import { FEDERAL_SOURCE_LINE } from "@/lib/federal-guidance";
+import { BackLink } from "@/components/back-link";
 
 export default async function PrintDossierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,7 +16,7 @@ export default async function PrintDossierPage({ params }: { params: Promise<{ i
   return (
     <div className="max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/estudantes/${id}/dossie`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> Voltar para o dossiê</Link>
+        <BackLink href={`/estudantes/${id}/dossie`} className="">Dossiê</BackLink>
         <PrintButton label="Imprimir ou salvar em PDF" />
       </div>
       <article aria-labelledby="dossie-titulo" className="grid min-w-0 gap-6">

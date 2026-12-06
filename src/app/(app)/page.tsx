@@ -79,9 +79,9 @@ export default async function SchoolDashboard({ searchParams }: { searchParams: 
         </div>
 
         <aside className="dashboard-side" aria-label="Próximas datas e primeiros passos">
-          <section aria-labelledby="dates-title" className="rounded-2xl border border-line bg-paper-raised p-5">
+          <section aria-labelledby="dates-title" className="@container rounded-2xl border border-line bg-paper-raised p-5">
             <h2 id="dates-title" className="mb-3 text-base font-medium text-ink">Próximas datas</h2>
-            {upcomingDates.length ? <ul className="-mx-2">{upcomingDates.map((event) => (
+            {upcomingDates.length ? <ul className="-mx-2 grid @min-[36rem]:grid-cols-3">{upcomingDates.map((event) => (
               <li key={event.key}><Link href={`/calendario?mes=${monthKey(event.start.year, event.start.month)}#evento-${event.key}`} className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-surface-muted">
                 <span className={`flex w-11 shrink-0 flex-col items-center rounded-lg py-1.5 ${CALENDAR_THEMES[event.entry.theme].chip}`}><span className="text-base font-medium leading-none">{event.start.day}</span><span className="text-xs">{MONTH_SHORT[event.start.month - 1]}</span></span>
                 <span className="min-w-0"><span className="block text-sm font-medium leading-snug text-ink">{event.entry.title}</span><span className="mt-0.5 block text-sm text-ink-soft">{relativeLabel(event, today)}</span></span>

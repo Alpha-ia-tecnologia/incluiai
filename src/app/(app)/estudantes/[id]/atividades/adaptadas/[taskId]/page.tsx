@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CircleCheck, FileDown, Printer, Trash2 } from "lucide-react";
+import { CircleCheck, FileDown, Printer, Trash2 } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { taskContent } from "@/lib/adapted-tasks";
@@ -13,8 +13,9 @@ import { BnccTag } from "@/components/bncc-tag";
 import { AdaptedView } from "@/components/adapted/adapted-view";
 import { AdaptedEditor } from "@/components/adapted/adapted-editor";
 import { ActionForm } from "@/components/action-form";
-import { BUTTON_CLS, linkCls } from "@/components/form-styles";
+import { BUTTON_CLS } from "@/components/form-styles";
 import { ADAPTED_TASK_STATUS, toneOf } from "@/lib/scale";
+import { BackLink } from "@/components/back-link";
 
 export default async function AdaptedTaskPage({ params }: { params: Promise<{ id: string; taskId: string }> }) {
   const prisma = await db();
@@ -29,7 +30,7 @@ export default async function AdaptedTaskPage({ params }: { params: Promise<{ id
   return (
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/estudantes/${id}/atividades`} className={`inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Atividades</Link>
+        <BackLink href={`/estudantes/${id}/atividades`} className="">Atividade</BackLink>
         <div className="flex flex-wrap gap-2">
           <Link href={`/estudantes/${id}/atividades/adaptadas/${task.id}/imprimir`} className={BUTTON_CLS.quiet}><Printer size={16} aria-hidden /> Imprimir ou salvar em PDF</Link>
           <a href={`/api/atividades-adaptadas/${task.id}/word`} download className={BUTTON_CLS.quiet}><FileDown size={16} aria-hidden /> Baixar em Word</a>

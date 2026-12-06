@@ -52,6 +52,26 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
     const howTo = [...document.querySelectorAll("main details > summary")].filter((el) => el.checkVisibility() && el.textContent.trim().startsWith("Como ler")).length;
     return [...(assurances > 2 ? [`${assurances} garantias`] : []), ...(howTo > 2 ? [`${howTo} "Como ler"`] : [])];
   });
+  // Corte: o texto escolhido num seletor cabe nele, e texto com limite de linhas (line-clamp)
+  // não parte uma palavra no meio (o calendário mostrava "Pesso / a co…").
+  const cuts = await wide.page.evaluate(() => {
+    const context = document.createElement("canvas").getContext("2d");
+    const widthOf = (text, style) => { context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; return context.measureText(text).width; };
+    const room = (el, style) => el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const selects = [...document.querySelectorAll("select")].filter((el) => el.checkVisibility() && el.selectedOptions[0]).flatMap((el) => {
+      const style = getComputedStyle(el);
+      const text = el.selectedOptions[0].textContent.trim();
+      // Sem appearance: none, a seta do navegador fica fora do padding.
+      return widthOf(text, style) > room(el, style) - (style.appearance === "none" ? 0 : 24) + 1 ? [`seletor "${text.slice(0, 40)}"`] : [];
+    });
+    const words = [...document.querySelectorAll("main *")].filter((el) => el.checkVisibility() && getComputedStyle(el).webkitLineClamp !== "none").flatMap((el) => {
+      const style = getComputedStyle(el);
+      const longest = el.textContent.trim().split(/\s+/).reduce((a, b) => (widthOf(b, style) > widthOf(a, style) ? b : a), "");
+      return longest && widthOf(longest, style) > room(el, style) + 1 ? [`palavra partida "${longest.slice(0, 20)}"`] : [];
+    });
+    const all = [...selects, ...words];
+    return all.length ? [`${all.slice(0, 3).join(", ")}${all.length > 3 ? ` (+${all.length - 3})` : ""}`] : [];
+  });
   // Os menus (<details> com .menu-panel) abrem um de cada vez, como a pessoa usa:
   // abertos todos juntos, um cobre o outro e o axe acusa alvo pequeno que não existe.
   await wide.page.evaluate(() => document.querySelectorAll("details:not(:has(> .menu-panel))").forEach((item) => { item.open = true; }));
@@ -99,9 +119,9 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
   const errors = [...wide.errors, ...narrow.errors];
   wide.errors.length = 0;
   narrow.errors.length = 0;
-  const bad = violations.length || typography.length || repeats.length || overflow || (status >= 400 && status !== expectedStatus) || errors.length || h1 !== 1;
+  const bad = violations.length || typography.length || repeats.length || cuts.length || overflow || (status >= 400 && status !== expectedStatus) || errors.length || h1 !== 1;
   if (bad) problems += 1;
-  console.log(`${bad ? "✗" : "✓"} ${label} [${status}] h1=${h1}${violations.length ? ` axe: ${violations.join(" | ")}` : ""}${typography.length ? ` tipografia: ${typography.join(" | ")}` : ""}${repeats.length ? ` repetição: ${repeats.join(" | ")}` : ""}${overflow ? ` 320px: ${overflow}` : ""}${errors.length ? ` erros: ${errors.join(" | ")}` : ""}`);
+  console.log(`${bad ? "✗" : "✓"} ${label} [${status}] h1=${h1}${violations.length ? ` axe: ${violations.join(" | ")}` : ""}${typography.length ? ` tipografia: ${typography.join(" | ")}` : ""}${repeats.length ? ` repetição: ${repeats.join(" | ")}` : ""}${cuts.length ? ` corte: ${cuts.join(" | ")}` : ""}${overflow ? ` 320px: ${overflow}` : ""}${errors.length ? ` erros: ${errors.join(" | ")}` : ""}`);
 }
 
 async function signedIn(role) {

@@ -173,6 +173,9 @@ body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button:not(:disabled), summary { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+/* O painel do Assistente recebe o foco ao abrir (o leitor anuncia o diálogo); um anel em
+   volta do painel inteiro não ajuda ninguém. Fora das camadas, para vencer a regra acima. */
+.assistant-panel:focus-visible { outline: none; }
 ::selection { background: var(--lilac-warm); color: var(--ink); }
 
 @layer base {
@@ -387,7 +390,10 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   /* Celular e tablet: o botão mora na barra de cima (.assistant-dock), e o
      painel abre logo abaixo dela, acima da navegação de baixo. */
   .assistant-dock { position: relative; display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; padding: 0 12px; background: var(--action-soft); color: var(--action-ink); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.875rem; font-weight: 500; transition: background 160ms ease, color 160ms ease; }
-  @media (min-width: 1024px) { .assistant-panel { top: calc(var(--topbar-bottom, 72px) + 8px); bottom: 22px; height: auto; } }
+  /* Computador: dentro da moldura (18 px da janela, ou centrada a partir de 1720 px, mais 16 px
+     de respiro), sem passar da borda nem pisar na faixa do pé. */
+  @media (min-width: 1024px) { .assistant-panel { top: calc(var(--topbar-bottom, 72px) + 8px); right: calc(max(18px, (100% - 1680px) / 2) + 16px); bottom: 34px; height: auto; } }
+  @media (min-width: 1720px) { .assistant-panel { bottom: 44px; } }
   .assistant-dock:hover { background: var(--surface-muted); }
   .assistant-dock[aria-expanded="true"] { background: var(--brand); color: white; }
   .assistant-dock .assistant-fab-mark { top: 4px; right: 4px; }
@@ -547,6 +553,8 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
 @media (max-width: 1279px) {
   .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
   .dashboard-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  /* Um bloco sozinho na linha (no primeiro dia, só as datas) ocupa a linha toda. */
+  .dashboard-side > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
   .app-frame { display: block; margin: 8px; padding: 0; min-height: calc(100dvh - 16px); border-radius: 24px; }

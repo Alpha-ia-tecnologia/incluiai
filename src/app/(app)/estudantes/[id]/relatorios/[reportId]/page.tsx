@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Printer, RefreshCw, Trash2 } from "lucide-react";
+import { Printer, RefreshCw, Trash2 } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { refreshReportData, removeReportDraft, saveReport } from "@/actions/reports";
@@ -8,8 +8,9 @@ import { reportData } from "@/lib/reports";
 import { Card } from "@/components/ui";
 import { ReportView } from "@/components/reports/report-view";
 import { OpinionEditor } from "@/components/reports/report-forms";
-import { BUTTON_CLS, linkCls } from "@/components/form-styles";
+import { BUTTON_CLS } from "@/components/form-styles";
 import { ActionForm } from "@/components/action-form";
+import { BackLink } from "@/components/back-link";
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string; reportId: string }> }) {
   const prisma = await db();
@@ -25,7 +26,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   return (
     <div className="grid min-w-0 max-w-3xl gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/estudantes/${id}/relatorios`} className={`inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Relatórios do período</Link>
+        <BackLink href={`/estudantes/${id}/relatorios`} className="">Relatórios</BackLink>
         <div className="flex flex-wrap gap-2">
           {editing ? (
             <ActionForm action={refreshReportData.bind(null, id, report.id)}>

@@ -17,16 +17,23 @@ const STUDENT_ROOT = /^\/estudantes\/(?!novo$|importar$)([^/]+)(?:\/(.*))?$/;
 // (o h1), lidos depois que ela aparece.
 export function Breadcrumbs({ links }: { links: Pick<NavigationItem, "href" | "label" | "railLabel" | "exact">[] }) {
   const pathname = usePathname();
-  const [titles, setTitles] = useState<{ path: string; page: string; student: string }>({ path: "", page: "", student: "" });
+  const [titles, setTitles] = useState<{ path: string; page: string; student: string; back: Crumb | null }>({ path: "", page: "", student: "", back: null });
 
   useEffect(() => {
     const main = document.getElementById(CONTENT_ID);
     if (!main) return;
     const read = () => {
       const student = document.querySelector(".student-head-name")?.textContent?.trim() ?? "";
-      const heading = [...main.querySelectorAll("h1")].find((h1) => !h1.classList.contains("student-head-name"));
-      const page = heading?.textContent?.trim() ?? "";
-      setTitles((current) => (current.path === pathname && current.page === page && current.student === student ? current : { path: pathname, page, student }));
+      // O Voltar da página (BackLink) é o passo anterior; o título é o primeiro h1/h2 depois dele.
+      const link = [...main.querySelectorAll<HTMLAnchorElement>("a[data-voltar]")].at(-1);
+      const back = link ? { label: link.textContent?.trim() ?? "", href: link.getAttribute("href") ?? "" } : null;
+      const heading = link
+        ? [...main.querySelectorAll<HTMLElement>("h1, h2")].find((item) => link.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING)
+        : [...main.querySelectorAll<HTMLElement>("h1")].find((h1) => !h1.classList.contains("student-head-name"));
+      const page = (heading?.dataset.crumb ?? heading?.textContent ?? "").trim();
+      setTitles((current) => (current.path === pathname && current.page === page && current.student === student && current.back?.href === back?.href && current.back?.label === back?.label
+        ? current
+        : { path: pathname, page, student, back }));
     };
     read();
     const observer = new MutationObserver(read);
@@ -35,21 +42,36 @@ export function Breadcrumbs({ links }: { links: Pick<NavigationItem, "href" | "l
   }, [pathname]);
 
   const fresh = titles.path === pathname;
-  const page = fresh ? titles.page : "";
+  // Nas páginas de impressão o título é o do documento; no caminho, a página é a impressão dele.
+  const page = !fresh ? "" : pathname.endsWith("/imprimir") ? "Impressão" : titles.page.replace(/[.:?]$/, "");
   const student = fresh ? titles.student : "";
+  const back = fresh ? titles.back : null;
   const crumbs: Crumb[] = [];
   const section = activeItem(links as NavigationItem[], pathname);
   if (section) crumbs.push({ label: section.railLabel ?? section.label, href: section.href });
   const inStudent = section?.href === "/estudantes" ? STUDENT_ROOT.exec(pathname) : null;
+  // Página abaixo do último passo conhecido: a seção, ou a aba da ficha do estudante.
+  let deeper = Boolean(back) || !section || pathname !== section.href;
   if (inStudent) {
     const [, id, rest = ""] = inStudent;
     const base = `/estudantes/${id}`;
     crumbs.push({ label: student || "Estudante", href: base });
     const tab = rest ? [...STUDENT_TABS].filter((item) => item.slug && (rest === item.slug || rest.startsWith(`${item.slug}/`))).sort((a, b) => b.slug.length - a.slug.length)[0] : STUDENT_TABS[0];
     if (tab) crumbs.push({ label: tab.label, href: tab.slug ? `${base}/${tab.slug}` : base });
-  } else if (!section || pathname !== section.href) {
-    const cleaned = page.replace(/[.:]$/, "");
-    if (cleaned) crumbs.push({ label: cleaned });
+    deeper = rest !== (tab?.slug ?? "");
+  }
+  if (deeper) {
+    // O Voltar é o passo anterior: se o lugar já está no caminho (mesmo endereço, talvez com
+    // âncora), o passo passa a levar aonde o Voltar leva; senão, entra antes da página.
+    if (back?.href) {
+      const path = back.href.split(/[?#]/)[0];
+      const known = crumbs.findLast((crumb) => crumb.href?.split(/[?#]/)[0] === path);
+      if (known) {
+        known.href = back.href;
+        crumbs.splice(crumbs.indexOf(known) + 1);
+      } else crumbs.push(back);
+    }
+    if (page) crumbs.push({ label: page });
   }
   if (!crumbs.length) return <div className="min-w-0 flex-1" />;
 

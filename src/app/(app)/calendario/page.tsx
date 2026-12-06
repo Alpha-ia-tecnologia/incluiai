@@ -121,20 +121,22 @@ export default async function CalendarPage({
                     const isToday = isCurrentMonth && day === today.day;
                     return (
                       <td key={col} aria-current={isToday ? "date" : undefined} className={`relative h-16 rounded-xl p-1 align-top sm:h-24 sm:p-1.5 ${isToday ? "bg-brand-soft ring-2 ring-brand" : dayEvents.length ? "bg-surface-muted" : "bg-paper"}`}>
-                        <div className="flex h-full flex-col">
+                        {/* A célula decide pelo próprio tamanho: com espaço para a palavra mais longa dos
+                            nomes curtos ("deficiência"), o rótulo; sem espaço, os pontos (a lista ao lado traz os nomes). */}
+                        <div className="@container flex h-full flex-col">
                           {dayEvents.length ? (
                             <a href={`#evento-${dayEvents[0].key}`} aria-label={`${day} de ${monthName}: ${dayEvents.map((event) => event.entry.title).join("; ")}`} className="w-fit rounded-md px-1 text-sm font-semibold after:absolute after:inset-0 after:rounded-xl hover:underline">{day}</a>
                           ) : (
                             <span className="px-1 text-sm text-ink-soft">{day}</span>
                           )}
-                          <ul aria-hidden className="mt-1 hidden min-w-0 space-y-0.5 sm:block">
+                          <ul aria-hidden className="mt-1 hidden min-w-0 space-y-0.5 @min-[6rem]:block">
                             {dayEvents.slice(0, 2).map((event) => (
-                              <li key={event.key} className={`line-clamp-2 break-words rounded-md px-1.5 py-0.5 text-xs leading-4 ${CALENDAR_THEMES[event.entry.theme].chip}`}>{event.entry.short}</li>
+                              <li key={event.key} className={`line-clamp-2 rounded-md px-1.5 py-0.5 text-xs leading-4 ${CALENDAR_THEMES[event.entry.theme].chip}`}>{event.entry.short}</li>
                             ))}
                             {dayEvents.length > 2 ? <li className="px-1.5 text-xs text-ink-soft">+{dayEvents.length - 2}</li> : null}
                           </ul>
-                          <span aria-hidden className="mt-auto flex flex-wrap gap-0.5 px-1 pb-0.5 sm:hidden">
-                            {dayEvents.map((event) => <span key={event.key} className={`size-1.5 rounded-full ${CALENDAR_THEMES[event.entry.theme].dot}`} />)}
+                          <span aria-hidden className="mt-auto flex flex-wrap gap-0.5 px-1 pb-0.5 @min-[6rem]:hidden">
+                            {dayEvents.map((event) => <span key={event.key} className={`size-1.5 rounded-full @min-[4rem]:size-2 ${CALENDAR_THEMES[event.entry.theme].dot}`} />)}
                           </span>
                         </div>
                       </td>

@@ -482,6 +482,57 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("caminho e voltar levam ao mesmo lugar", async () => {
+    // No computador, só o caminho completo no topo; no celular, sem caminho, o "← Voltar".
+    // Os dois levam ao mesmo lugar: o penúltimo passo do caminho é o destino do Voltar.
+    const backOf = () => {
+      // O Voltar da própria página (na ficha, o do cabeçalho leva à lista e vem antes).
+      const back = [...document.querySelectorAll("main a:has(> svg.lucide-arrow-left)")].at(-1);
+      const crumbs = [...document.querySelectorAll('nav[aria-label="Caminho"] li')].map((item) => ({ text: item.textContent.trim(), href: item.querySelector("a")?.getAttribute("href") ?? null }));
+      return { back: back ? { href: back.getAttribute("href"), shown: back.checkVisibility() } : null, crumbs };
+    };
+    const visit = async (who, paths) => {
+      const { ctx, page, errors } = await newSession();
+      await login(page, who);
+      for (const path of paths) {
+        await page.setViewport({ width: 1280, height: 900 });
+        await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+        await until(page, () => document.querySelectorAll('nav[aria-label="Caminho"] li').length >= 2, { timeout: 5000 });
+        const wide = await page.evaluate(backOf);
+        const parent = wide.crumbs.at(-2);
+        check(`caminho ${path}: no computador, o caminho completo e nenhum Voltar à vista`, Boolean(wide.back) && !wide.back.shown && wide.crumbs.length >= 2 && !wide.crumbs.at(-1).href && Boolean(wide.crumbs.at(-1).text), JSON.stringify(wide));
+        check(`caminho ${path}: o Voltar leva ao passo anterior do caminho`, Boolean(wide.back) && parent?.href === wide.back.href, JSON.stringify({ back: wide.back?.href, parent }));
+        await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+        await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+        const narrow = await page.evaluate(backOf);
+        check(`caminho ${path}: no celular, o Voltar à vista`, Boolean(narrow.back?.shown), JSON.stringify(narrow.back));
+      }
+      check(`caminho e voltar (${who}): sem erros de cliente`, errors.length === 0, errors.join(" | "));
+      await ctx.close();
+    };
+    await visit("professor_aee", ["/estudantes?acao=registrar", `${danteHref}/estudo-de-caso/laudos`, `${danteHref}/sondagem/aplicar`, `/ajuda/pilulas/${PILLS[0].slug}`]);
+    await visit("coordenacao", ["/estudantes/importar", "/usuarios/nova"]);
+  });
+
+  await section("tablet: o Início usa a largura toda", async () => {
+    // A 820 px a lateral do Início vira duas colunas; um bloco sozinho na linha ocupa a linha inteira.
+    const { ctx, page, errors } = await newSession();
+    await page.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true });
+    await login(page, "professor_sala");
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
+    const rows = await page.$eval(".dashboard-side", (side) => {
+      const box = side.getBoundingClientRect();
+      return [...side.children].filter((child) => child.checkVisibility()).map((child) => {
+        const item = child.getBoundingClientRect();
+        return { top: Math.round(item.top), left: Math.round(item.left - box.left), right: Math.round(box.right - item.right) };
+      });
+    });
+    const lastInRow = rows.filter((row) => !rows.some((other) => other.top === row.top && other.left > row.left));
+    check("tablet: na lateral do Início, nenhuma linha fica pela metade", rows.length > 0 && lastInRow.every((row) => row.right <= 2), JSON.stringify(rows));
+    check("tablet: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("atividade, registro e material", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");
@@ -562,7 +613,7 @@ if (!ONLY_WAIT) {
     }, carried);
     check("material aprovado: a atividade levada dele chega aceita, sem segunda aprovação", Boolean(carried) && carriedCard?.aceita === true && carriedCard.aceitar === false, JSON.stringify({ carried, carriedCard }));
     await page.goto(`${BASE}${materialPath}`, { waitUntil: "networkidle2" });
-    await page.evaluate(() => [...document.querySelectorAll("a")].find((link) => link.textContent.includes("Voltar para os materiais"))?.click());
+    await page.evaluate(() => document.querySelector("main a[data-voltar]")?.click());
     await until(page, (before) => document.querySelectorAll("article[id^='material-']").length === before + 1, { timeout: 20000 }, materialsBefore);
     const gallery = await page.evaluate(() => [...document.querySelectorAll("article[id^='material-']")].map((item) => item.id));
     check("galeria de materiais: um cartão a mais, o novo primeiro", gallery.length === materialsBefore + 1 && gallery[0] === opened.id, `${gallery.length} cartões`);

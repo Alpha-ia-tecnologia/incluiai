@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -22,9 +21,10 @@ import styles from "@/components/resources/resource-print.module.css";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { printMark } from "@/components/resources/print-marks";
 import {
-  ArrowLeft, ThumbsUp, ThumbsDown, Repeat, Clock, Target,
+  ThumbsUp, ThumbsDown, Repeat, Clock, Target,
   PackageOpen, ListChecks, SlidersHorizontal, ClipboardCheck, Sprout,
 } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 
 export default async function ResourceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();
@@ -54,9 +54,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
 
   return (
     <div className={styles.detail} {...printMark("root")}>
-      <Link href="/recursos" {...printMark("screen")} className="-mt-3 mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-soft hover:text-brand-strong">
-        <ArrowLeft size={14} aria-hidden /> Banco de recursos
-      </Link>
+      <BackLink href="/recursos" className="-mt-3 mb-1">Banco de recursos</BackLink>
       <div {...printMark("introduction")}><PageHeader
         title={resource.title}
         lede={resource.description}

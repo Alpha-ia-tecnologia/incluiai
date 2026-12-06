@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
+import { BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { loadImport, maskCpf } from "@/lib/census";
 import { brMoment, type FieldDiff, type PlanItem } from "@/lib/census-core";
@@ -14,6 +14,7 @@ import { DataBoard, StatTile } from "@/components/viz/cards";
 import { CensusApplyForm, CensusDecisionForm } from "@/components/census/census-forms";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances, Steps } from "@/components/explain";
+import { BackLink } from "@/components/back-link";
 
 const shown = (diff: FieldDiff, value: string) => (diff.field === "cpf" ? maskCpf(value) || "vazio" : diff.field === "birthDate" ? (value ? isoToBr(value) : "vazio") : value || "vazio");
 const DECISION_LABEL = { link: "Vínculo escolhido na revisão", create: "Cadastrar: decidido na revisão", ignore: "Ignorado" };
@@ -34,7 +35,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
   const loaded = await loadImport(user, importId);
   if (!loaded) notFound();
   const { censusImport, plan, stats, schoolNote } = loaded;
-  const back = <Link href={`/censo/escolas/${censusImport.schoolId}`} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline"><ArrowLeft size={16} aria-hidden /> {censusImport.school.name}</Link>;
+  const back = <BackLink href={`/censo/escolas/${censusImport.schoolId}`}>{censusImport.school.name}</BackLink>;
   if (!plan) {
     return (
       <>

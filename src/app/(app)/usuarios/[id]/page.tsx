@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, History, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
+import { History, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 import { getCurrentUser, twoFactorRequired } from "@/lib/auth";
 import { linkableStudents, managedAccount, schoolsFor } from "@/lib/accounts";
 import { accountEvents } from "@/lib/account-security";
@@ -11,8 +10,9 @@ import { PageHeader, Card, SectionTitle, Badge } from "@/components/ui";
 import { AccountForm } from "@/components/accounts/account-form";
 import { ResetPassword } from "@/components/accounts/reset-password";
 import { ActionForm } from "@/components/action-form";
-import { BUTTON_CLS, linkCls } from "@/components/form-styles";
+import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances } from "@/components/explain";
+import { BackLink } from "@/components/back-link";
 
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, user] = await Promise.all([params, getCurrentUser()]);
@@ -30,7 +30,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <Link href="/usuarios" className={`mb-4 inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Pessoas e acessos</Link>
+      <BackLink href="/usuarios">Pessoas e acessos</BackLink>
       <PageHeader title={account.name} lede={`${roleLabel(account.role)} · ${account.email}`} />
       <div className="mb-6 flex flex-wrap gap-2">
         {active ? <Badge tone="good">Ativa</Badge> : <Badge>Desativada em {formatDate(account.deactivatedAt!)}</Badge>}

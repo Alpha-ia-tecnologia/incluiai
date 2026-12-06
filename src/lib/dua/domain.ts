@@ -1,6 +1,7 @@
 // Referência pedagógica: Diretrizes DUA 3.0 (CAST) — engajamento, representação
 // e ação e expressão. As perguntas da interface são uma tradução proposta.
 import type { StateTone, Term } from "../scale.ts";
+import { formatDateNumeric } from "../dates.ts";
 
 export type DuaPrinciple = "engajamento" | "representacao" | "acao_expressao";
 export const DUA_PRINCIPLES: readonly DuaPrinciple[] = ["engajamento", "representacao", "acao_expressao"];
@@ -364,3 +365,9 @@ export function buildSupportScript(content: DuaContent, format: MaterialFormat, 
 export type DuaIndicator = { key: string; label: string; definition: string; unit: string; numerator: number; denominator: number; value: number | null };
 export const ratio = (numerator: number, denominator: number) => (denominator > 0 ? Math.round((numerator / denominator) * 1000) / 10 : null);
 export const NO_BASE_TEXT = "Sem base para cálculo no período";
+
+/** Opção do seletor de versão validada. Quem validou fica no cabeçalho do planejamento:
+ *  no seletor, o nome cortava ("por Prof. Mar…"). */
+export function versionOptionLabel(version: number, validatedAt: Date | null): string {
+  return validatedAt ? `Versão ${version} · validada em ${formatDateNumeric(validatedAt)}` : `Versão ${version}`;
+}

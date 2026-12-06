@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { studentAI } from "@/lib/agents/capabilities";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { MaterialView } from "@/components/materials/material-view";
 import { CreatedNotice } from "@/components/created-notice";
 import { readMaterialCreated, type SearchParams } from "@/lib/search-params";
+import { BackLink } from "@/components/back-link";
 
 export default async function MaterialPage({ params, searchParams }: { params: Promise<{ id: string; materialId: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();
@@ -35,9 +34,7 @@ export default async function MaterialPage({ params, searchParams }: { params: P
 
   return (
     <>
-      <Link href={`/estudantes/${id}/materiais#material-${material.id}`} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline print:hidden">
-        <ArrowLeft size={16} aria-hidden /> Voltar para os materiais
-      </Link>
+      <BackLink href={`/estudantes/${id}/materiais#material-${material.id}`}>Materiais de apoio</BackLink>
       {notice ? <CreatedNotice>{notice}</CreatedNotice> : null}
       <MaterialView studentId={id} material={material} objective={objective?.description ?? null} imagesOn={imagesOn} canEdit={team} />
     </>

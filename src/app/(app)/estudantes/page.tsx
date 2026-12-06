@@ -22,7 +22,8 @@ import { buttonCls, inputBoxCls, menuItemCls } from "@/components/form-styles";
 import { ACTION_ICONS, AREA_ICONS, PART_ICONS } from "@/components/icons";
 import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
-import { ArrowLeft, ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
+import { ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
 
 const normalized = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").trim();
@@ -121,6 +122,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   ].filter((chip) => chip !== null);
   const resetHref = hrefWith({ q: "", turma: "", etapa: "", situacao: "" });
 
+  const ACTION_CRUMBS: Record<string, string> = { registrar: "Registrar aula", preparar: "Preparar atividade", acompanhar: "Consultar um estudante" };
   const title = registering ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
   const scope = schools.size === 1 ? [...schools][0] : schools.size > 1 ? `${schools.size} escolas` : "";
   // O total de estudantes aparece uma vez: no cabeçalho da lista, quando ela é a de quem acompanha.
@@ -184,9 +186,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      {action ? <Link href="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-action-ink"><ArrowLeft size={16} aria-hidden /> Voltar para o início</Link> : null}
+      {action ? <BackLink href="/estudantes">Estudantes</BackLink> : null}
       <PageHeader
         title={title}
+        crumb={action ? ACTION_CRUMBS[action] : undefined}
         lede={lede}
         actions={registering || action ? undefined : (
           <>

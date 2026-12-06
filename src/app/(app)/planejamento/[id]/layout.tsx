@@ -1,6 +1,4 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
 import { planningContext } from "@/lib/page-context";
 import { SHARING } from "@/lib/dua/domain";
 import { labelOf, toneOf } from "@/lib/scale";
@@ -8,6 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui";
 import { PlanningTabs } from "@/components/dua/planning-tabs";
 import { ReviewBadge } from "@/components/dua/badges";
+import { BackLink } from "@/components/back-link";
 
 export default async function PlanningLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -15,9 +14,7 @@ export default async function PlanningLayout({ children, params }: { children: R
 
   return (
     <>
-      <Link href="/planejamento" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline print:hidden">
-        <ArrowLeft size={16} aria-hidden /> Voltar para o planejamento
-      </Link>
+      <BackLink href="/planejamento" className="mb-3">Planejamento DUA</BackLink>
       <div className="mb-4 rounded-2xl bg-surface-muted p-4 sm:p-5 print:hidden">
         <h1 className="font-display text-2xl font-medium tracking-tight text-ink sm:text-3xl">{planning.title}</h1>
         <p className="mt-1 text-sm text-ink-soft">

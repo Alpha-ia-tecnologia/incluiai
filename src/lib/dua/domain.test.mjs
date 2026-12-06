@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildActivityScript, buildSupportScript, collectiveCopy, emptyDuaContent, followUpSuggestions, normalizeContent, observationOf,
-  ratio, resultFromCriteria, suggestionStateAfter, supportProblems, validationProblems,
+  ratio, resultFromCriteria, suggestionStateAfter, supportProblems, validationProblems, versionOptionLabel,
 } from "./domain.ts";
 
 const strategy = (id, description, principles, extra = {}) => ({
@@ -200,4 +200,12 @@ test("material individual: roteiro coletivo mais o apoio planejado", () => {
   const sections = buildSupportScript(content, "roteiro_passos", { support: " Prancha com as palavras-chave ", usageContext: "na leitura coletiva" });
   assert.deepEqual(sections.at(-1), { heading: "Meu apoio nesta atividade", items: ["Prancha com as palavras-chave", "Quando usar: na leitura coletiva"] });
   assert.deepEqual(buildSupportScript(content, "roteiro_passos", { support: " ", usageContext: "" }), buildActivityScript(content, "roteiro_passos"));
+});
+
+test("seletor de versão: número e data, sem o nome de quem validou, que corta no campo", () => {
+  // 12/11/2026 às 23h30 em Brasília (02h30 UTC do dia 13): a data é a de Brasília.
+  assert.equal(versionOptionLabel(3, new Date("2026-11-13T02:30:00Z")), "Versão 3 · validada em 12/11/2026");
+  assert.equal(versionOptionLabel(1, null), "Versão 1");
+  // Cabe num campo de celular (cerca de 270 px de texto): até 34 caracteres.
+  assert.ok(versionOptionLabel(12, new Date("2026-11-12T12:00:00Z")).length <= 34);
 });

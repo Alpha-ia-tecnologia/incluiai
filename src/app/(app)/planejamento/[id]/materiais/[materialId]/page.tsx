@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { orNotFound, planningContext } from "@/lib/page-context";
 import { getMaterial } from "@/lib/dua/materials";
 import { DRAFT_NOTICE } from "@/lib/dua/domain";
 import { PrintButton } from "@/components/print-button";
 import { MaterialMetaList, materialMeta } from "@/components/dua/materials/material-meta";
+import { BackLink } from "@/components/back-link";
 
 export default async function MaterialPrintPage({ params }: { params: Promise<{ id: string; materialId: string }> }) {
   const { id, materialId } = await params;
@@ -23,9 +22,7 @@ export default async function MaterialPrintPage({ params }: { params: Promise<{ 
   return (
     <article className="mx-auto min-w-0 max-w-3xl print:max-w-none">
       <div className="mb-6 flex min-w-0 flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/planejamento/${id}/materiais`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
-          <ArrowLeft size={16} aria-hidden /> Voltar para os materiais
-        </Link>
+        <BackLink href={`/planejamento/${id}/materiais`} className="">Materiais</BackLink>
         <PrintButton label="Imprimir material" />
       </div>
 
