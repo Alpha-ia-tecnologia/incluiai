@@ -20,7 +20,7 @@ import { parseCaseStudy } from "@/lib/case-study";
 import { guidanceForPlan, parseAccepted, reportStatus } from "@/lib/health-reports-core";
 import { censusReference } from "@/lib/federal-guidance";
 import { PROFILE_SUPPORT_GROUPS } from "@/lib/functional-profile";
-import { Avatar, ButtonLink, Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
+import { Avatar, ButtonLink, Card, SectionHeading, SectionTitle, Badge, EmptyState } from "@/components/ui";
 import { PART_ICONS } from "@/components/icons";
 import type { AlertKind } from "@/lib/student-alerts";
 import { roleLabel } from "@/lib/roles";
@@ -29,6 +29,7 @@ import { DataBoard, DataCard } from "@/components/viz/cards";
 import { CriterionBar, ParticipationDonut } from "@/components/viz/student-viz";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { SupportBars } from "./support-bars";
+import { ObjectivesWithoutLessons } from "./objectives-without-lessons";
 import { AlertTriangle, MessageCircleQuestion, ArrowRight, ChevronDown, CircleCheck } from "lucide-react";
 import { withoutSupportCodes } from "@/lib/without-codes";
 
@@ -90,6 +91,8 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
   const barriers = readList(student.profile?.barriers ?? null);
 
   const steps = new Map(objectives.map((o) => [o.id, stepsFor(o, student.diaryEntries)]));
+  const withLessons = objectives.filter((o) => steps.get(o.id)!.total > 0);
+  const waiting = objectives.filter((o) => steps.get(o.id)!.total === 0);
   const stalledObjectives = objectives
     .filter((o) => steps.get(o.id)!.trend.reason === "sem_avanco")
     .map((o) => o.action);
@@ -100,7 +103,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
 
   return (
     <div className="grid gap-5 lg:grid-cols-3">
-      <div className="space-y-5 lg:col-span-2">
+      <div data-coluna-principal className="space-y-5 lg:col-span-2">
         {census.backed ? (
           <p className="flex items-start gap-2 rounded-2xl bg-green-soft px-4 py-3 text-sm text-green">
             <CircleCheck size={16} aria-hidden className="mt-0.5 shrink-0" />
@@ -137,8 +140,8 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
           </section>
         ) : null}
 
-        <div>
-          <SectionTitle>O que estamos trabalhando</SectionTitle>
+        <section aria-labelledby="trabalhando">
+          <SectionHeading id="trabalhando">O que estamos trabalhando</SectionHeading>
           {objectives.length === 0 ? (
             <EmptyState
               icon={PART_ICONS.plano}
@@ -147,8 +150,9 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
               action={<Link href={`/estudantes/${id}/ppi`} className="task-action">Abrir plano de ensino</Link>}
             />
           ) : (
-            <DataBoard>
-              {objectives.map((obj) => {
+            <>
+            {withLessons.length ? <DataBoard>
+              {withLessons.map((obj) => {
                 const data = steps.get(obj.id)!;
                 const latest = data.lessons.at(-1);
                 return (
@@ -162,18 +166,24 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                       {obj.bnccCode ? <BnccTag code={obj.bnccCode} /> : null}
                     </div>
                     <SupportSteps data={data} size="regular" name={obj.action} className="mt-4" />
-                    {/* Registrar a aula fica no botão do cabeçalho; sem registro, os degraus já dizem. */}
-                    {data.total ? <p className="mt-3 text-sm text-ink-soft">{trendMessage(data.trend, data.total)}</p> : null}
+                    {/* Registrar a aula fica no botão do cabeçalho. */}
+                    <p className="mt-3 text-sm text-ink-soft">{trendMessage(data.trend, data.total)}</p>
                   </article>
                 );
               })}
-            </DataBoard>
+            </DataBoard> : null}
+            <ObjectivesWithoutLessons
+              studentId={id}
+              objectives={waiting.map((obj) => ({ id: obj.id, text: withoutSupportCodes(obj.description), targetSupport: obj.targetSupport }))}
+              className={withLessons.length ? "mt-5" : ""}
+            />
+            </>
           )}
-        </div>
+        </section>
 
         {records > 0 || worked.length > 0 ? (
-          <div>
-            <SectionTitle>Como foram as aulas</SectionTitle>
+          <section aria-labelledby="aulas">
+            <SectionHeading id="aulas">Como foram as aulas</SectionHeading>
             <DataBoard>
               {records > 0 ? (
                 <DataCard title="Participação e resultado das aulas" hint={`${records} ${records === 1 ? "registro de aula" : "registros de aula"}.`}>
@@ -198,64 +208,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                 </DataCard>
               ) : null}
             </DataBoard>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="space-y-5">
-        <Card>
-          <SectionTitle>Dados</SectionTitle>
-          <dl className="grid gap-2 text-sm">
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Nascimento</dt><dd className="text-right text-ink tabular-nums">{formatDate(student.birthDate)}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Turma</dt><dd className="text-right text-ink">{student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift}</dd></div>
-            {student.aeeFrequency ? <div className="flex justify-between gap-4"><dt className="text-ink-soft">AEE</dt><dd className="text-right text-ink">{student.aeeFrequency}</dd></div> : null}
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Profissional de apoio</dt><dd className="text-right text-ink">{student.supportProfessional ? "Sim" : "Não"}</dd></div>
-          </dl>
-          {people.length ? (
-            <>
-              <h3 className="mb-2 mt-4 border-t border-line pt-4 text-sm font-medium text-ink">Família e terapeutas</h3>
-              <ul className="grid gap-2.5">
-                {people.map((person) => (
-                  <li key={person.id} className="flex min-w-0 items-center gap-2.5">
-                    <Avatar name={person.name} size="sm" />
-                    <span className="min-w-0 text-sm leading-tight">
-                      <span className="block truncate font-medium text-ink">{person.name}</span>
-                      <span className="block text-xs text-ink-soft">{roleLabel(person.role)} · {person.lastLoginAt ? "já usa o portal" : "ainda não entrou"}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </Card>
-        <Card>
-          <SectionTitle>Estudo de caso</SectionTitle>
-          {student.caseStudy?.status === "concluido" ? (
-            <p className="line-clamp-5 text-sm leading-relaxed text-ink">{caseSynthesis}</p>
-          ) : (
-            <p className="text-sm leading-relaxed text-ink-soft">{student.caseStudy ? "Em andamento." : "Ainda não feito."}</p>
-          )}
-          <Link href={`/estudantes/${id}/estudo-de-caso`} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline">
-            {student.caseStudy?.status === "concluido" ? "Ver relatório completo" : student.caseStudy ? "Continuar estudo de caso" : "Fazer estudo de caso"}
-          </Link>
-          {reportsToReview ? (
-            <Link href={`/estudantes/${id}/estudo-de-caso/laudos`} className="flex min-h-11 items-center gap-1.5 border-t border-line pt-2 text-sm font-medium text-brand-strong underline-offset-4 hover:underline">
-              {reportsToReview} {reportsToReview === 1 ? "laudo com sugestões" : "laudos com sugestões"} para revisar <ArrowRight size={14} aria-hidden />
-            </Link>
-          ) : null}
-        </Card>
-        {reportGuidance.length ? (
-          <Card>
-            <SectionTitle>Orientações dos laudos</SectionTitle>
-            <ul className="space-y-2">
-              {reportGuidance.slice(0, 6).map((text) => (
-                <li key={text} className="flex items-start gap-2 text-sm leading-relaxed text-ink">
-                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden /> {text}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-sm text-ink-soft">Aceitas pela equipe na revisão do laudo.</p>
-          </Card>
+          </section>
         ) : null}
         <Card>
           <SectionTitle>Como este estudante aprende</SectionTitle>
@@ -309,6 +262,64 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
             </details>
           ) : null}
         </Card>
+        <div className="grid min-w-0 gap-5 md:grid-cols-2">
+          <Card>
+            <SectionTitle>Estudo de caso</SectionTitle>
+            {student.caseStudy?.status === "concluido" ? (
+              <p className="line-clamp-5 text-sm leading-relaxed text-ink">{caseSynthesis}</p>
+            ) : (
+              <p className="text-sm leading-relaxed text-ink-soft">{student.caseStudy ? "Em andamento." : "Ainda não feito."}</p>
+            )}
+            <Link href={`/estudantes/${id}/estudo-de-caso`} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline">
+              {student.caseStudy?.status === "concluido" ? "Ver relatório completo" : student.caseStudy ? "Continuar estudo de caso" : "Fazer estudo de caso"}
+            </Link>
+            {reportsToReview ? (
+              <Link href={`/estudantes/${id}/estudo-de-caso/laudos`} className="flex min-h-11 items-center gap-1.5 border-t border-line pt-2 text-sm font-medium text-brand-strong underline-offset-4 hover:underline">
+                {reportsToReview} {reportsToReview === 1 ? "laudo com sugestões" : "laudos com sugestões"} para revisar <ArrowRight size={14} aria-hidden />
+              </Link>
+            ) : null}
+          </Card>
+          <Card>
+            <SectionTitle>
+              <span className="flex items-center gap-1.5"><MessageCircleQuestion size={13} aria-hidden /> Perguntas para a reunião</span>
+            </SectionTitle>
+            <ul className="space-y-2">
+              {questions.map((q) => (
+                <li key={q} className="flex items-start gap-2 text-sm text-ink">
+                  <span className="mt-1 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden /> {q}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+
+      <div data-coluna-lateral className="space-y-5">
+        <Card>
+          <SectionTitle>Dados</SectionTitle>
+          <dl className="grid gap-2 text-sm">
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Nascimento</dt><dd className="text-right text-ink tabular-nums">{formatDate(student.birthDate)}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Turma</dt><dd className="text-right text-ink">{student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift}</dd></div>
+            {student.aeeFrequency ? <div className="flex justify-between gap-4"><dt className="text-ink-soft">AEE</dt><dd className="text-right text-ink">{student.aeeFrequency}</dd></div> : null}
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Profissional de apoio</dt><dd className="text-right text-ink">{student.supportProfessional ? "Sim" : "Não"}</dd></div>
+          </dl>
+          {people.length ? (
+            <>
+              <h3 className="mb-2 mt-4 border-t border-line pt-4 text-sm font-medium text-ink">Família e terapeutas</h3>
+              <ul className="grid gap-2.5">
+                {people.map((person) => (
+                  <li key={person.id} className="flex min-w-0 items-center gap-2.5">
+                    <Avatar name={person.name} size="sm" />
+                    <span className="min-w-0 text-sm leading-tight">
+                      <span className="block truncate font-medium text-ink">{person.name}</span>
+                      <span className="block text-xs text-ink-soft">{roleLabel(person.role)} · {person.lastLoginAt ? "já usa o portal" : "ainda não entrou"}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Card>
 
         {student.familyNotes.length ? (
           <Card>
@@ -324,18 +335,20 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
           </Card>
         ) : null}
 
-        <Card>
-          <SectionTitle>
-            <span className="flex items-center gap-1.5"><MessageCircleQuestion size={13} aria-hidden /> Perguntas para a reunião</span>
-          </SectionTitle>
-          <ul className="space-y-2">
-            {questions.map((q) => (
-              <li key={q} className="flex items-start gap-2 text-sm text-ink">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden /> {q}
-              </li>
-            ))}
-          </ul>
-        </Card>
+
+        {reportGuidance.length ? (
+          <Card>
+            <SectionTitle>Orientações dos laudos</SectionTitle>
+            <ul className="space-y-2">
+              {reportGuidance.slice(0, 6).map((text) => (
+                <li key={text} className="flex items-start gap-2 text-sm leading-relaxed text-ink">
+                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden /> {text}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm text-ink-soft">Aceitas pela equipe na revisão do laudo.</p>
+          </Card>
+        ) : null}
 
         {intersector ? (
           <Card>

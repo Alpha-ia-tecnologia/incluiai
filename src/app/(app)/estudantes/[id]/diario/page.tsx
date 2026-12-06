@@ -8,9 +8,9 @@ import { firstName, readList } from "@/lib/format";
 import { formatDate, formatDateShort } from "@/lib/dates";
 import { PARTICIPATION, CRITERION_MET, shortOf, supportInfo } from "@/lib/scale";
 import { roleLabel } from "@/lib/roles";
-import { weeklyCounts } from "@/lib/series";
+import { comparesOverTime, sinceFirst, weeklyCounts } from "@/lib/series";
 import { goalNote, stepsByObjective } from "@/lib/support-steps";
-import { PageHeader, Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
+import { PageHeader, Card, SectionHeading, SectionTitle, Badge, EmptyState } from "@/components/ui";
 import { buttonCls } from "@/components/form-styles";
 import { ACTION_ICONS, PART_ICONS } from "@/components/icons";
 import { ColumnChart } from "@/components/viz/charts";
@@ -55,6 +55,8 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
   const supportGroups = stepsByObjective(entries);
   const weeks = weeklyCounts(entries.map((entry) => entry.date), 8);
   const recentRecords = weeks.reduce((sum, week) => sum + week.value, 0);
+  // O gráfico começa na primeira semana com registro; com uma semana só, não há o que comparar.
+  const charted = comparesOverTime(weeks) ? sinceFirst(weeks) : [];
   const checkIn = await recentCheckIn(id);
   // Depois de corrigir, o aviso fica no registro; depois de excluir, no alto do histórico.
   const notice = readDiaryNotice(query);
@@ -81,7 +83,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
       </Card>
 
       <section id="historico-registros" className="max-w-3xl scroll-mt-6" aria-labelledby="history-title">
-        <h2 id="history-title" className="mb-4 text-xl font-semibold text-ink">Registros anteriores</h2>
+        <SectionHeading id="history-title">Registros anteriores</SectionHeading>
         {notice?.notice === "excluido" ? <CreatedNotice className="mb-4">Registro excluído.</CreatedNotice> : null}
         {entries.length > 0 ? (
           <DataBoard className="mb-5 sm:grid-cols-2">
@@ -113,7 +115,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
                 label="Registros nas últimas 8 semanas"
                 value={recentRecords}
                 hint={`${entries.length} no total · último em ${formatDate(entries[0].date)}.`}
-                chart={<ColumnChart compact rows={weeks} label="Registros de aula por semana, nas últimas 8 semanas" />}
+                chart={charted.length ? <ColumnChart compact rows={charted} label={`Registros de aula por semana, desde a ${charted[0].title.toLowerCase()}`} /> : undefined}
               />
             </div>
           </DataBoard>

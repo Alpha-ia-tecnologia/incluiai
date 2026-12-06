@@ -2601,6 +2601,110 @@ if (!ONLY_WAIT) {
     check("sondagem: sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();
   });
+  await section("ficha mais enxuta: o Resumo", async () => {
+    const { ctx, page, errors } = await newSession();
+    await page.setViewport({ width: 1400, height: 900 });
+    await login(page, "professor_aee");
+    // Depois da sondagem, Dante tem um objetivo novo ainda sem aula ("contará objetos até 10").
+    await page.goto(`${BASE}${danteHref}`, { waitUntil: "networkidle2" });
+    const summary = await page.evaluate(() => {
+      const titles = (selector) => [...(document.querySelector(selector)?.querySelectorAll("h2") ?? [])].map((title) => title.textContent.trim());
+      return {
+        side: titles("[data-coluna-lateral]"),
+        main: titles("[data-coluna-principal]"),
+        cards: [...document.querySelectorAll('article[aria-label^="Objetivo: "]')].map((card) => ({
+          name: card.getAttribute("aria-label"),
+          steps: card.querySelector('[data-support-steps="regular"] [role="img"]')?.getAttribute("aria-label") ?? "",
+        })),
+        rows: [...document.querySelectorAll("[data-sem-aula] li")].map((item) => ({ text: item.textContent.replace(/\s+/g, " ").trim(), href: item.querySelector("a")?.getAttribute("href") ?? "" })),
+      };
+    });
+    check("resumo: objetivo sem aula vira uma linha que leva ao plano, sem cartão de grade vazia",
+      summary.rows.some((row) => /contará objetos até 10/i.test(row.text) && row.text.includes("meta: ") && new RegExp(`^${danteHref}/ppi#objetivo-`).test(row.href))
+        && summary.cards.length > 0 && summary.cards.every((card) => card.steps && !card.steps.startsWith("Ainda sem registro"))
+        && !summary.cards.some((card) => /contará objetos até 10/i.test(card.name)),
+      JSON.stringify(summary.rows) + JSON.stringify(summary.cards.map((card) => card.name)));
+    const SIDE = ["Dados", "A família observou", "Orientações dos laudos", "Orientações da equipe de saúde"];
+    check("resumo: a coluna lateral fica só com dados, família e orientações",
+      summary.side[0] === "Dados" && summary.side.every((title) => SIDE.includes(title))
+        && ["Como este estudante aprende", "Perguntas para a reunião", "Estudo de caso"].every((title) => summary.main.includes(title)),
+      JSON.stringify(summary));
+    // Na Evolução, o mesmo: o objetivo sem aula é uma linha (com o endereço #objetivo- do cabeçalho), não uma grade vazia.
+    await page.goto(`${BASE}${danteHref}/linha-do-tempo`, { waitUntil: "networkidle2" });
+    const evolution = await page.evaluate(() => ({
+      rows: [...document.querySelectorAll("[data-sem-aula] li[id^='objetivo-']")].map((item) => item.textContent.replace(/\s+/g, " ").trim()),
+      empty: [...document.querySelectorAll("section.dash-card[id^='objetivo-']")].filter((card) => /Ainda sem registro/.test(card.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "")).length,
+    }));
+    check("evolução: objetivo sem aula vira uma linha, sem grade vazia", evolution.rows.some((row) => /contará objetos até 10/i.test(row) && row.includes("meta: ")) && evolution.empty === 0, JSON.stringify(evolution));
+    check("ficha mais enxuta (Resumo): sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+  });
+
+  await section("abas da ficha: uma largura, títulos de 20 px, imprimir discreto e gráfico só com o que comparar", async () => {
+    const { ctx, page, errors } = await newSession();
+    await page.setViewport({ width: 1400, height: 900 });
+    await login(page, "professor_aee");
+    // Resumo, Como aprende e Estudo de caso usam a largura toda; as outras abas, uma coluna de 48rem (768 px).
+    const WIDE = new Set(["", "/perfil", "/estudo-de-caso"]);
+    const tabs = ["", "/perfil", "/estudo-de-caso", "/sondagem", "/ppi", "/atividades", "/atividades/dua", "/diario", "/atendimentos-aee", "/linha-do-tempo", "/materiais", "/relatorios", "/dossie"];
+    const wide = [];
+    const titles = [];
+    for (const tab of tabs) {
+      await page.goto(`${BASE}${danteHref}${tab}`, { waitUntil: "networkidle2" });
+      const look = await page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="Seções do estudante"]').getBoundingClientRect();
+        const CARD = ".ui-card, .dash-card, details, [class*='rounded-2xl'], [class*='rounded-xl']";
+        const shown = (el) => el.getClientRects().length > 0 && el.getBoundingClientRect().width > 2 && el.getBoundingClientRect().top > nav.bottom;
+        const blocks = [...document.querySelectorAll("main .ui-card, main .dash-card, main section, main form, main h2")].filter(shown);
+        const widest = blocks.reduce((max, el) => Math.max(max, Math.round(el.getBoundingClientRect().right - nav.left)), 0);
+        const outside = [...document.querySelectorAll("main h2")].filter((title) => shown(title) && !title.closest(CARD));
+        return {
+          widest,
+          titles: outside.map((title, index) => ({ text: title.textContent.trim().slice(0, 40), size: getComputedStyle(title).fontSize, weight: getComputedStyle(title).fontWeight, first: index === 0 })),
+        };
+      });
+      if (!WIDE.has(tab) && look.widest > 769) wide.push(`${tab}: ${look.widest}`);
+      for (const title of look.titles) {
+        const pageTitle = title.first && title.size === "24px";
+        if (!pageTitle && !(title.size === "20px" && title.weight === "500")) titles.push(`${tab} ${title.text} ${title.size}/${title.weight}`);
+      }
+    }
+    check("abas: uma largura de leitura (48rem) fora do Resumo, do Como aprende e do Estudo de caso", wide.length === 0, wide.join("; "));
+    check("abas: títulos de seção fora de cartão com 20 px", titles.length === 0, titles.join("; "));
+
+    await page.goto(`${BASE}${danteHref}/dossie`, { waitUntil: "networkidle2" });
+    const print = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Seções do estudante"]').getBoundingClientRect();
+      const link = [...document.querySelectorAll("main a")].find((item) => item.getAttribute("href")?.endsWith("/dossie/imprimir") && !item.closest("details:not([open])") && item.getBoundingClientRect().top > nav.bottom);
+      return link?.className ?? "";
+    });
+    // Discreto: o botão "quiet" (borda fina, fundo do papel), não o secundário azul.
+    check("dossiê: imprimir é discreto", print.includes("border-line") && !print.includes("bg-action-soft"), print);
+
+    await page.goto(`${BASE}${danteHref}/linha-do-tempo`, { waitUntil: "networkidle2" });
+    const months = await page.evaluate(() => document.querySelector('[role="img"][aria-label^="Eventos por mês"]')?.getAttribute("aria-label") ?? "");
+    check("evolução: o gráfico por mês começa no primeiro mês com evento", /^Eventos por mês/.test(months) && !/: [^;]+, 0;/.test(months.split(";")[0] + ";"), months);
+    await page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+    const weeks = await page.evaluate(() => document.querySelector('[role="img"][aria-label^="Registros de aula por semana"]')?.getAttribute("aria-label") ?? "");
+    check("diário: o gráfico por semana começa na primeira semana com registro", /^Registros de aula por semana, desde a semana de /.test(weeks) && !/: [^;]+, 0;/.test(weeks.split(";")[0] + ";"), weeks);
+
+    await page.goto(`${BASE}/estudantes?q=${encodeURIComponent(RAVI)}`, { waitUntil: "networkidle2" });
+    const raviHref = await page.evaluate((name) => [...document.querySelectorAll("main a[data-student-link]")].find((link) => link.textContent.includes(name))?.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0] ?? "", RAVI);
+    await page.goto(`${BASE}${raviHref}/ppi`, { waitUntil: "networkidle2" });
+    const ring = await page.evaluate(() => ({ donut: Boolean(document.querySelector('[aria-label^="Objetivos do plano"]')), text: document.querySelector("[data-objetivos-do-plano]")?.innerText.replace(/\s+/g, " ").trim() ?? "" }));
+    // Os objetivos do Ravi (o do seed e o do "degrau") seguem ativos: uma situação só, nada a comparar num anel.
+    check("plano: objetivos todos na mesma situação viram frase, sem anel de 100%", !ring.donut && /^(1 objetivo No plano, ativo|\d+ objetivos No plano, todos ativos)\.$/.test(ring.text), JSON.stringify(ring));
+    await page.goto(`${BASE}${raviHref}`, { waitUntil: "networkidle2" });
+    const lessons = await page.evaluate(() => {
+      const card = [...document.querySelectorAll("section.dash-card")].find((item) => item.getAttribute("aria-label") === "Participação e resultado das aulas");
+      return { donut: Boolean(card?.querySelector('[role="img"]')), bar: Boolean(card?.querySelector(".hatch")), sentences: card?.querySelectorAll("[data-um-tipo]").length ?? 0, text: card?.innerText.replace(/\s+/g, " ") ?? "" };
+    });
+    // Ravi participou de toda a atividade em todas as aulas; o resultado varia (em parte e atingiu), e a barra fica.
+    check("resumo: participação de um tipo só vira frase, sem rosca de 100%; o resultado que varia fica na barra",
+      !lessons.donut && lessons.sentences === 1 && lessons.bar && /Participou de toda a atividade em todos os \d+ registros\./.test(lessons.text), JSON.stringify(lessons));
+    check("abas da ficha: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+  });
   await section("rascunho automático: estudo de caso e sondagem em andamento", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

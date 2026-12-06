@@ -6,7 +6,7 @@ import { requireStudentPage } from "@/lib/page-context";
 import { teachingContext } from "@/lib/roles";
 import { isAIEnabled, studentAI } from "@/lib/agents/capabilities";
 import { MATERIAL_KINDS, isMaterialKind } from "@/lib/material-content";
-import { PageHeader, Card, SectionTitle, EmptyState, ButtonLink } from "@/components/ui";
+import { PageHeader, Card, SectionHeading, SectionTitle, EmptyState, ButtonLink } from "@/components/ui";
 import { linkCls } from "@/components/form-styles";
 import { MaterialForm } from "@/components/materials/material-form";
 import { MaterialGalleryCard, materialSummary, type MaterialSummary } from "@/components/materials/material-gallery";
@@ -79,7 +79,7 @@ export default async function MaterialsPage({ params, searchParams }: { params: 
       <PageHeader level={2} title="Materiais de apoio" />
 
       {team ? (
-        <Card className="mb-8 max-w-4xl print:hidden">
+        <Card className="mb-8 max-w-3xl print:hidden">
           <SectionTitle>Criar um material</SectionTitle>
           {!profile ? (
             <p className="text-sm leading-relaxed text-ink-soft">
@@ -109,10 +109,10 @@ export default async function MaterialsPage({ params, searchParams }: { params: 
           action={team && !profile ? <ButtonLink href={`/estudantes/${id}/perfil`}>Preencher Como aprende</ButtonLink> : undefined}
         />
       ) : (
-        <section aria-labelledby="materiais-lista" className="min-w-0">
-          <h2 id="materiais-lista" className="mb-4 font-display text-xl font-medium text-ink">
+        <section aria-labelledby="materiais-lista" className="min-w-0 max-w-3xl">
+          <SectionHeading id="materiais-lista">
             Materiais deste estudante <span className="tabular-nums">({filtering ? `${shown.length} de ${summaries.length}` : summaries.length})</span>
-          </h2>
+          </SectionHeading>
 
           {summaries.length > 1 ? (
             <nav aria-label="Filtrar os materiais" className="mb-6 grid min-w-0 gap-3">
@@ -122,7 +122,7 @@ export default async function MaterialsPage({ params, searchParams }: { params: 
           ) : null}
 
           {shown.length ? (
-            <ul className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid min-w-0 gap-4 sm:grid-cols-2">
               {shown.map((material) => (
                 <li key={material.id} className="flex min-w-0">
                   <MaterialGalleryCard studentId={id} material={material} />

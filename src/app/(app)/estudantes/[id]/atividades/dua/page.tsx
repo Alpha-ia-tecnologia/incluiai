@@ -8,7 +8,7 @@ import { listStudentEvidence, studentFollowUp, type StudentEvidenceView } from "
 import { APPLICATION_CONTEXTS, CRITERION_STATUS, OBSERVATION, RESULT_STATUS, REVIEW_STATE, type ApplicationResult, type CriterionStatus } from "@/lib/dua/domain";
 import { formatDate } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, SectionHeading, SectionTitle } from "@/components/ui";
 import { ReviewBadge } from "@/components/dua/badges";
 import { linkCls } from "@/components/form-styles";
 import { SupportSummary } from "@/components/dua/supports/support-summary";
@@ -60,7 +60,7 @@ export default async function StudentDuaPage({ params }: { params: Promise<{ id:
         </Card>
 
         <section aria-labelledby="dua-apoios" className="min-w-0 max-w-3xl">
-          <h2 id="dua-apoios" className="mb-3 text-xl font-semibold text-ink">Apoios nas atividades</h2>
+          <SectionHeading id="dua-apoios" className="mb-3">Apoios nas atividades</SectionHeading>
           {supports.length ? (
             <>
               <Assurances label="O que o apoio não muda" className="mb-4" items={[{ icon: ShieldCheck, text: "Não muda perfil nem Plano de ensino" }]} />
@@ -92,7 +92,7 @@ export default async function StudentDuaPage({ params }: { params: Promise<{ id:
         </section>
 
         <section aria-labelledby="dua-evidencias" className="min-w-0 max-w-3xl">
-          <h2 id="dua-evidencias" className="mb-1 text-xl font-semibold text-ink">Evidências</h2>
+          <SectionHeading id="dua-evidencias" className="mb-1">Evidências</SectionHeading>
           {evidence.length ? (
             <>
               <HowToRead summary="Como ler os critérios" className="mb-3">
@@ -108,7 +108,7 @@ export default async function StudentDuaPage({ params }: { params: Promise<{ id:
         </section>
 
         <section aria-labelledby="dua-proximos" className="min-w-0 max-w-3xl">
-          <h2 id="dua-proximos" className="mb-3 text-xl font-semibold text-ink">Próximos passos sugeridos</h2>
+          <SectionHeading id="dua-proximos" className="mb-3">Próximos passos sugeridos</SectionHeading>
           {followUp.length ? (
             <>
               <Assurances
@@ -225,7 +225,7 @@ function EvidenceSummary({ evidence }: { evidence: ReadonlyArray<StudentEvidence
 
   return (
     <section aria-labelledby="dua-resumo" className="min-w-0 max-w-3xl">
-      <h2 id="dua-resumo" className="mb-1 text-xl font-semibold text-ink">Resumo das evidências</h2>
+      <SectionHeading id="dua-resumo" className="mb-1">Resumo das evidências</SectionHeading>
       <p className="mb-4 text-sm tabular-nums text-ink-soft">{plural(evidence.length, "evidência", "evidências")} · {plural(criteria.length, "critério", "critérios")}</p>
       <DataBoard className="sm:grid-cols-2">
         <DataCard title="Critérios observados" hint="Somando todas as evidências." className="sm:col-span-2">

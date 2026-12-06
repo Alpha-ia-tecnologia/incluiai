@@ -4,18 +4,19 @@ import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { brYmd, formatDate, formatMonth, monthKey } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { monthlyCounts } from "@/lib/series";
+import { comparesOverTime, monthlyCounts, sinceFirst } from "@/lib/series";
 import { AEE_SESSION_STATUS, CONTEXTS, OBJECTIVE_STATUS, TIMELINE_TYPES, labelOf, toneOf, type Term } from "@/lib/scale";
 import { stepsFor } from "@/lib/support-steps";
 import { trendMessage } from "@/lib/support-trend";
 import { listStudentEvidence } from "@/lib/dua/applications";
 import { listAeeSessions } from "@/lib/aee-sessions";
 import { OBSERVATION } from "@/lib/dua/domain";
-import { PageHeader, Badge, EmptyState, SectionTitle } from "@/components/ui";
+import { PageHeader, Badge, EmptyState, SectionHeading } from "@/components/ui";
 import { ColumnChart, CountChips } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { withoutSupportCodes } from "@/lib/without-codes";
+import { ObjectivesWithoutLessons } from "../objectives-without-lessons";
 import {
   ClipboardList, FileText, HeartHandshake, Users, ArrowLeftRight,
   AlertTriangle, Trophy, Package, Layers, CalendarCheck, CalendarX, House, type LucideIcon,
@@ -99,8 +100,12 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
+  const withLessons = supportByObjective.filter(({ data }) => data.total > 0);
+  const waiting = supportByObjective.filter(({ data }) => data.total === 0);
   const months = monthlyCounts(entries.map((entry) => entry.date), 12);
   const lastYear = months.reduce((sum, month) => sum + month.value, 0);
+  // O gráfico começa no primeiro mês com evento; com um mês só, não há o que comparar.
+  const charted = comparesOverTime(months) ? sinceFirst(months) : [];
   const groups = groupByMonth(entries);
   const byType = new Map<string, number>();
   for (const entry of entries) {
@@ -113,10 +118,10 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
     <>
       <PageHeader level={2} title="Evolução" />
       {supportByObjective.length ? (
-        <section aria-labelledby="apoio-por-objetivo" className="mb-8 max-w-2xl">
-          <SectionTitle><span id="apoio-por-objetivo">Apoio em cada objetivo</span></SectionTitle>
-          <DataBoard>
-            {supportByObjective.map(({ objective, data }) => (
+        <section aria-labelledby="apoio-por-objetivo" className="mb-8 max-w-3xl">
+          <SectionHeading id="apoio-por-objetivo">Apoio em cada objetivo</SectionHeading>
+          {withLessons.length ? <DataBoard>
+            {withLessons.map(({ objective, data }) => (
               <section key={objective.id} id={`objetivo-${objective.id}`} aria-labelledby={`objetivo-${objective.id}-titulo`} className="dash-card min-w-0 scroll-mt-6">
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
                   <h3 id={`objetivo-${objective.id}-titulo`} className="min-w-0 text-base font-medium tracking-tight text-ink first-letter:uppercase">{objective.action}</h3>
@@ -129,30 +134,36 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
                 <p className="mt-3 text-sm text-ink-soft">{trendMessage(data.trend, data.total)}</p>
               </section>
             ))}
-          </DataBoard>
+          </DataBoard> : null}
+          <ObjectivesWithoutLessons
+            studentId={id}
+            anchors
+            objectives={waiting.map(({ objective }) => ({ id: objective.id, text: objective.action, targetSupport: objective.targetSupport }))}
+            className={withLessons.length ? "mt-5" : ""}
+          />
         </section>
       ) : null}
       {entries.length === 0 ? (
         <EmptyState title="O histórico começa aqui" hint="Planos, atendimentos e conquistas aparecem aqui." />
       ) : (
-        <>
-          <h2 className="sr-only">Resumo do histórico</h2>
-          <DataBoard className="mb-8 max-w-2xl">
+        <section aria-labelledby="historico" className="max-w-3xl">
+          <SectionHeading id="historico">Histórico</SectionHeading>
+          <DataBoard className="mb-8">
             <DataCard title="Eventos por mês" hint={`${lastYear ? plural(lastYear, "evento", "eventos") : "Nenhum evento"} nos últimos 12 meses · ${entries.length} no total.`}>
-              {lastYear ? <ColumnChart rows={months} label="Eventos por mês, nos últimos 12 meses" /> : null}
-              <div className={lastYear ? "mt-4" : ""}>
+              {charted.length ? <ColumnChart rows={charted} label={`Eventos por mês, desde ${charted[0].title}`} /> : null}
+              <div className={charted.length ? "mt-4" : ""}>
                 <h4 className="mb-2 text-sm font-medium text-ink-soft">Por tipo, em todo o histórico</h4>
                 <CountChips items={typeCounts} tone="neutral" unit="" />
               </div>
             </DataCard>
           </DataBoard>
-          <div className="max-w-2xl space-y-8">
+          <div className="space-y-8">
             {groups.map((group) => (
               <section key={group.key} aria-labelledby={`mes-${group.key}`}>
-                <h2 id={`mes-${group.key}`} className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h3 id={`mes-${group.key}`} className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="rounded-full bg-surface-muted px-3 py-1 text-sm font-medium text-ink">{group.label}</span>
                   <span className="text-sm text-ink-soft">{plural(group.entries.length, "evento", "eventos")}</span>
-                </h2>
+                </h3>
                 <ol className="relative ml-3 space-y-6 border-l-2 border-line pl-8">
                   {group.entries.map((e) => {
                     const Icon = TYPE_ICON[e.type] ?? HeartHandshake;
@@ -166,7 +177,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
                           <Badge tone={e.term.tone}>{e.term.label}</Badge>
                           {e.context ? <Badge tone={e.context.tone}>{e.context.label}</Badge> : null}
                         </div>
-                        <h3 className="mt-1 font-medium text-ink">{e.title}</h3>
+                        <h4 className="mt-1 font-medium text-ink">{e.title}</h4>
                         {e.description ? <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{e.description}</p> : null}
                         {e.link ? (
                           <Link href={e.link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline underline-offset-4">
@@ -180,7 +191,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
               </section>
             ))}
           </div>
-        </>
+        </section>
       )}
     </>
   );

@@ -9,7 +9,7 @@ import { generateActivitiesAction, acceptActivity, declineActivity, reuseActivit
 import { parseJson, readList } from "@/lib/format";
 import { formatDate } from "@/lib/dates";
 import { ACTIVITY_STATUS, ADAPTED_TASK_STATUS, CONTEXTS, labelOf, toneOf } from "@/lib/scale";
-import { PageHeader, Card, SectionTitle, Badge, AIDisclaimer, EmptyState } from "@/components/ui";
+import { PageHeader, Card, SectionHeading, SectionTitle, Badge, AIDisclaimer, EmptyState } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 import { PendingButton } from "@/components/pending-button";
 import { ActionForm } from "@/components/action-form";
@@ -356,27 +356,29 @@ export default async function ActivitiesPage({ params, searchParams }: { params:
       </Card>
 
       {suggested.length > 0 ? (
-        <>
-          <SectionTitle>Sugestões para você avaliar</SectionTitle>
-          <div className="mb-8 space-y-4">
+        <section className="mb-8 max-w-3xl">
+          <SectionHeading>Sugestões para você avaliar</SectionHeading>
+          <div className="space-y-4">
             {suggested.map((a) => <ActivityCardView key={a.id} activity={a} studentId={id} imagesOn={imagesOn} notice={noticeFor(a.id)} />)}
           </div>
-        </>
+        </section>
       ) : null}
 
-      <SectionTitle>Atividades que você já avaliou</SectionTitle>
-      {others.length === 0 ? (
-        <EmptyState title="Nenhuma atividade avaliada ainda" hint="As que você usar ou rejeitar ficam aqui." />
-      ) : (
-        <div className="space-y-4">
-          {others.map((a) => (
-            <div key={a.id}>
-              <ActivityCardView activity={a} studentId={id} imagesOn={imagesOn} notice={noticeFor(a.id)} />
-              <p className="mt-2 pl-1 text-sm text-ink-soft">Criada em {formatDate(a.createdAt)}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      <section className="max-w-3xl">
+        <SectionHeading>Atividades que você já avaliou</SectionHeading>
+        {others.length === 0 ? (
+          <EmptyState title="Nenhuma atividade avaliada ainda" hint="As que você usar ou rejeitar ficam aqui." />
+        ) : (
+          <div className="space-y-4">
+            {others.map((a) => (
+              <div key={a.id}>
+                <ActivityCardView activity={a} studentId={id} imagesOn={imagesOn} notice={noticeFor(a.id)} />
+                <p className="mt-2 pl-1 text-sm text-ink-soft">Criada em {formatDate(a.createdAt)}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </>
   );
 }

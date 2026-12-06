@@ -25,6 +25,23 @@ export function weeklyCounts(dates: ReadonlyArray<Date | string>, weeks: number,
   });
 }
 
+/** A série a partir do primeiro valor: os meses (ou semanas) vazios de antes do primeiro registro não dizem nada. */
+export function sinceFirst<T extends { value: number }>(rows: ReadonlyArray<T>): T[] {
+  const first = rows.findIndex((row) => row.value > 0);
+  return first < 0 ? [] : rows.slice(first);
+}
+
+/** Gráfico no tempo só quando há o que comparar: dois períodos ou mais desde o primeiro registro. */
+export const comparesOverTime = (rows: ReadonlyArray<{ value: number }>) => sinceFirst(rows).length >= 2;
+
+/** Partes de um todo (anel, rosca, barra dividida) só com duas partes ou mais: "1 objetivo, 100%" não compara nada. */
+export const comparesParts = (values: ReadonlyArray<number>) => values.filter((value) => value > 0).length >= 2;
+/** Um tipo só com registro (o anel ou a barra dariam 100% de uma cor): qual é, para dizer numa frase. */
+export function onlyPart<T extends { value: number }>(segments: ReadonlyArray<T>): T | null {
+  const filled = segments.filter((segment) => segment.value > 0);
+  return filled.length === 1 ? filled[0] : null;
+}
+
 export function monthlyCounts(dates: ReadonlyArray<Date | string>, months: number, now: Date = new Date()): SeriesPoint[] {
   const current = monthIndex(now);
   const keys = Array.from({ length: months }, (_, index) => current - (months - 1 - index));

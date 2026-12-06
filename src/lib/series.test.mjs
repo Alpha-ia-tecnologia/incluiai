@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countItems, criterionSplit, monthlyCounts, participationSplit, percentOf, sessionsByMonth, supportSeries, weeklyCounts } from "./series.ts";
+import { comparesOverTime, comparesParts, countItems, criterionSplit, monthlyCounts, onlyPart, participationSplit, percentOf, sessionsByMonth, sinceFirst, supportSeries, weeklyCounts } from "./series.ts";
 
 const at = (iso) => new Date(`${iso}T12:00:00-03:00`);
 
@@ -47,4 +47,29 @@ test("frequência do AEE por mês separa realizado, falta e cancelamento", () =>
 test("percentual sem base é null, nunca 0%", () => {
   assert.equal(percentOf(0, 0), null);
   assert.equal(percentOf(9, 11), 82);
+});
+
+test("gráfico só quando há o que comparar: a série começa no primeiro valor; com um só, não há gráfico", () => {
+  const months = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 1].map((value, index) => ({ label: `m${index}`, value }));
+  assert.deepEqual(sinceFirst(months).map((row) => row.label), ["m8", "m9", "m10", "m11"]);
+  assert.ok(comparesOverTime(months));
+  // Um registro só, ou só a semana atual: nada a comparar. Um registro e depois um vazio já é comparação.
+  assert.ok(!comparesOverTime([0, 0, 3].map((value) => ({ value }))));
+  assert.ok(!comparesOverTime([0, 0, 0].map((value) => ({ value }))));
+  assert.ok(comparesOverTime([0, 2, 0].map((value) => ({ value }))));
+  assert.deepEqual(sinceFirst([0, 0].map((value) => ({ value }))), []);
+});
+
+test("partes de um todo: o anel só com duas partes ou mais (um objetivo, 100%, não compara nada)", () => {
+  assert.ok(!comparesParts([1, 0, 0]));
+  assert.ok(!comparesParts([5, 0]));
+  assert.ok(!comparesParts([]));
+  assert.ok(comparesParts([3, 1, 0]));
+});
+
+test("um tipo só (todas as aulas com a mesma participação): qual é, para dizer numa frase", () => {
+  const split = participationSplit([{ participation: "total" }, { participation: "total" }]);
+  assert.deepEqual(onlyPart(split), { key: "total", label: "Participou de toda a atividade", tone: "good", value: 2 });
+  assert.equal(onlyPart(participationSplit([{ participation: "total" }, { participation: "parcial" }])), null);
+  assert.equal(onlyPart(participationSplit([])), null);
 });

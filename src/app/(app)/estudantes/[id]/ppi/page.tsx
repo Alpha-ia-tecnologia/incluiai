@@ -34,7 +34,7 @@ import { draftReader } from "@/lib/form-draft";
 import { newPlanSteps, planDocumentSteps } from "@/lib/plan-steps";
 import { changedSince } from "@/lib/audit";
 import { PLAN_DOCUMENTS_DETAIL } from "@/lib/records";
-import { PageHeader, Card, SectionTitle, Badge, StatusBadge, SupportPill, AIDisclaimer } from "@/components/ui";
+import { PageHeader, Card, SectionHeading, SectionTitle, Badge, StatusBadge, SupportPill, AIDisclaimer } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { PendingButton } from "@/components/pending-button";
 import { CreatedNotice } from "@/components/created-notice";
@@ -52,7 +52,7 @@ import { requireStudentPage } from "@/lib/page-context";
 import { teachingContext } from "@/lib/roles";
 import { listStudentSupports } from "@/lib/dua/supports";
 import { ReviewBadge } from "@/components/dua/badges";
-import { percentOf } from "@/lib/series";
+import { onlyPart, percentOf } from "@/lib/series";
 import { CLOSE_REASONS, reviewDeadline, reviewSummary, suggestedNextReview, type ReviewDeadline } from "@/lib/plan-lifecycle";
 import { HatchedDonut, Legend, RingStat, segmentsOf } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
@@ -64,6 +64,9 @@ import { BUTTON_CLS, choiceCls, hintCls, inputCls, labelCls, textareaCls } from 
 
 
 // Situação do prazo da revisão: no prazo em azul, perto ou hoje em âmbar, vencida em coral.
+// "2 objetivos · No plano, todos ativos."
+const STATUS_PLURAL: Record<string, string> = { ativo: "ativos", alcancado: "alcançados", em_revisao: "em revisão" };
+
 const DEADLINE_BADGE: Record<ReviewDeadline["state"], { kind: "doing" | "soon" | "late"; text: string }> = {
   no_prazo: { kind: "doing", text: "No prazo" },
   em_breve: { kind: "soon", text: "Revisão próxima" },
@@ -128,7 +131,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       return (
         <>
           <PageHeader level={2} title="Plano de ensino (PAEE e PEI)" />
-          <Card className="max-w-2xl border-amber/20 bg-amber-soft/50">
+          <Card className="max-w-3xl border-amber/20 bg-amber-soft/50">
             <SectionTitle>Primeiro, conclua o estudo de caso</SectionTitle>
             <p className="text-sm leading-relaxed text-ink" role="status">{CASE_STUDY_REQUIRED_MESSAGE}</p>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -162,7 +165,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       documents,
     });
     const manualForm = (
-      <div className="grid min-w-0 max-w-2xl gap-6 xl:max-w-none xl:grid-cols-[minmax(0,42rem)_15rem]">
+      <div className="grid min-w-0 max-w-3xl gap-6 xl:max-w-none xl:grid-cols-[minmax(0,48rem)_15rem]">
         <FormSteps label="Partes do plano" title="Passos do plano" steps={newSteps} className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block" />
         <Card className="min-w-0 xl:col-start-1 xl:row-start-1">
           <SectionTitle>{draft ? "Preencher o plano do zero" : "Comece o plano do estudante"}</SectionTitle>
@@ -233,7 +236,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             documentDefaults={caseDefaults}
           />
           <details className="mt-6" open={Boolean(typed)}>
-            <summary className="min-h-11 max-w-2xl cursor-pointer py-3 text-sm font-medium text-brand-strong">Prefere preencher o plano do zero?</summary>
+            <summary className="min-h-11 max-w-3xl cursor-pointer py-3 text-sm font-medium text-brand-strong">Prefere preencher o plano do zero?</summary>
             <div className="mt-3">{manualForm}</div>
           </details>
           <PastPlans plans={pastPlans} />
@@ -246,7 +249,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <PageHeader level={2} title="Plano de ensino (PAEE e PEI)" />
         {pageNotice}
         <FederalGuidance rules={PLAN_RULES} summary="Quem elabora o PAEE e o PEI" className="mb-6 max-w-3xl" />
-        <Card className="mb-6 max-w-2xl border-brand/30 bg-brand-soft/40">
+        <Card className="mb-6 max-w-3xl border-brand/30 bg-brand-soft/40">
           <SectionTitle><span className="flex items-center gap-2"><Sparkles size={16} aria-hidden /> {aiOn ? "Peça uma proposta aos agentes de IA" : "Peça uma proposta automática"}</span></SectionTitle>
           <ConsentNote show={consentMissing} />
           <Steps
@@ -327,6 +330,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const deadline = reviewDeadline(plan.reviewDate, today);
   const late = deadline.state === "vencida";
   const objectiveStatus = segmentsOf(OBJECTIVE_STATUS, (status) => plan.objectives.filter((objective) => objective.status === status).length);
+  const onlyStatus = onlyPart(objectiveStatus);
 
   return (
     <>
@@ -339,7 +343,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <FederalGuidance rules={PLAN_RULES} summary="Quem elabora o PAEE e o PEI" className="mb-6 max-w-3xl" />
 
       {editable && !hasActiveObjectives ? (
-        <Card className="mb-6 border-brand/30 bg-brand-soft/50">
+        <Card className="mb-6 max-w-3xl border-brand/30 bg-brand-soft/50">
           <SectionTitle>Próximo passo: definir um objetivo</SectionTitle>
           <Link href="#novo-objetivo" className={BUTTON_CLS.primary}>
             Definir o objetivo <ArrowRight size={16} aria-hidden />
@@ -347,8 +351,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         </Card>
       ) : null}
 
-      <SectionTitle>Andamento do plano</SectionTitle>
-      <DataBoard className="mb-6 md:grid-cols-2">
+      <section aria-labelledby="andamento" className="mb-6 max-w-3xl">
+      <SectionHeading id="andamento">Andamento do plano</SectionHeading>
+      <DataBoard className="md:grid-cols-2">
         {/* O anel só enquanto está no prazo; vencida, o atraso em coral, sem anel cheio que pareça prazo restante. */}
         <DataCard title={late ? "Revisão do plano atrasada" : "Até a revisão do plano"}>
           <div className="flex min-w-0 flex-wrap items-center gap-4">
@@ -370,7 +375,15 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </div>
         </DataCard>
         <DataCard title="Situação dos objetivos">
-          {plan.objectives.length ? (
+          {/* Todos na mesma situação: o número e a situação em palavras; o anel de 100% de uma cor não compara nada. */}
+          {onlyStatus ? (
+            <div data-objetivos-do-plano>
+              <p className="font-display font-bold text-3xl leading-none tracking-tight text-ink tabular-nums">
+                {onlyStatus.value} <span className="text-xl text-ink-soft">{onlyStatus.value === 1 ? "objetivo" : "objetivos"}</span>
+              </p>
+              <p className="mt-2 text-sm text-ink-soft">{onlyStatus.value === 1 ? `No plano, ${onlyStatus.label.toLowerCase()}.` : `No plano, todos ${STATUS_PLURAL[onlyStatus.key] ?? onlyStatus.label.toLowerCase()}.`}</p>
+            </div>
+          ) : plan.objectives.length ? (
             <div className="flex min-w-0 flex-wrap items-center gap-4">
               <HatchedDonut id="ppi-objetivos" segments={objectiveStatus} size={96} thickness={13} label={`Objetivos do plano: ${objectiveStatus.map((segment) => `${segment.label.toLowerCase()} ${segment.value}`).join(", ")}`}>
                 <span className="font-display font-bold text-2xl leading-none text-ink tabular-nums">{plan.objectives.length}</span>
@@ -383,6 +396,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           )}
         </DataCard>
       </DataBoard>
+      </section>
 
       <Card id="revisao" className="mb-6 max-w-3xl scroll-mt-6">
         <SectionTitle>Revisão do plano</SectionTitle>
@@ -450,11 +464,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         ) : null}
       </Card>
 
-      <Card className="mb-4">
+      <Card className="mb-4 max-w-3xl">
         <SectionTitle>O que o estudante já consegue fazer</SectionTitle>
         <p className="text-sm leading-relaxed text-ink">{plan.initialSituation}</p>
       </Card>
-      <div className="mb-4 grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="mb-4 grid min-w-0 max-w-3xl gap-4">
         <PlanDocumentCard id="paee" title="PAEE" norm="art. 10" teacherLabel={PLAN_FIELD_LABEL.aeeTeacher} teacher={plan.aeeTeacher} participants={plan.participants} items={PAEE_ITEMS} plan={plan} missing={missing.paee} alsoMissing={missing.authorship.filter((item) => item.key === "participants").map((item) => item.label)} showMissing={editable} />
         <PlanDocumentCard id="pei" title="PEI" norm="art. 11" teacherLabel={PLAN_FIELD_LABEL.regularTeacher} teacher={plan.regularTeacher} items={PEI_ITEMS} plan={plan} missing={missing.pei} showMissing={editable} differences={differences} />
       </div>
@@ -487,11 +501,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         </details>
       ) : null}
 
-      <SectionTitle>Objetivos de aprendizagem</SectionTitle>
-      <HowToRead className="-mt-2 mb-3" summary="Como ler os objetivos">
+      <section aria-labelledby="objetivos-de-aprendizagem" className="mb-6 max-w-3xl">
+      <SectionHeading id="objetivos-de-aprendizagem" className="mb-3">Objetivos de aprendizagem</SectionHeading>
+      <HowToRead className="mb-3" summary="Como ler os objetivos">
         <p>Um objetivo observável descreve algo que o estudante faz e como você reconhece o resultado. Exemplo: identificar o próprio nome entre cinco opções, com pista visual, em quatro de cinco tentativas.</p>
       </HowToRead>
-      <div className="mb-6 space-y-3">
+      <div className="space-y-3">
         {plan.objectives.map((obj) => {
           const markDone = markObjectiveStatus.bind(null, id, obj.id, "alcancado");
           const markReview = markObjectiveStatus.bind(null, id, obj.id, "em_revisao");
@@ -563,6 +578,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           );
         })}
       </div>
+      </section>
 
       {duaByObjective.length || dua.canPlan ? (
         <Card className="mb-6 min-w-0 max-w-3xl">
@@ -821,7 +837,7 @@ function PastPlans({ plans }: { plans: { id: string; createdAt: Date; closedAt: 
   if (!plans.length) return null;
   return (
     <section aria-labelledby="planos-anteriores" className="mt-8 max-w-3xl">
-      <h2 id="planos-anteriores" className="mb-3 text-sm font-medium tracking-tight text-ink">Planos anteriores</h2>
+      <SectionHeading id="planos-anteriores" className="mb-3">Planos anteriores</SectionHeading>
       <ol className="grid gap-3">
         {plans.map((past) => {
           const reached = past.objectives.filter((objective) => objective.status === "alcancado").length;

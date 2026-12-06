@@ -85,7 +85,7 @@ Uma escala só, nada abaixo de 12 px:
 | `text-xs` | 12 | selos (`Badge`, `StatusPill`, `TrendChip`, contador numa pílula), texto de gráfico (eixos, rótulos de barra e coluna, legenda, centro de anel, rótulos e datas dos degraus de apoio) e o rótulo sob o ícone na navegação de baixo |
 | `text-sm` | 14 | texto de interface: rótulos e dicas de campo, botões, metadados (autor · data), `dt`, frases sob gráficos, mensagens de vazio |
 | `text-base` | 16 | leitura, títulos de cartão (`SectionTitle`, `DataCard`) |
-| `text-xl` | 20 | títulos de seção |
+| `text-xl` | 20 | títulos de seção, fora de cartão (`SectionHeading`, peso 500) |
 | `text-2xl` | 24 | título de aba, número em anel, título de página no celular (em negrito, palavras longas como "Acompanhamento" não cabem a 32 px) |
 | `text-3xl` | 32 | número de cartão, título no celular |
 | `text-4xl` | 40 | título de página |
@@ -366,6 +366,27 @@ aprovação.
   sai ou não existe).
 - Vistas dentro de um passo (Atividade: "Preparar e adaptar" e "Planejar com
   DUA") usam pílulas logo abaixo do título, como as seções do planejamento.
+- **Uma largura por aba.** Resumo, Como aprende e Estudo de caso usam a largura
+  toda; as outras abas, uma coluna de leitura de 48 rem (`max-w-3xl`). Formulário
+  com passos (`FormSteps`) põe os passos ao lado dessa coluna, no computador
+  largo. Título de seção fora de cartão é o `SectionHeading` (20 px, 500); o de
+  cartão, o `SectionTitle` (16 px).
+- **Resumo:** duas colunas com nome (`data-coluna-principal` e
+  `data-coluna-lateral`). A principal tem o trabalho: Censo, o que precisa de
+  atenção, os objetivos, as aulas, como aprende, estudo de caso e perguntas para
+  a reunião. A lateral tem só dados (com família e terapeutas), o que a família
+  observou e as orientações dos laudos e da saúde.
+- **Objetivo sem aula** (Resumo e Evolução, `ObjectivesWithoutLessons`): uma
+  linha com o objetivo e a meta, que leva ao Plano; os degraus aparecem com a
+  primeira aula. Na Evolução a linha guarda o endereço `#objetivo-…`.
+- **Gráfico só quando há o que comparar** (`comparesOverTime`, `comparesParts`,
+  `onlyPart` em `src/lib/series.ts`). No tempo (Evolução, registros por semana,
+  atendimentos por mês), a série começa no primeiro período com registro e só
+  aparece com dois períodos ou mais. Partes de um todo (situação dos objetivos,
+  participação, resultado), só com duas partes ou mais; com um tipo só, uma
+  frase ("Participou de toda a atividade em todos os 3 registros.") ou o número
+  com a situação em palavras ("2 objetivos", "No plano, todos ativos.").
+- **Imprimir é discreto** em todas as abas (botão `quiet`), como Exportar.
 
 ## Movimento
 

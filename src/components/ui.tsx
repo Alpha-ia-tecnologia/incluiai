@@ -65,9 +65,19 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
   );
 }
 
+/** Título de cartão (16 px). Para o título de uma seção da página, fora de cartão, use `SectionHeading`. */
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h2 className="mb-4 text-base font-medium tracking-tight text-ink">
+      {children}
+    </h2>
+  );
+}
+
+/** Título de seção da página, fora de cartão: 20 px, peso 500, o mesmo em toda aba. */
+export function SectionHeading({ id, children, className = "mb-4" }: { id?: string; children: ReactNode; className?: string }) {
+  return (
+    <h2 id={id} className={`text-xl font-medium tracking-tight text-ink ${className}`}>
       {children}
     </h2>
   );

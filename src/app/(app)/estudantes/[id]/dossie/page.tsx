@@ -25,7 +25,7 @@ export default async function DossierPage({ params }: { params: Promise<{ id: st
     <>
       <PageHeader level={2}
         title="Dossiê de evidências"
-        actions={<Link href={`/estudantes/${id}/dossie/imprimir`} className={BUTTON_CLS.secondary}><Printer size={16} aria-hidden /> Imprimir ou salvar em PDF</Link>}
+        actions={<Link href={`/estudantes/${id}/dossie/imprimir`} className={BUTTON_CLS.quiet}><Printer size={16} aria-hidden /> Imprimir ou salvar em PDF</Link>}
       />
       <div className="grid min-w-0 max-w-3xl gap-6">
         <FederalGuidance />
