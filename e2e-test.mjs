@@ -2804,6 +2804,51 @@ if (!ONLY_WAIT) {
       await who.ctx.close();
     }
   });
+  await section("foco do teclado: a barra de salvar presa não cobre o campo em foco", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    // Formulários longos com a barra de salvar presa no rodapé: no computador, no tablet e no celular.
+    const forms = [`${danteHref}/estudo-de-caso?editar=1`, `${danteHref}/perfil?modo=formulario`, `${danteHref}/diario`];
+    for (const [width, height] of [[1280, 720], [820, 1000], [390, 844]]) {
+      await page.setViewport({ width, height, isMobile: width < 1024, hasTouch: width < 1024 });
+      for (const path of forms) {
+        await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+        const started = await page.evaluate(() => {
+          const bar = [...document.querySelectorAll("main .save-bar")].find((item) => item.checkVisibility());
+          const first = bar?.closest("form")?.querySelector("input:not([type=hidden]):not([disabled]), textarea, select");
+          first?.focus();
+          return Boolean(first);
+        });
+        const where = path.split("/").pop().split("?")[0];
+        if (!started) {
+          check(`foco (${width} px, ${where}): o formulário tem a barra de salvar`, false, path);
+          continue;
+        }
+        const covered = [];
+        for (let step = 0; step < 45; step += 1) {
+          await page.keyboard.press("Tab");
+          await new Promise((resolve) => setTimeout(resolve, 60));
+          const hit = await page.evaluate(() => {
+            const active = document.activeElement;
+            if (!active || active === document.body || active.closest(".save-bar")) return null;
+            const form = active.closest("main form");
+            const bar = form && [...form.querySelectorAll(".save-bar")].find((item) => item.checkVisibility());
+            if (!bar) return null;
+            const own = active.getBoundingClientRect();
+            const cover = bar.getBoundingClientRect();
+            // A barra só cobre quando está presa (acima do lugar dela no fim do formulário).
+            const stuck = cover.bottom <= window.innerHeight && cover.bottom > window.innerHeight - 40;
+            const label = (active.closest("label")?.textContent || active.getAttribute("aria-label") || active.getAttribute("name") || active.textContent).replace(/\s+/g, " ").trim().slice(0, 30);
+            return stuck && own.bottom > cover.top + 1 && own.top < cover.bottom ? `${label} (${Math.round(own.bottom - cover.top)} px)` : null;
+          });
+          if (hit) covered.push(hit);
+        }
+        check(`foco (${width} px, ${where}): o campo em foco fica acima da barra de salvar`, covered.length === 0, covered.join(", "));
+      }
+    }
+    check("foco: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+  });
   await section("rascunho automático: estudo de caso e sondagem em andamento", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

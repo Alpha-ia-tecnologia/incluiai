@@ -10,7 +10,7 @@ import { isFormField, isStuckAtBottom, keyboardInset, nextTopBar, type TopBar } 
 // "Moldura") decide o que cada largura faz com eles.
 const COMPACT = "(max-width: 1023px)";
 const FLAGS = ["data-topbar-hidden", "data-scrolled", "data-form-mode", "data-save-bar-stuck", "data-keyboard"] as const;
-const VARS = ["--keyboard-inset", "--topbar-bottom", "--save-bar-right"] as const;
+const VARS = ["--keyboard-inset", "--topbar-bottom", "--save-bar-right", "--save-bar-cover"] as const;
 
 function inUse(element: Element | null) {
   if (!(element instanceof HTMLElement) || !element.closest("main form")) return false;
@@ -59,8 +59,12 @@ export function ShellBars() {
       }
       flag("data-form-mode", typing || Boolean(stuck));
       flag("data-save-bar-stuck", Boolean(stuck));
-      // O botão do VLibras acompanha a ponta direita da barra de salvar presa.
-      if (stuck) setVar("--save-bar-right", Math.round(root.clientWidth - stuck.right));
+      // O botão do VLibras acompanha a ponta direita da barra de salvar presa; a altura que ela cobre no
+      // rodapé vira o scroll-padding-bottom, para o campo em foco não ficar embaixo dela (WCAG 2.4.11).
+      if (stuck) {
+        setVar("--save-bar-right", Math.round(root.clientWidth - stuck.right));
+        setVar("--save-bar-cover", Math.ceil(height - stuck.top));
+      }
 
       const view = window.visualViewport;
       const inset = typing && view ? keyboardInset({ layoutHeight: height, visualHeight: view.height, visualTop: view.offsetTop }) : 0;

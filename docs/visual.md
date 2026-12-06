@@ -438,7 +438,9 @@ aprovação.
 - O valor sempre também em texto: nenhum gráfico depende só da cor.
 - Um h1 por página.
 - O foco do teclado nunca fica escondido embaixo do cabeçalho preso
-  (`scroll-padding-top`).
+  (`scroll-padding-top`) nem da barra de salvar presa no rodapé
+  (`scroll-padding-bottom` com `--save-bar-cover`, medido em
+  `src/components/shell-bars.tsx`), em toda largura.
 - O primeiro Tab de toda tela é "Pular para o conteúdo", também logo depois de
   entrar (`FocusStart` em `src/components/focus-start.tsx`: o botão "Entrar"
   sai da página e o Chrome seguiria o Tab do fim do body).

@@ -207,6 +207,9 @@ select:not([multiple]):not([size]):disabled { opacity: 0.6; }
 /* Cabeçalho preso (ficha do estudante) e barras da moldura: o foco do teclado
    não some embaixo deles (WCAG 2.4.11). */
 html { scroll-padding-top: calc(var(--sticky-offset, 0px) + var(--topbar-reserve, 0px)); scroll-padding-bottom: var(--bottom-reserve, 0px); }
+/* A barra de salvar presa no rodapé (em toda largura) também: o campo em foco para acima dela, com folga.
+   A altura que ela cobre vem de src/components/shell-bars.tsx (--save-bar-cover). */
+html[data-save-bar-stuck] { scroll-padding-bottom: calc(max(var(--bottom-reserve, 0px), var(--save-bar-cover, 0px)) + 12px); }
 /* Tamanho do texto escolhido pela pessoa (menu com o nome, portal da família):
    o tamanho vem de src/lib/text-scale.ts, no estilo do <html>, e tudo o que está
    em rem cresce junto, na tela e na impressão. */
