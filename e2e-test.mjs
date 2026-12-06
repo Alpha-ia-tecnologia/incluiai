@@ -830,6 +830,60 @@ if (!ONLY_WAIT) {
       const yesterdayCard = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text))?.querySelector("h3")?.textContent ?? "", yesterdayNote);
       const yesterday = formatDate(new Date(Date.now() - 86_400_000));
       check("dia da aula: a aula de ontem fica com a data de ontem", yesterdayCard === yesterday, JSON.stringify({ yesterdayCard, yesterday }));
+
+      // Corrigir e excluir: só quem registrou, por alguns dias, com rastro no histórico de acessos.
+      const own = await page.evaluate((text) => {
+        const card = [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text));
+        return { id: card?.id ?? "", fix: card?.querySelector('a[href*="/diario/"]')?.getAttribute("href") ?? "" };
+      }, yesterdayNote);
+      const withoutFix = await page.$$eval("#historico-registros .ui-card", (cards) => cards.filter((card) => !card.querySelector('a[href*="/diario/"]')).length);
+      check("corrigir: o registro próprio tem Corrigir; os da demonstração, de outra pessoa, não", Boolean(own.id) && own.fix === `${danteHref}/diario/${own.id.replace("registro-", "")}` && withoutFix > 0, JSON.stringify({ own, withoutFix }));
+      await page.goto(`${BASE}${own.fix}`, { waitUntil: "networkidle2" });
+      const reopened = await page.evaluate(() => ({
+        day: document.querySelector('input[name="lessonDayChoice"]:checked')?.value ?? null,
+        participation: document.querySelector('input[name="participation"]:checked')?.value ?? null,
+        support: document.querySelector("#supportLevel")?.value ?? null,
+        criterion: document.querySelector('input[name="criterionMet"]:checked')?.value ?? null,
+        note: document.querySelector("#note")?.value ?? null,
+        buttons: [...document.querySelectorAll('button[type="submit"]')].map((button) => button.textContent.trim()),
+      }));
+      check("corrigir: o formulário reabre com as respostas e o dia da aula", reopened.day === "ontem" && reopened.participation === "parcial" && reopened.support === "3" && reopened.criterion === "sim" && reopened.note === yesterdayNote && reopened.buttons.includes("Salvar correção"), JSON.stringify(reopened));
+      const other = await newSession();
+      await login(other.page, "professor_sala");
+      const otherResponse = await other.page.goto(`${BASE}${own.fix}`, { waitUntil: "networkidle2" });
+      check("corrigir: outra pessoa da equipe não abre a correção", otherResponse?.status() === 404, `status=${otherResponse?.status()}`);
+      await other.ctx.close();
+      await page.select("#supportLevel", "2");
+      const fixedNote = `${yesterdayNote} Corrigido.`;
+      await page.focus("#note");
+      await page.keyboard.down("Control");
+      await page.keyboard.press("KeyA");
+      await page.keyboard.up("Control");
+      await page.type("#note", fixedNote);
+      await clickByText(page, "Salvar correção");
+      await until(page, () => location.search.includes("aviso=corrigido"), { timeout: 20000 });
+      await settle(page);
+      const fixed = await page.evaluate((id) => {
+        const card = document.getElementById(id);
+        const focused = document.activeElement;
+        return { text: card?.textContent ?? "", focused: Boolean(card?.contains(focused)) && focused?.getAttribute("role") === "status", hash: location.hash };
+      }, own.id);
+      check("corrigir: volta ao registro, com o aviso, o texto novo e a marca de corrigido", fixed.text.includes("Registro corrigido.") && fixed.text.includes(fixedNote) && fixed.text.includes("corrigido em") && fixed.focused && fixed.hash === `#${own.id}`, JSON.stringify(fixed).slice(0, 400));
+
+      await page.goto(`${BASE}${own.fix}`, { waitUntil: "networkidle2" });
+      await page.evaluate(() => document.querySelectorAll("details").forEach((item) => { if (item.querySelector("summary")?.textContent.includes("Excluir")) item.open = true; }));
+      await clickByText(page, "Excluir o registro");
+      await until(page, () => location.search.includes("aviso=excluido"), { timeout: 20000 });
+      await settle(page);
+      const gone = await page.evaluate((id) => ({ card: Boolean(document.getElementById(id)), notice: document.querySelector("#historico-registros [role=status]")?.textContent ?? "" }), own.id);
+      check("excluir: o registro sai do histórico, com o aviso", !gone.card && gone.notice.includes("Registro excluído."), JSON.stringify(gone));
+      const family = await newSession();
+      await login(family.page, "familia");
+      await family.page.goto(`${BASE}/familia/${danteHref.split("/").pop()}/privacidade`, { waitUntil: "networkidle2" });
+      const trail = await textOf(family.page);
+      const lessonDayShort = formatDateShort(new Date(Date.now() - 86_400_000));
+      check("corrigir e excluir deixam rastro no histórico de acessos", trail.includes(`editou · Registro de aula de ${lessonDayShort} (corrigido)`) && trail.includes(`excluiu · Registro de aula de ${lessonDayShort}`), trail.slice(0, 300));
+      await family.ctx.close();
     }
     check("registro de aula sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();

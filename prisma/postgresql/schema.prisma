@@ -297,7 +297,7 @@ model JourneyMark {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  key       String // boas_vindas | painel | recursos | calendario | cadastros | familia_inicio | terapeuta_inicio
+  key       String // boas_vindas | inicio | painel | recursos | calendario | cadastros | familia_inicio | terapeuta_inicio
   createdAt DateTime @default(now())
 
   @@unique([userId, key])
@@ -566,6 +566,8 @@ model DiaryEntry {
   authorId       String? // quem registrou de fato (usuário da sessão)
   authorName     String?
   createdAt      DateTime   @default(now())
+  // Corrigido por quem registrou (até 7 dias depois); o rastro fica no histórico de acessos.
+  editedAt       DateTime?
 
   @@index([studentId, date])
 }

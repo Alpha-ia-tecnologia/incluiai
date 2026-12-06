@@ -43,6 +43,16 @@ export function readPlanNotice(query: SearchParams): { notice: PlanNotice; objec
   return notice ? { notice, objective: param(query.objetivo) || null } : null;
 }
 
+// Registro de aula corrigido (volta até ele) ou excluído (volta ao histórico).
+export type DiaryNotice = "corrigido" | "excluido";
+export const diaryEditHref = (studentId: string, entryId: string) => `/estudantes/${studentId}/diario/${entryId}`;
+export const diaryNoticeHref = (studentId: string, notice: DiaryNotice, entryId?: string) =>
+  withQuery(`/estudantes/${studentId}/diario`, { aviso: notice, ...(entryId ? { registro: entryId } : {}) }, entryId ? `#registro-${entryId}` : "#historico-registros");
+export function readDiaryNotice(query: SearchParams): { notice: DiaryNotice; entry: string | null } | null {
+  const notice = param(query.aviso);
+  return notice === "corrigido" || notice === "excluido" ? { notice, entry: param(query.registro) || null } : null;
+}
+
 // A sugestão da sondagem abre o formulário de objetivo do plano já preenchido.
 export const assessmentObjectiveHref = (studentId: string, itemId: string) => withQuery(`/estudantes/${studentId}/ppi`, { sugestao: itemId }, "#novo-objetivo");
 export const readAssessmentSuggestion = (query: SearchParams) => (/^[a-z]+-\d{2}$/.test(param(query.sugestao)) ? param(query.sugestao) : null);

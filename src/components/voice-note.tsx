@@ -14,8 +14,8 @@ type Recognition = {
   onerror: (() => void) | null;
 };
 
-export function VoiceNote({ name, label, placeholder }: { name: string; label: string; placeholder?: string }) {
-  const [value, setValue] = useState("");
+export function VoiceNote({ name, label, placeholder, defaultValue = "" }: { name: string; label: string; placeholder?: string; defaultValue?: string }) {
+  const [value, setValue] = useState(defaultValue);
   const [listening, setListening] = useState(false);
   const [supported, setSupported] = useState(true);
   const recRef = useRef<Recognition | null>(null);

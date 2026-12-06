@@ -7,13 +7,13 @@ import { can } from "./roles";
 import { withoutSupportCodes } from "./without-codes";
 import { CASE_STUDY_REQUIRED_MESSAGE, isCaseStudyConcluded } from "./case-study";
 import { nextReviewProblem, reviewOnTime } from "./plan-lifecycle";
-import { dayFromInput } from "./dates";
+import { brDay, dayFromInput, formatDateShort } from "./dates";
 import { AUDIT_ACTION, auditEntry, recordChange } from "./audit";
 import { invalidateStudent } from "./invalidate";
 import { studentConsent } from "./consent";
 import { UserError } from "./user-error";
 import { OBJECTIVE_STATUS } from "./scale";
-import { lessonDate, lessonProblems, missingAnswers, type SavedLesson } from "./lesson-log";
+import { LESSON_EDIT_DAYS, canChangeLesson, lessonDate, lessonProblems, missingAnswers, type SavedLesson } from "./lesson-log";
 import { stepsFor } from "./support-steps";
 import { validBnccCode } from "./bncc";
 import { buildObjectiveDescription } from "./objective";
@@ -42,15 +42,13 @@ export type DiaryEntryInput = {
   lessonDay?: string | null;
 };
 
-export async function saveDiaryEntry(user: SessionUser, studentId: string, input: DiaryEntryInput) {
+// As respostas de um registro de aula, conferidas: as mesmas regras ao registrar e ao corrigir.
+async function lessonFields(studentId: string, input: DiaryEntryInput, now: Date) {
   const prisma = await db();
-  await assertStudentTeam(user, studentId);
   const supportLevel = Math.round(Number(input.supportLevel));
   const authorRole = input.authorRole.trim().slice(0, 60);
-  const now = new Date();
   const problems = lessonProblems({ participation: input.participation, supportLevel, criterionMet: input.criterionMet, authorRole, lessonDay: input.lessonDay }, now);
   if (problems.length) throw new UserError(missingAnswers(problems.length), "invalid", problems);
-  const date = lessonDate(input.lessonDay, now) ?? now;
   const objectiveId = input.objectiveId || null;
   const activityId = input.activityId || null;
   if (objectiveId) {
@@ -61,29 +59,66 @@ export async function saveDiaryEntry(user: SessionUser, studentId: string, input
     const activity = await prisma.activity.findFirst({ where: { id: activityId, studentId }, select: { id: true } });
     if (!activity) throw new UserError("Atividade não encontrada para este estudante.", "not_found");
   }
-  const entry = await prisma.diaryEntry.create({
-    data: {
-      studentId,
-      objectiveId,
-      activityId,
-      date,
-      participation: input.participation,
-      supportLevel,
-      criterionMet: input.criterionMet,
-      note: input.note?.trim() || null,
-      whatWorked: input.whatWorked?.trim() || null,
-      recommendation: input.recommendation?.trim() || null,
-      authorRole,
-      authorId: user.id,
-      authorName: user.name,
-    },
-  });
-  if (activityId) {
-    await prisma.activity.update({ where: { id: activityId }, data: { status: "aplicada" } });
+  return {
+    objectiveId,
+    activityId,
+    date: lessonDate(input.lessonDay, now) ?? now,
+    participation: input.participation,
+    supportLevel,
+    criterionMet: input.criterionMet,
+    note: input.note?.trim() || null,
+    whatWorked: input.whatWorked?.trim() || null,
+    recommendation: input.recommendation?.trim() || null,
+    authorRole,
+  };
+}
+
+export async function saveDiaryEntry(user: SessionUser, studentId: string, input: DiaryEntryInput) {
+  const prisma = await db();
+  await assertStudentTeam(user, studentId);
+  const fields = await lessonFields(studentId, input, new Date());
+  const entry = await prisma.diaryEntry.create({ data: { studentId, ...fields, authorId: user.id, authorName: user.name } });
+  if (fields.activityId) {
+    await prisma.activity.update({ where: { id: fields.activityId }, data: { status: "aplicada" } });
   }
   await recordChange(user, studentId, AUDIT_ACTION.recorded, "Registro de aula");
   invalidateStudent(studentId);
   return entry;
+}
+
+const LESSON_LOCKED = `Só quem fez o registro pode corrigir ou excluir, até ${LESSON_EDIT_DAYS} dias depois de salvar.`;
+
+/** O registro que a pessoa ainda pode corrigir ou excluir; senão, a recusa com o motivo. */
+export async function changeableLesson(user: SessionUser, studentId: string, entryId: string, now: Date = new Date()) {
+  const prisma = await db();
+  await assertStudentTeam(user, studentId);
+  const entry = await prisma.diaryEntry.findFirst({ where: { id: entryId, studentId } });
+  if (!entry) throw new UserError("Registro não encontrado para este estudante.", "not_found");
+  if (!canChangeLesson(entry, user.id, now)) throw new UserError(LESSON_LOCKED, "forbidden");
+  return entry;
+}
+
+export async function updateDiaryEntry(user: SessionUser, studentId: string, entryId: string, input: DiaryEntryInput) {
+  const prisma = await db();
+  const now = new Date();
+  const entry = await changeableLesson(user, studentId, entryId, now);
+  const fields = await lessonFields(studentId, input, now);
+  // Hoje, ao corrigir, é o dia do envio original: a hora da aula não muda só por corrigir.
+  const date = brDay(fields.date) === brDay(entry.date) ? entry.date : fields.date;
+  await prisma.diaryEntry.update({ where: { id: entryId }, data: { ...fields, date, editedAt: now } });
+  if (fields.activityId && fields.activityId !== entry.activityId) {
+    await prisma.activity.update({ where: { id: fields.activityId }, data: { status: "aplicada" } });
+  }
+  await recordChange(user, studentId, AUDIT_ACTION.edited, `Registro de aula de ${formatDateShort(date)} (corrigido)`);
+  invalidateStudent(studentId);
+}
+
+export async function deleteDiaryEntry(user: SessionUser, studentId: string, entryId: string) {
+  const prisma = await db();
+  const entry = await changeableLesson(user, studentId, entryId);
+  await prisma.diaryEntry.delete({ where: { id: entryId } });
+  await recordChange(user, studentId, AUDIT_ACTION.deleted, `Registro de aula de ${formatDateShort(entry.date)}`);
+  invalidateStudent(studentId);
 }
 
 export async function savedLesson(user: SessionUser, studentId: string, objectiveId: string | null): Promise<SavedLesson> {

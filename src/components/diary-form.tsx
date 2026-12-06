@@ -31,10 +31,21 @@ const invalidCls = "aria-invalid:border-coral";
 const DAY_CHOICES = [["hoje", "Hoje"], ["ontem", "Ontem"], ["outro", "Outro dia"]] as const;
 const dayChipCls = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand";
 type DayChoice = (typeof DAY_CHOICES)[number][0];
+
+/** Ao corrigir: as respostas salvas, para o formulário reabrir como estava. */
+export type LessonDefaults = {
+  lessonDay: { choice: DayChoice; day: string };
+  participation: string;
+  supportLevel: number;
+  criterionMet: string;
+  note: string;
+  whatWorked: string;
+  recommendation: string;
+};
 const fieldName = (target: EventTarget) => (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement ? target.name : "");
 
 export function DiaryForm({
-  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, tips, days,
+  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, tips, days, defaults,
 }: {
   saveAction: (formData: FormData) => Promise<ActionResult<SavedLesson>>;
   studentId: string;
@@ -48,6 +59,8 @@ export function DiaryForm({
   tips: Record<string, LessonTip>;
   /** Hoje, ontem e o dia mais antigo aceito (AAAA-MM-DD, dia de Brasília), vindos do servidor. */
   days: { today: string; yesterday: string; earliest: string };
+  /** Corrigir um registro: o formulário reabre com as respostas, e a ação volta ao histórico. */
+  defaults?: LessonDefaults;
 }) {
   const savedRef = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -61,7 +74,7 @@ export function DiaryForm({
   const [authorRole, setAuthorRole] = useState(accountRole);
   const [choosingRole, setChoosingRole] = useState(!accountRole);
   // O dia fica para a próxima aula: quem registra a de ontem costuma registrar mais de uma.
-  const [dayChoice, setDayChoice] = useState<DayChoice>("hoje");
+  const [dayChoice, setDayChoice] = useState<DayChoice>(defaults?.lessonDay.choice ?? "hoje");
   const selectedObjective = objectives.find((objective) => objective.id === objectiveId);
   const tip = tips[objectiveId];
 
@@ -126,6 +139,8 @@ export function DiaryForm({
         outcome = { ok: false, message: NO_ANSWER };
       }
       submitting.current = false;
+      // Ao corrigir, a ação leva de volta ao histórico: não há resposta a mostrar aqui.
+      if (!outcome) return;
       if (outcome.ok) {
         setActivityId("");
         setSaved(outcome.value);
@@ -167,6 +182,7 @@ export function DiaryForm({
                 <label htmlFor="lessonDay" className={labelCls}>Qual dia?</label>
                 <input
                   id="lessonDay" type="date" name="lessonDay" min={days.earliest} max={days.today} required
+                  defaultValue={defaults?.lessonDay.choice === "outro" ? defaults.lessonDay.day : undefined}
                   aria-invalid={problemOf("lessonDay") ? true : undefined}
                   aria-describedby={`lessonDay-dica${problemOf("lessonDay") ? ` ${errorIdOf("lessonDay")}` : ""}`}
                   className={`${inputCls} ${invalidCls} sm:max-w-60`}
@@ -215,10 +231,10 @@ export function DiaryForm({
             <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">2</span>
             Como o estudante participou
           </h3>
-          <ChoiceGroup name="participation" legend="Participação" note="obrigatório" choices={participationChoices} error={problemOf("participation")} />
+          <ChoiceGroup name="participation" legend="Participação" note="obrigatório" choices={participationChoices} defaultValue={defaults?.participation} error={problemOf("participation")} />
           <Field id="supportLevel" label="Quanto apoio foi necessário?" note="obrigatório" error={problemOf("supportLevel")}>
             {(control) => (
-              <select {...control} name="supportLevel" defaultValue="" required className={`${inputCls} ${invalidCls}`}>
+              <select {...control} name="supportLevel" defaultValue={defaults ? String(defaults.supportLevel) : ""} required className={`${inputCls} ${invalidCls}`}>
                 <option value="" disabled>Escolha o apoio que o estudante precisou</option>
                 {SUPPORT_LEVELS.map((level) => <option key={level.level} value={level.level}>{level.description}</option>)}
               </select>
@@ -236,15 +252,15 @@ export function DiaryForm({
               <span className="font-medium">O que observar neste objetivo: </span>{selectedObjective.criterion}
             </p>
           ) : null}
-          <ChoiceGroup name="criterionMet" legend="Conseguiu realizar o que era esperado?" note="obrigatório" choices={criterionChoices} error={problemOf("criterionMet")} />
-          <VoiceNote name="note" label="Conte o que você observou (opcional)" placeholder="Ex.: reconheceu o próprio nome entre três opções com ajuda de imagens." />
+          <ChoiceGroup name="criterionMet" legend="Conseguiu realizar o que era esperado?" note="obrigatório" choices={criterionChoices} defaultValue={defaults?.criterionMet} error={problemOf("criterionMet")} />
+          <VoiceNote name="note" label="Conte o que você observou (opcional)" placeholder="Ex.: reconheceu o próprio nome entre três opções com ajuda de imagens." defaultValue={defaults?.note} />
         </section>
 
-        <details className="rounded-2xl border border-line p-4 sm:p-5">
+        <details open={Boolean(defaults?.whatWorked || defaults?.recommendation) || undefined} className="rounded-2xl border border-line p-4 sm:p-5">
           <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-strong">Adicionar mais detalhes (opcional)</summary>
           <div className="mt-4 space-y-6">
-            <MultiChoiceField name="whatWorked" label="O que ajudou o estudante?" options={WHAT_WORKED_OPTIONS} />
-            <MultiChoiceField name="recommendation" label="O que tentar no próximo encontro?" options={RECOMMENDATION_OPTIONS} />
+            <MultiChoiceField name="whatWorked" label="O que ajudou o estudante?" options={WHAT_WORKED_OPTIONS} defaultValue={defaults?.whatWorked} />
+            <MultiChoiceField name="recommendation" label="O que tentar no próximo encontro?" options={RECOMMENDATION_OPTIONS} defaultValue={defaults?.recommendation} />
           </div>
         </details>
 
@@ -285,10 +301,10 @@ export function DiaryForm({
       </fieldset>
 
       <div className="save-bar flex flex-col items-start gap-3 border-t border-line pt-5">
-        <p role="status" aria-live="polite" className="text-sm leading-relaxed text-brand-strong">{pending ? "Salvando seu registro…" : null}</p>
+        <p role="status" aria-live="polite" className="text-sm leading-relaxed text-brand-strong">{pending ? (defaults ? "Salvando a correção…" : "Salvando seu registro…") : null}</p>
         <button type="submit" disabled={pending} className={`${buttonCls("primary", "lg")} w-full disabled:cursor-wait sm:w-auto`}>
           {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Save size={18} aria-hidden />}
-          {pending ? "Salvando…" : "Salvar registro"}
+          {pending ? "Salvando…" : defaults ? "Salvar correção" : "Salvar registro"}
         </button>
       </div>
     </form>
@@ -346,7 +362,7 @@ function OutcomeLine({ outcome }: { outcome: LessonOutcome }) {
   );
 }
 
-function ChoiceGroup({ name, legend, note, choices, error }: { name: string; legend: string; note: string; choices: string[][]; error?: string }) {
+function ChoiceGroup({ name, legend, note, choices, defaultValue, error }: { name: string; legend: string; note: string; choices: string[][]; defaultValue?: string; error?: string }) {
   const errorId = errorIdOf(name);
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
@@ -354,7 +370,7 @@ function ChoiceGroup({ name, legend, note, choices, error }: { name: string; leg
       <div className="grid gap-2">
         {choices.map(([value, label]) => (
           <label key={value} className={choiceCls}>
-            <input id={`${name}-${value}`} type="radio" name={name} value={value} required className="size-4 shrink-0 accent-[var(--brand)]" />
+            <input id={`${name}-${value}`} type="radio" name={name} value={value} defaultChecked={value === defaultValue} required className="size-4 shrink-0 accent-[var(--brand)]" />
             {label}
           </label>
         ))}

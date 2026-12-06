@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { recentCheckIn } from "@/lib/notifications";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { createDiaryEntry } from "@/actions/diary";
 import { firstName, readList } from "@/lib/format";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDateShort } from "@/lib/dates";
 import { PARTICIPATION, CRITERION_MET, shortOf } from "@/lib/scale";
 import { roleLabel } from "@/lib/roles";
 import { weeklyCounts } from "@/lib/series";
@@ -17,12 +18,13 @@ import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
 import { CriterionBar, ParticipationDonut, SupportMeter } from "@/components/viz/student-viz";
 import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { DiaryForm } from "@/components/diary-form";
-import { accountAuthorRole, defaultObjectiveId, lastLessonTips, lessonDays, objectiveLabels } from "@/lib/lesson-log";
-import { param } from "@/lib/search-params";
+import { accountAuthorRole, canChangeLesson, defaultObjectiveId, lastLessonTips, lessonDays, objectiveLabels } from "@/lib/lesson-log";
+import { diaryEditHref, param, readDiaryNotice } from "@/lib/search-params";
+import { CreatedNotice } from "@/components/created-notice";
 
 export const metadata: Metadata = { title: "Registro" };
 
-export default async function DiaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activityId?: string | string[]; objetivo?: string | string[] }> }) {
+export default async function DiaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activityId?: string | string[]; objetivo?: string | string[]; aviso?: string | string[]; registro?: string | string[] }> }) {
   const prisma = await db();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { user, student } = await requireStudentPage(id, "Registrar aula (histórico)", { tab: "diario" });
@@ -54,6 +56,9 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
   const weeks = weeklyCounts(entries.map((entry) => entry.date), 8);
   const recentRecords = weeks.reduce((sum, week) => sum + week.value, 0);
   const checkIn = await recentCheckIn(id);
+  // Depois de corrigir, o aviso fica no registro; depois de excluir, no alto do histórico.
+  const notice = readDiaryNotice(query);
+  const now = new Date();
 
   return (
     <>
@@ -77,6 +82,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
 
       <section id="historico-registros" className="max-w-3xl scroll-mt-6" aria-labelledby="history-title">
         <h2 id="history-title" className="mb-4 text-xl font-semibold text-ink">Registros anteriores</h2>
+        {notice?.notice === "excluido" ? <CreatedNotice className="mb-4">Registro excluído.</CreatedNotice> : null}
         {entries.length > 0 ? (
           <DataBoard className="mb-5 sm:grid-cols-2">
             <DataCard
@@ -117,10 +123,14 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
         ) : (
           <div className="space-y-3">
             {entries.map((entry) => (
-              <Card key={entry.id}>
+              <Card key={entry.id} id={`registro-${entry.id}`} className="scroll-mt-24">
+                {notice?.notice === "corrigido" && notice.entry === entry.id ? <CreatedNotice>Registro corrigido.</CreatedNotice> : null}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-ink">{formatDate(entry.date)}</h3>
-                  <span className="text-sm text-ink-soft">{roleLabel(entry.authorRole)}</span>
+                  <span className="text-sm text-ink-soft">
+                    {roleLabel(entry.authorRole)}
+                    {entry.editedAt ? <> · corrigido em {formatDateShort(entry.editedAt)}</> : null}
+                  </span>
                 </div>
                 {entry.objective ? <p className="mt-3 text-sm text-ink"><span className="font-medium">Objetivo: </span>{entry.objective.action}</p> : null}
                 {entry.activity ? <p className="mt-1 text-sm text-ink"><span className="font-medium">Atividade: </span>{entry.activity.title}</p> : null}
@@ -139,6 +149,14 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
                   {entry.whatWorked ? <p><span className="font-medium">O que ajudou: </span>{entry.whatWorked}</p> : null}
                   {entry.recommendation ? <p><span className="font-medium">Próximo encontro: </span>{entry.recommendation}</p> : null}
                 </div>
+                {/* Só quem registrou, por alguns dias: o registro é do autor, e o rastro fica no histórico de acessos. */}
+                {canChangeLesson(entry, user.id, now) ? (
+                  <p className="mt-3">
+                    <Link href={diaryEditHref(id, entry.id)} className={`${buttonCls("quiet", "sm")} max-sm:min-h-11`}>
+                      <ACTION_ICONS.editar size={16} aria-hidden /> Corrigir<span className="sr-only"> o registro de {formatDate(entry.date)}</span>
+                    </Link>
+                  </p>
+                ) : null}
               </Card>
             ))}
           </div>

@@ -1,6 +1,6 @@
 import { CRITERION_MET, DIMENSIONS, PARTICIPATION, supportInfo } from "./scale.ts";
 import { isLinkedRole, isRole, roleGroup, roleLabel } from "./roles.ts";
-import { addDays, brDay, dayFromInput, daysBetween, formatDateShort, isIsoDay } from "./dates.ts";
+import { DAY_MS, addDays, brDay, dayFromInput, daysBetween, formatDateShort, isIsoDay } from "./dates.ts";
 import { firstName } from "./format.ts";
 import type { Problem } from "./user-error.ts";
 import { reachedGoal, type SupportStepsData } from "./support-steps.ts";
@@ -83,6 +83,18 @@ export function lessonDate(day: string | null | undefined, now: Date = new Date(
   if (!isIsoDay(day)) return null;
   const back = daysBetween(day, today);
   return back > 0 && back <= LESSON_DAYS_BACK ? dayFromInput(day) : null;
+}
+
+// Corrigir ou excluir: quem registrou, por alguns dias, com rastro no histórico de acessos.
+export const LESSON_EDIT_DAYS = 7;
+
+export const canChangeLesson = (entry: { authorId: string | null; createdAt: Date }, userId: string, now: Date = new Date()): boolean =>
+  Boolean(entry.authorId) && entry.authorId === userId && now.getTime() - entry.createdAt.getTime() <= LESSON_EDIT_DAYS * DAY_MS;
+
+/** Ao corrigir, o formulário reabre no dia da aula: Hoje, Ontem ou Outro dia com a data. */
+export function lessonDayChoice(date: Date, days: { today: string; yesterday: string }): { choice: "hoje" | "ontem" | "outro"; day: string } {
+  const day = brDay(date);
+  return { choice: day === days.today ? "hoje" : day === days.yesterday ? "ontem" : "outro", day };
 }
 
 export type LessonAnswers = { participation: string; supportLevel: number; criterionMet: string; authorRole: string; lessonDay?: string | null };

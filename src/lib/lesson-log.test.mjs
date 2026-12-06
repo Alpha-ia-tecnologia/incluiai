@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LESSON_DAYS_BACK, accountAuthorRole, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonDate, lessonDays, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
+import { LESSON_DAYS_BACK, LESSON_EDIT_DAYS, accountAuthorRole, canChangeLesson, lessonDayChoice, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonDate, lessonDays, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
 
 const objective = (id, fields = {}) => ({ id, action: "identificará seu nome entre 5 opções", condition: "com pista visual", criterion: "4 de 5 tentativas", dimension: "leitura", targetSupport: 1, ...fields });
 const at = (iso) => new Date(`${iso}T12:00:00-03:00`);
@@ -180,4 +180,22 @@ test("dia da aula: fora do prazo entra no resumo do que falta, com o motivo", ()
   assert.deepEqual(lessonProblems({ ...answers, lessonDay: "2026-12-04" }, now), []);
   assert.deepEqual(lessonProblems({ ...answers, lessonDay: "2026-12-09" }, now), [{ field: "lessonDay", message: "Escolha o dia da aula: de hoje até 30 dias atrás." }]);
   assert.deepEqual(lessonProblems(answers, now), []);
+});
+
+test("corrigir ou excluir: só quem registrou, até 7 dias depois do envio", () => {
+  const sent = new Date("2026-12-01T10:00:00-03:00");
+  const entry = { authorId: "u1", createdAt: sent };
+  assert.equal(LESSON_EDIT_DAYS, 7);
+  assert.equal(canChangeLesson(entry, "u1", new Date("2026-12-08T09:59:00-03:00")), true);
+  assert.equal(canChangeLesson(entry, "u1", new Date("2026-12-08T10:01:00-03:00")), false);
+  assert.equal(canChangeLesson(entry, "u2", new Date("2026-12-02T10:00:00-03:00")), false);
+  // Registros antigos, sem autor gravado, não se corrigem.
+  assert.equal(canChangeLesson({ authorId: null, createdAt: sent }, "u1", sent), false);
+});
+
+test("corrigir: o formulário reabre no dia da aula (Hoje, Ontem ou Outro dia)", () => {
+  const days = { today: "2026-12-06", yesterday: "2026-12-05", earliest: "2026-11-06" };
+  assert.deepEqual(lessonDayChoice(new Date("2026-12-06T08:00:00-03:00"), days), { choice: "hoje", day: "2026-12-06" });
+  assert.deepEqual(lessonDayChoice(new Date("2026-12-05T12:00:00-03:00"), days), { choice: "ontem", day: "2026-12-05" });
+  assert.deepEqual(lessonDayChoice(new Date("2026-12-01T12:00:00-03:00"), days), { choice: "outro", day: "2026-12-01" });
 });

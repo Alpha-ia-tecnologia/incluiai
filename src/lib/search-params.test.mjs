@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECOVERY_CODE_USED_HREF, activitiesBatchHref, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
-  readActivitiesBatch, readAssessmentSuggestion, readCaseStudy, readCensusApplied, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
+  RECOVERY_CODE_USED_HREF, activitiesBatchHref, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
+  readActivitiesBatch, readAssessmentSuggestion, readCaseStudy, readCensusApplied, readDiaryNotice, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
 } from "./search-params.ts";
 
 const parse = (href) => {
@@ -55,4 +55,16 @@ test("parâmetro repetido vale o primeiro; valor fora do formato não vira aviso
   assert.equal(readPlanNotice({}), null);
   assert.equal(readAssessmentSuggestion({ sugestao: "<script>" }), null);
   assert.equal(readAssessmentSuggestion({}), null);
+});
+
+test("registro corrigido ou excluído: volta ao histórico com o aviso, e o corrigido leva até o registro", () => {
+  assert.equal(diaryEditHref("e1", "r7"), "/estudantes/e1/diario/r7");
+  const fixed = parse(diaryNoticeHref("e1", "corrigido", "r7"));
+  assert.deepEqual([fixed.path, fixed.hash], ["/estudantes/e1/diario", "#registro-r7"]);
+  assert.deepEqual(readDiaryNotice(fixed.query), { notice: "corrigido", entry: "r7" });
+  const removed = parse(diaryNoticeHref("e1", "excluido"));
+  assert.deepEqual([removed.path, removed.hash], ["/estudantes/e1/diario", "#historico-registros"]);
+  assert.deepEqual(readDiaryNotice(removed.query), { notice: "excluido", entry: null });
+  assert.equal(readDiaryNotice({ aviso: "outro" }), null);
+  assert.equal(readDiaryNotice({}), null);
 });
