@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STEPS_LIMIT, focusObjective, reachedGoal, stepsByObjective, stepsFor, stepsFrom, stepsSentence, visibleLessons } from "./support-steps.ts";
+import { STEPS_LIMIT, focusObjective, goalNote, reachedGoal, stepsByObjective, stepsFor, stepsFrom, stepsSentence, visibleLessons } from "./support-steps.ts";
 
 const at = (day) => new Date(`2026-10-${String(day).padStart(2, "0")}T12:00:00-03:00`);
 const entry = (day, supportLevel, participation = "total", objectiveId = "a") => ({ id: `e${day}`, date: at(day), supportLevel, participation, objectiveId });
@@ -64,4 +64,14 @@ test("degraus por objetivo: um grupo por objetivo, o da aula mais recente primei
     { ...entry(6, 4, "total", null), objective: null },
   ]);
   assert.deepEqual(groups.map((group) => [group.key, group.name, group.data.total, group.data.target]), [["sem-objetivo", null, 1, null], ["b", "pedirá pausa", 1, 2], ["a", "identificará seu nome", 2, 1]]);
+});
+
+test("o apoio de uma aula diante da meta: na meta, a meta por extenso, ou nada sem meta", () => {
+  assert.equal(goalNote(1, 1), "na meta");
+  assert.equal(goalNote(0, 1), "na meta");
+  assert.equal(goalNote(3, 1), "meta: Supervisão");
+  assert.equal(goalNote(2, null), null);
+  // Família: "objetivo" no lugar de "meta", como nos degraus.
+  assert.equal(goalNote(3, 1, "familia"), "objetivo: Supervisão");
+  assert.equal(goalNote(1, 1, "familia"), "no objetivo");
 });

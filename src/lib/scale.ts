@@ -22,7 +22,6 @@ export const clampSupport = (level: number) => Math.min(5, Math.max(0, Math.roun
 export function supportInfo(level: number) {
   return SUPPORT_LEVELS[clampSupport(level)];
 }
-export const supportOffset = (level: number) => (5 - Math.min(5, Math.max(0, level))) / 5;
 
 export const CHANNELS: Record<string, string> = {
   fala: "Fala",

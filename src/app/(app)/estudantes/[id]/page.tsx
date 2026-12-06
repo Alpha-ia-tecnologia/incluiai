@@ -298,8 +298,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                 <h3>Apoio de que precisa em cada área</h3>
                 <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-soft group-open:rotate-180 motion-safe:transition-transform" />
               </summary>
-              <p className="mt-1 text-sm leading-relaxed text-ink-soft">Menos casas, menos apoio: nenhuma casa é fazer sozinho; as cinco, apoio físico total.</p>
-              <div className="mt-4 space-y-4">
+              <div className="mt-3 space-y-4">
                 {PROFILE_SUPPORT_GROUPS.map((group) => (
                   <div key={group.title} className="min-w-0">
                     <h4 className="mb-2 text-sm font-medium text-ink-soft">{group.title}</h4>

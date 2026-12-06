@@ -6,17 +6,17 @@ import { requireStudentPage } from "@/lib/page-context";
 import { createDiaryEntry } from "@/actions/diary";
 import { firstName, readList } from "@/lib/format";
 import { formatDate, formatDateShort } from "@/lib/dates";
-import { PARTICIPATION, CRITERION_MET, shortOf } from "@/lib/scale";
+import { PARTICIPATION, CRITERION_MET, shortOf, supportInfo } from "@/lib/scale";
 import { roleLabel } from "@/lib/roles";
 import { weeklyCounts } from "@/lib/series";
-import { stepsByObjective } from "@/lib/support-steps";
+import { goalNote, stepsByObjective } from "@/lib/support-steps";
 import { PageHeader, Card, SectionTitle, Badge, EmptyState } from "@/components/ui";
 import { buttonCls } from "@/components/form-styles";
 import { ACTION_ICONS, PART_ICONS } from "@/components/icons";
 import { ColumnChart } from "@/components/viz/charts";
 import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
-import { CriterionBar, ParticipationDonut, SupportMeter } from "@/components/viz/student-viz";
-import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
+import { CriterionBar, ParticipationDonut } from "@/components/viz/student-viz";
+import { StepColumns, SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { DiaryForm } from "@/components/diary-form";
 import { accountAuthorRole, canChangeLesson, defaultObjectiveId, lastLessonTips, lessonDays, objectiveLabels } from "@/lib/lesson-log";
 import { diaryEditHref, param, readDiaryNotice } from "@/lib/search-params";
@@ -143,7 +143,14 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
                     Resultado esperado: {shortOf(CRITERION_MET, entry.criterionMet)}
                   </Badge>
                 </div>
-                <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft"><span className="font-medium">Apoio:</span> <SupportMeter level={entry.supportLevel} /></p>
+                {/* O degrau desta aula: o mesmo quadrado do quadro "Evolução do apoio", na altura do nível. */}
+                <div className="mt-3 flex items-center gap-3">
+                  <StepColumns columns={[{ key: entry.id, level: entry.supportLevel, participation: entry.participation }]} target={entry.objective?.targetSupport ?? null} />
+                  <p data-apoio className="text-sm text-ink">
+                    <span className="font-medium">Apoio:</span> {supportInfo(entry.supportLevel).label}
+                    {entry.objective ? <span className="block text-ink-soft">{goalNote(entry.supportLevel, entry.objective.targetSupport)}</span> : null}
+                  </p>
+                </div>
                 <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink">
                   {entry.note ? <p><span className="font-medium">O que aconteceu: </span>{entry.note}</p> : null}
                   {entry.whatWorked ? <p><span className="font-medium">O que ajudou: </span>{entry.whatWorked}</p> : null}

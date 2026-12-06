@@ -304,7 +304,7 @@ O tom é **calmo, preciso e profissional**. O marinho segura a moldura (menu lat
 - Quatro cantos: 10 (botões, campos, blocos internos), 22, 30 e pílula (só selos, filtros e chips); a moldura da tela, 32, é a única exceção.
 - Um ícone por conceito, do dicionário em `src/components/icons.ts`; situação sempre com ícone, palavra e cor.
 - Cor de estado só quando um limite é cruzado; o nível de apoio e os rótulos são neutros.
-- Os Degraus de apoio, com o mesmo desenho em toda tela que mostra apoio por aula.
+- Os Degraus de apoio, com o mesmo desenho em toda tela que mostra nível de apoio: por aula, por área ou em média.
 - Menos texto: dizer uma vez, rótulo no lugar de frase, seção vazia some.
 
 ## Colors
@@ -477,7 +477,9 @@ A assinatura do produto (componente `SupportSteps`, `src/components/viz/support-
 - **Preenchimento sem depender da cor:** participou de toda a atividade = cheio; em parte = metade de baixo; recusou = só contorno.
 - **Cor:** quadrados em Marinho Profundo (o nível é neutro); quadrados na linha da meta ou acima dela ficam em Verde Alcançado: a marca "acende" quando a meta é atingida. Nada de âmbar, laranja ou coral.
 - **Meta:** linha tracejada na altura da meta, com a palavra "meta" (equipe) ou "objetivo" (família).
-- **Tamanhos:** `mini` (células de 8 px, 8 aulas, sem rótulos, tamanho fixo: cabeçalho da ficha, ao lado do nome, com o objetivo da aula mais recente, que some no cabeçalho compacto, e a lista de objetivos na meta do Painel); `regular` (14 px, 12 aulas, "meta", bordas "mais autonomia" e "mais apoio" e legenda só do que aparece: cartões do Resumo, Registrar aula, cartão depois de salvar, portal da família); `full` (14 px, 24 aulas, níveis por extenso e datas da primeira e da última aula: Evolução, um por objetivo). `regular` e `full` tiram as aulas mais antigas quando falta espaço no contêiner: cabem a 320 px.
+- **Tamanhos:** `mini` (células de 8 px, 8 aulas, sem rótulos, tamanho fixo: cabeçalho da ficha, ao lado do nome, com o objetivo da aula mais recente, que some no cabeçalho compacto, e a lista de objetivos na meta do Painel); `regular` (14 px, 12 aulas, "meta", bordas "mais autonomia" e "mais apoio" e legenda só do que aparece: cartões do Resumo, Registrar aula, cartão depois de salvar, portal da família); `full` (14 px, 24 aulas, níveis por extenso e datas da primeira e da última aula: Evolução, um por objetivo). `regular` e `full` tiram as aulas mais antigas quando falta espaço no contêiner: cabem a 320 px. O Plano usa o `regular`, o mesmo do Resumo.
+- **Colunas soltas** (`StepColumns`): a mesma grade, fora da linha do tempo, para um nível só ou para antes e agora. `mini` sem rótulos, com o nível em palavras ao lado: um registro de aula (com "na meta" ou "meta: …"), cada área do perfil no Resumo e cada área da Sondagem (linha de base e agora). `regular` com bordas, "meta" e o nome de cada coluna: o nível de apoio médio no Painel ("No início" e "Agora"). Médias entram arredondadas; o valor com casa decimal fica no texto.
+- **Na lista de Estudantes:** o `mini` do objetivo em foco, com a tendência em palavras embaixo, sem cor (a cor da linha fica na Situação).
 - **Palavras, não códigos:** "Independente", "Supervisão", "Instrução verbal", "Modelo", "Físico parcial", "Físico total". Códigos como VERB ou FIS-T nunca aparecem na assinatura.
 - **Família** (`audience="familia"`): sem nome de nível; "mais autonomia" no alto e "mais ajuda" embaixo; "objetivo" no lugar de "meta"; ao lado, uma frase em palavras do dia a dia ("na última aula, fez com uma dica falada ou visual").
 - **Tendência ao lado:** o `TrendChip`, pela regra única (8 aulas mais recentes; menos de 3 = "Poucos registros"), e uma dica pedagógica em uma linha.
@@ -487,7 +489,7 @@ A assinatura do produto (componente `SupportSteps`, `src/components/viz/support-
 
 **The Subir É Autonomia Rule.** Em toda marca de apoio, para cima é menos apoio, e os rótulos dos eixos dizem isso sozinhos; nenhuma legenda precisa explicar ("Subir é precisar de menos apoio" deixou de existir).
 
-**The Mesmo Desenho Rule.** Onde houver nível de apoio por aula, a marca é `SupportSteps` (ou `StepSquare` num quadro agregado do Painel), nunca um gráfico de linha ou uma régua colorida próprios.
+**The Mesmo Desenho Rule.** Onde houver nível de apoio, a marca é `SupportSteps` (por aula), `StepColumns` (um nível, ou antes e agora) ou `StepSquare` num quadro agregado do Painel; nunca um gráfico de linha, uma régua ou uma fileira de pontos próprios. O mesmo objetivo tem o mesmo selo de tendência em toda tela: no Plano, ao lado da situação ("Ativo"); com a última aula na meta, o Plano sugere marcar o objetivo como alcançado.
 
 **The Um Ícone por Conceito Rule.** Ícone vem de `src/components/icons.ts`. Se um conceito novo precisa de ícone, ele entra no dicionário primeiro; nenhum "Salvar" com quatro ícones diferentes.
 
@@ -496,7 +498,7 @@ A assinatura do produto (componente `SupportSteps`, `src/components/viz/support-
 ### Do:
 - **Do** usar só os tokens de `src/app/globals.css` e os papéis de cor (`action`, `surface-ink`…), para que o marinho e o tema do município funcionem sem opção.
 - **Do** mostrar o nível de apoio em marinho e azul, e dar cor de estado só ao selo de tendência e à situação, sempre com palavra e ícone (The Cor pela Tendência Rule).
-- **Do** usar os Degraus de apoio onde houver nível de apoio por aula: cabeçalho da ficha, Resumo, Registrar aula, cartão depois de salvar, Evolução, portal da família, Painel.
+- **Do** usar os Degraus de apoio onde houver nível de apoio: cabeçalho da ficha, lista de Estudantes, Resumo (objetivos e perfil), Plano, Registrar aula, cartão depois de salvar, registros anteriores, Evolução, Sondagem, portal da família, Painel.
 - **Do** abrir as telas da equipe com o cabeçalho comum (`PageHeader`): título, uma linha de contexto e as ações à direita, a principal por último e as raras no "Mais".
 - **Do** usar `buttonCls`/`BUTTON_CLS`, `ButtonLink`, `IconButton` e `IconLink` para todo botão: canto de 10 px, uma ação principal por área, tamanho pequeno em tabelas e barras de ferramentas.
 - **Do** pegar todo ícone do dicionário (`AREA_ICONS`, `PART_ICONS`, `TAB_ICONS`, `ACTION_ICONS`, `STATUS_ICONS`, `EMPTY_ICON`) e mostrar situação com `StatusBadge` (ícone, texto e cor juntos).

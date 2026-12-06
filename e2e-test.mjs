@@ -508,6 +508,67 @@ if (!danteHref) {
 }
 
 if (!ONLY_WAIT) {
+  await section("um desenho para o nível de apoio: degraus em todo lugar", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}/estudantes?q=${encodeURIComponent(RAVI)}`, { waitUntil: "networkidle2" });
+    const raviHref = await page.evaluate((name) => [...document.querySelectorAll("main a[data-student-link]")].find((link) => link.textContent.includes(name))?.getAttribute("href")?.match(/^\/estudantes\/[^/?#]+/)?.[0] ?? "", RAVI);
+    const row = await page.evaluate((href) => {
+      const line = [...document.querySelectorAll("main tbody tr")].find((item) => item.querySelector(`a[href="${href}"]`));
+      const cell = line?.querySelector('[data-support-steps="mini"]')?.closest("td");
+      return { steps: Boolean(cell), text: cell?.innerText.trim() ?? "" };
+    }, raviHref);
+    check("estudantes: os degraus de cada linha dizem a tendência em palavras", row.steps && row.text.includes("Meta alcançada"), JSON.stringify(row));
+    if (!raviHref) { await ctx.close(); return; }
+
+    // Ravi: a última aula chegou à meta. O Resumo e o Plano leem o mesmo objetivo do mesmo jeito.
+    const readObjectives = (selector) => page.evaluate((cards) => [...document.querySelectorAll(cards)].map((card) => ({
+      steps: card.querySelector('[data-support-steps="regular"] [role="img"]')?.getAttribute("aria-label") ?? "",
+      trend: [...card.querySelectorAll(".status-pill")].map((item) => item.textContent.trim()).find((text) => text.startsWith("Tendência: ")) ?? "",
+      status: [...card.querySelectorAll("span")].map((item) => item.textContent.trim()).find((text) => ["Ativo", "Em revisão", "Alcançado"].includes(text)) ?? "",
+      text: card.textContent,
+    })), selector);
+    await page.goto(`${BASE}${raviHref}`, { waitUntil: "networkidle2" });
+    const summary = await readObjectives('article[aria-label^="Objetivo: "]');
+    const profile = await page.evaluate(() => {
+      const details = [...document.querySelectorAll("details")].find((item) => item.querySelector("summary")?.textContent.includes("Apoio de que precisa em cada área"));
+      return { columns: details?.querySelectorAll("[data-step-columns]").length ?? 0, text: details?.textContent ?? "" };
+    });
+    check("resumo: o apoio de cada área do perfil é um degrau, com o nível em palavras", profile.columns === 12 && !profile.text.includes("Menos casas") && profile.text.includes("Leitura"), JSON.stringify({ ...profile, text: profile.text.slice(0, 200) }));
+
+    await page.goto(`${BASE}${raviHref}/ppi`, { waitUntil: "networkidle2" });
+    const plan = await readObjectives('[id^="objetivo-"]');
+    const planText = await textOf(page);
+    check("plano: os degraus de apoio do objetivo no lugar da régua", !planText.includes("Mais apoio (5)") && !planText.includes("ir para a direita") && plan.some((card) => card.steps), JSON.stringify(plan.map((card) => card.steps)));
+    const pairs = summary.map((card) => [card, plan.find((item) => item.steps === card.steps)]);
+    check("plano e resumo: o mesmo objetivo, os mesmos degraus e a mesma tendência",
+      summary.length > 0 && pairs.every(([card, mine]) => mine && mine.trend === card.trend && mine.status === "Ativo"), JSON.stringify(pairs.map(([card, mine]) => [card.trend, mine?.trend, mine?.status])));
+    const reached = plan.filter((card) => card.trend === "Tendência: Meta alcançada" && card.status === "Ativo");
+    check("plano: com a meta alcançada nas aulas, o objetivo ativo sugere marcar como alcançado",
+      reached.length > 0 && reached.every((card) => card.text.includes("Vale marcar o objetivo como alcançado") && card.text.includes("Marcar como alcançado")), JSON.stringify(reached.map((card) => card.text.slice(0, 200))));
+
+    await page.goto(`${BASE}${raviHref}/diario`, { waitUntil: "networkidle2" });
+    const records = await page.evaluate(() => [...document.querySelectorAll('[id^="registro-"]')].map((card) => ({
+      columns: card.querySelectorAll("[data-step-columns]").length,
+      support: card.querySelector("[data-apoio]")?.textContent.replace(/\s+/g, " ").trim() ?? "",
+      objective: card.textContent.includes("Objetivo: "),
+    })));
+    check("registros: o apoio de cada aula é um degrau, com o nível e a meta em palavras",
+      records.length > 0 && records.every((item) => item.columns === 1 && /^Apoio: (Independente|Supervisão|Instrução verbal|Modelo|Físico parcial|Físico total)/.test(item.support) && (!item.objective || /na meta|meta: /.test(item.support))),
+      JSON.stringify(records));
+    check("degraus em todo lugar: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+
+    const coord = await newSession();
+    await login(coord.page, "coordenacao");
+    await coord.page.goto(`${BASE}/painel?vista=objetivos`, { waitUntil: "networkidle2" });
+    const panel = await coord.page.evaluate(() => {
+      const card = document.getElementById("apoio-titulo")?.closest("section");
+      return { columns: card?.querySelectorAll("[data-step-columns] [data-nivel]").length ?? 0, text: card?.innerText ?? "" };
+    });
+    check("painel: o nível de apoio médio em degraus, do início a agora, com a meta", panel.columns === 2 && !panel.text.includes("Mais apoio (5)") && /No início/.test(panel.text) && /Agora/.test(panel.text) && /Meta/.test(panel.text), JSON.stringify(panel));
+    await coord.ctx.close();
+  });
   await section("cada coisa uma vez", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");
@@ -2505,6 +2566,8 @@ if (!ONLY_WAIT) {
     await settle(page);
     const body = await textOf(page);
     check("sondagem: salva e mostra o apoio por área", body.includes("Apoio por área") && body.includes("Comunicação e linguagem") && /Linha de base em/.test(body));
+    const areas = await page.evaluate(() => document.querySelectorAll("[data-area-apoio] [data-step-columns]").length);
+    check("sondagem: o apoio de cada área em degraus, sem a régua", areas >= 4 && !body.includes("Mais apoio (5)"), String(areas));
     check("sondagem: referência na BNCC para planejar", body.includes("Leitura e escrita: habilidades do 1º ano") && body.includes("Matemática: ainda antes das habilidades do 1º ano"));
     check("sondagem: sugestões de objetivo com a habilidade da BNCC", body.includes("Sugestões de objetivo") && body.includes("Espera a sua vez.") && body.includes("BNCC EF01MA02"));
 

@@ -84,6 +84,13 @@ export const reachedGoal = (level: number, target: number | null) => target !== 
 
 const levelName = (level: number) => SUPPORT_LEVELS[clampSupport(level)].label;
 
+/** O apoio de uma aula diante da meta, ao lado do nível: "na meta" ou "meta: Supervisão"; sem meta, nada. */
+export function goalNote(level: number, target: number | null, audience: StepsAudience = "equipe"): string | null {
+  if (target === null) return null;
+  const [word, at] = audience === "familia" ? ["objetivo", "no objetivo"] : ["meta", "na meta"];
+  return reachedGoal(clampSupport(level), clampSupport(target)) ? at : `${word}: ${levelName(target)}`;
+}
+
 function pathOf(levels: ReadonlyArray<number>): string {
   const [first, last] = [levels[0], levels[levels.length - 1]];
   if (levels.length === 1) return levelName(first);

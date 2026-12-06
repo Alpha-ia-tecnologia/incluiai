@@ -46,8 +46,8 @@ retangulares, listas em tabela e personagens só onde o acolhimento é a funçã
   (bom, intermediário, atenção), sempre com o valor também em texto e com
   `ink-strong` por cima.
 - **Nível de apoio é neutro.** Precisar de apoio físico não é alerta: selos
-  (`SupportPill`), medidores (`SupportMeter`, `SupportCells`), a escala do plano
-  (`SupportScale`) e os degraus ficam em azul e marinho. A cor de estado do
+  (`SupportPill`) e os degraus (`SupportSteps`, `StepColumns`) ficam em azul e
+  marinho; só o quadrado na meta fica verde. A cor de estado do
   apoio vem só da **tendência**, no selo `TrendChip`, sempre com palavra e
   ícone (veja "Assinatura: degraus de apoio").
 - **Gráficos** (`src/components/viz/charts.tsx`, objeto `SIGNAL`, que lê os tokens
@@ -285,6 +285,19 @@ A marca própria do IncluiEdu ("Menos apoio, mais autonomia"):
   `stepsSentence` ("8 aulas: de Modelo para Supervisão; meta Supervisão
   alcançada nas 2 últimas; …") e a tabela `sr-only` com data, nível e
   participação.
+- **Colunas soltas** (`StepColumns`, no mesmo arquivo): a grade dos degraus
+  fora da linha do tempo, para um nível só ou para antes e agora. `mini`
+  (8 px, sem rótulos, nível em palavras ao lado): registros anteriores (com
+  "na meta" ou "meta: …", de `goalNote`), áreas do perfil no Resumo e áreas
+  da Sondagem (linha de base e agora). `regular` (14 px, bordas, "meta" e o
+  nome de cada coluna): nível de apoio médio no Painel ("No início" e
+  "Agora"). Médias entram arredondadas; a casa decimal fica no texto. São
+  decorativas (`aria-hidden`): a palavra ao lado diz o nível.
+- **Um desenho só:** a régua "Mais apoio (5) → Independente (0)" e a fileira
+  de pontos saíram. O Plano mostra os degraus `regular` do objetivo, os
+  mesmos do Resumo, e o mesmo `TrendChip` ao lado da situação; com a última
+  aula na meta, sugere marcar o objetivo como alcançado. Na lista de
+  Estudantes, o `mini` vem com a tendência em palavras embaixo, sem cor.
 - **Tendência (uma regra só):** `supportTrend` em `src/lib/support-trend.ts`,
   nas 8 aulas mais recentes. Com menos de 3 aulas, "Poucos registros".
   "Pede atenção" só quando um limite é cruzado: 2 recusas nas 4 últimas aulas,

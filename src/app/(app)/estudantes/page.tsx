@@ -7,6 +7,7 @@ import { can, isAccountManager } from "@/lib/roles";
 import { JOURNEY_SELECT, STEP, getStudentNextStep, journeyFacts, type StudentNextStep } from "@/lib/student-journey";
 import { SITUATION_FILTERS, STAGE_FILTERS, compareSituation, journeyStage, nextActions, studentSituation, type StudentSituation } from "@/lib/student-situation";
 import { focusObjective, stepsFor, type SupportStepsData } from "@/lib/support-steps";
+import { trendLabel } from "@/lib/support-trend";
 import { lessonLogHref } from "@/lib/lesson-log";
 import { classKeyOf, classSheetHref } from "@/lib/class-lessons";
 import { formatDateShort } from "@/lib/dates";
@@ -183,8 +184,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       <span className="text-xs text-ink-soft">{lastRecord ? `Último registro em ${formatDateShort(lastRecord)}` : "Nenhum registro ainda"}</span>
     </span>
   );
+  // Os degraus pequenos não têm rótulo: a tendência vai em palavras embaixo, sem cor (a cor fica na Situação).
   const stepsCell = (steps: (typeof rows)[number]["steps"]) => steps
-    ? <SupportSteps data={steps.data} size="mini" name={steps.name} />
+    ? (
+      <span className="inline-flex flex-col items-start gap-1">
+        <SupportSteps data={steps.data} size="mini" name={steps.name} />
+        <span className="text-xs text-ink-soft">{trendLabel(steps.data.trend)}</span>
+      </span>
+    )
     : <span className="text-sm text-ink-soft"><span aria-hidden>—</span><span className="sr-only">Sem aulas registradas</span></span>;
   const sortHeader = (by: "nome" | "situacao", children: string) => (
     <Link href={hrefWith({ ordem: by === "nome" ? "nome" : "" })} scroll={false} className="-my-2 inline-flex min-h-9 items-center gap-1 rounded-md hover:text-ink">
@@ -314,7 +321,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     <tr>
                       <th scope="col" aria-sort={order === "nome" ? "ascending" : undefined}>{sortHeader("nome", "Estudante")}</th>
                       <th scope="col">Etapa</th>
-                      <th scope="col">Degraus de apoio</th>
+                      <th scope="col">Apoio nas aulas</th>
                       <th scope="col" aria-sort={order === "situacao" ? "ascending" : undefined}>{sortHeader("situacao", "Situação")}</th>
                       <th scope="col"><span className="sr-only">Ações</span></th>
                     </tr>

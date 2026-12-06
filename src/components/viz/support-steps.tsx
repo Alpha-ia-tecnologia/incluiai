@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Minus, MoveRight, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
-import { PARTICIPATION, SUPPORT_LEVELS, TREND } from "@/lib/scale";
+import { PARTICIPATION, SUPPORT_LEVELS, TREND, clampSupport } from "@/lib/scale";
 import { reachedGoal, stepsSentence, visibleLessons, type StepLesson, type StepsAudience, type StepsSize, type SupportStepsData } from "@/lib/support-steps";
 import { trendLabel, type SupportTrend, type TrendReason } from "@/lib/support-trend";
 import { StatusPill } from "./charts";
@@ -184,6 +184,64 @@ export function SupportSteps({ data, size = "regular", audience = "equipe", name
         </div>
       ) : null}
     </figure>
+  );
+}
+
+export type StepColumn = { key: string; level: number; participation?: string; label?: string };
+export type StepColumnsSize = "mini" | "regular";
+
+/**
+ * Colunas dos degraus fora da linha do tempo, no mesmo desenho: o apoio de uma aula (registros), de uma área
+ * do perfil, ou de antes e agora (Sondagem; médias no Painel, arredondadas). Independente no alto, o quadrado
+ * na altura do nível e verde na meta, a meta na linha tracejada. Decorativo: o nível vai em palavras ao lado.
+ *
+ * - `mini`: células de 8 px, como o cabeçalho da ficha (um registro, as áreas do perfil, a Sondagem).
+ * - `regular`: 14 px, com bordas, "meta" e o nome de cada coluna embaixo (Painel).
+ */
+export function StepColumns({ columns, target = null, size = "mini", className = "" }: {
+  columns: ReadonlyArray<StepColumn>;
+  target?: number | null;
+  size?: StepColumnsSize;
+  className?: string;
+}) {
+  const { cell, gap, dot } = GEOMETRY[size];
+  const pitch = cell + gap;
+  const goal = target === null ? null : clampSupport(target);
+  const labelled = size === "regular";
+  const slots = (render: (level: number) => ReactNode) => (
+    <span className="flex flex-col" style={{ gap }}>
+      {LEVELS.map((level) => <span key={level} className="flex items-center" style={{ height: cell }}>{render(level)}</span>)}
+    </span>
+  );
+  const grid = (
+    <span className="flex items-start gap-2">
+      <span className="relative flex shrink-0 items-start" style={{ gap: labelled ? 12 : gap }}>
+        {goal !== null ? <span className="absolute -inset-x-1 border-t-[1.5px] border-dashed border-ink-soft" style={{ top: goal * pitch + cell / 2 - 0.75 }} /> : null}
+        {columns.map((column) => {
+          const level = clampSupport(column.level);
+          return (
+            <span key={column.key} data-nivel={level} className="flex flex-col items-center">
+              {slots((slot) => (
+                <span className="relative z-[1] flex items-center justify-center" style={{ width: cell, height: cell }}>
+                  {slot === level
+                    ? <StepSquare participation={column.participation ?? "total"} reached={reachedGoal(level, goal)} size={size} />
+                    : <span className={`${dot} rounded-full bg-line`} />}
+                </span>
+              ))}
+              {labelled && column.label ? <span className="mt-1.5 whitespace-nowrap text-xs leading-4 text-ink-soft">{column.label}</span> : null}
+            </span>
+          );
+        })}
+      </span>
+      {labelled && goal !== null ? <span className="shrink-0">{slots((level) => (level === goal ? <span className="whitespace-nowrap text-xs font-medium leading-4 text-ink-soft">{WORDS.equipe.goal}</span> : null))}</span> : null}
+    </span>
+  );
+  return (
+    <span aria-hidden data-step-columns={size} className={`inline-flex shrink-0 flex-col gap-1.5 ${className}`}>
+      {labelled ? <EdgeLabel icon={ArrowUp}>{WORDS.equipe.up}</EdgeLabel> : null}
+      {grid}
+      {labelled ? <EdgeLabel icon={ArrowDown}>{WORDS.equipe.down}</EdgeLabel> : null}
+    </span>
   );
 }
 

@@ -5,7 +5,10 @@ import { db } from "@/lib/prisma";
 import { createPlan, createObjective, markObjectiveStatus, reviewPlan, closePlan, updatePlanDocuments } from "@/actions/plan";
 import { activatePlanDraft, discardPlanDraft, generatePlanDraft } from "@/actions/plan-ai";
 import { addDays, brDay, formatDate, isPastDay } from "@/lib/dates";
-import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_FOLLOWER, OBJECTIVE_STATUS, labelOf, toneOf } from "@/lib/scale";
+import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_FOLLOWER, OBJECTIVE_STATUS, labelOf, supportInfo, toneOf } from "@/lib/scale";
+import { plural } from "@/lib/format";
+import { stepsFor } from "@/lib/support-steps";
+import { trendMessage } from "@/lib/support-trend";
 import { objectiveDeadline } from "@/lib/objective-deadline";
 import { REVIEW_CHOICE, REVIEW_CHOICES, carriedObjectives, openObjectives, reviewChoiceOf, reviewField, reviewReading } from "@/lib/plan-review";
 import { FollowedByField } from "@/components/followed-by-field";
@@ -53,7 +56,7 @@ import { percentOf } from "@/lib/series";
 import { CLOSE_REASONS, reviewDeadline, reviewSummary, suggestedNextReview, type ReviewDeadline } from "@/lib/plan-lifecycle";
 import { HatchedDonut, Legend, RingStat, segmentsOf } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
-import { ObjectiveScale } from "./objective-scale";
+import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { ObjectiveStepBox } from "./objective-step-box";
 import { objectiveStepBoxes } from "@/lib/step-records";
 import { lastLessonTips, lessonLogHref, type LessonTip } from "@/lib/lesson-log";
@@ -305,7 +308,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const duaByObjective = plan.objectives
     .map((objective) => ({ objective, supports: dua.supports.filter((support) => (support.data.planLinks ?? []).some((link) => link.planId === plan.id && link.objectiveId === objective.id)) }))
     .filter((group) => group.supports.length);
-  const [{ latest: latestSupport, tips }, stepBoxes] = await Promise.all([
+  const [{ latest: latestSupport, tips, entries: lessonEntries }, stepBoxes] = await Promise.all([
     lessonsByObjective(id, plan.objectives.map((objective) => objective.id)),
     objectiveStepBoxes(plan.objectives.filter((objective) => objective.status === "ativo")),
   ]);
@@ -317,7 +320,6 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     reading: reviewReading(latestSupport.get(objective.id)?.level ?? null, objective.targetSupport),
   }));
   const reviewFields = Object.fromEntries([...reviewing.map(({ field, choice }) => [field, `${field}-${choice}`]), ["summary", "review-summary"]]);
-  const hasScale = plan.objectives.some((objective) => latestSupport.has(objective.id));
 
   const today = new Date();
   const elapsed = percentOf(today.getTime() - plan.createdAt.getTime(), new Date(plan.reviewDate).getTime() - plan.createdAt.getTime());
@@ -488,7 +490,6 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <SectionTitle>Objetivos de aprendizagem</SectionTitle>
       <HowToRead className="-mt-2 mb-3" summary="Como ler os objetivos">
         <p>Um objetivo observável descreve algo que o estudante faz e como você reconhece o resultado. Exemplo: identificar o próprio nome entre cinco opções, com pista visual, em quatro de cinco tentativas.</p>
-        {hasScale ? <p className="mt-2">Na escala de apoio, ir para a direita é precisar de menos apoio.</p> : null}
       </HowToRead>
       <div className="mb-6 space-y-3">
         {plan.objectives.map((obj) => {
@@ -496,6 +497,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           const markReview = markObjectiveStatus.bind(null, id, obj.id, "em_revisao");
           const markActive = markObjectiveStatus.bind(null, id, obj.id, "ativo");
           const latest = latestSupport.get(obj.id);
+          const steps = stepsFor(obj, lessonEntries);
+          // A mesma leitura do Resumo: com a última aula na meta, o objetivo ativo pede a decisão.
+          const reachedInLessons = obj.status === "ativo" && steps.trend.reason === "meta";
           const tip = tips.get(obj.id);
           const due = obj.status === "ativo" ? objectiveDeadline(obj, today) : null;
           const stepBox = stepBoxes.get(obj.id);
@@ -505,6 +509,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 <p className="max-w-xl text-sm leading-relaxed text-ink">{withoutSupportCodes(obj.description)}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge tone={toneOf(OBJECTIVE_STATUS, obj.status)}>{labelOf(OBJECTIVE_STATUS, obj.status)}</Badge>
+                  {obj.status === "ativo" ? <TrendChip reading={steps.trend} /> : null}
                   {/* Até quando, só enquanto o objetivo é trabalhado: perto em âmbar, vencido em coral. */}
                   {due ? <span data-prazo><StatusBadge kind={DEADLINE_BADGE[due.state].kind}>{due.label}</StatusBadge></span> : null}
                 </div>
@@ -513,25 +518,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 <Badge>{DIMENSIONS[obj.dimension] ?? obj.dimension}</Badge>
                 <Badge tone={toneOf(OBJECTIVE_FOLLOWER, obj.followedBy)}>Acompanha: {labelOf(OBJECTIVE_FOLLOWER, obj.followedBy)}</Badge>
                 {obj.bnccCode ? <BnccTag code={obj.bnccCode} detail /> : null}
-                {latest ? null : (
-                  <>
-                    <span>Apoio atual:</span> <SupportPill level={obj.currentSupport} />
-                    <span>Apoio que queremos alcançar:</span> <SupportPill level={obj.targetSupport} />
-                  </>
-                )}
               </div>
-              {latest ? (
-                <div className="mt-4 max-w-xl">
-                  <ObjectiveScale
-                    initial={obj.currentSupport}
-                    latest={latest.level}
-                    target={obj.targetSupport}
-                    caption={`Último registro de aula em ${formatDate(latest.date)} · ${latest.count} ${latest.count === 1 ? "registro" : "registros"}`}
-                  />
-                </div>
-              ) : (
-                <p className="mt-3 text-sm text-ink-soft">Ainda sem registro de aula para este objetivo.</p>
-              )}
+              {/* Os degraus do objetivo, os mesmos do Resumo e da Evolução. */}
+              <SupportSteps data={steps} size="regular" name={obj.action} className="mt-4 max-w-xl" />
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
+                No início: {supportInfo(obj.currentSupport).label} · meta: {supportInfo(obj.targetSupport).label}
+                {latest ? ` · último registro de aula em ${formatDate(latest.date)}, ${plural(latest.count, "registro", "registros")}` : ""}.
+              </p>
+              {reachedInLessons ? <p data-meta-nas-aulas className="mt-2 max-w-xl text-sm leading-relaxed text-ink">{trendMessage(steps.trend, steps.total)}</p> : null}
               {/* O que ficou para tentar: a próxima aula começa de onde a última parou. */}
               {tip ? (
                 <p data-ultima-aula className="mt-4 max-w-xl rounded-xl bg-brand-soft p-3 text-sm leading-relaxed text-ink">
@@ -544,7 +538,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 <div className="mt-4 flex flex-wrap items-start gap-2">
                   <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}><NotebookPen size={16} aria-hidden /> Registrar aula<span className="sr-only">: {obj.action}</span></Link>
                   <Link href={objectiveAdjustHref(id, obj.id)} className={BUTTON_CLS.quiet}><ACTION_ICONS.editar size={16} aria-hidden /> Ajustar<span className="sr-only"> o objetivo: {obj.action}</span></Link>
-                  <ActionForm action={markDone}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando como alcançado…"><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</PendingButton></ActionForm>
+                  <ActionForm action={markDone}><PendingButton className={reachedInLessons ? BUTTON_CLS.secondary : BUTTON_CLS.quiet} pendingText="Marcando como alcançado…"><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</PendingButton></ActionForm>
                   <ActionForm action={markReview}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando para revisão…"><TriangleAlert size={16} aria-hidden className="text-amber" /> Marcar para revisão</PendingButton></ActionForm>
                 </div>
               ) : null}
@@ -660,20 +654,20 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 }
 
 // Por objetivo: o apoio da última aula (com quantas houve) e o que ficou para tentar na seguinte.
-async function lessonsByObjective(studentId: string, objectiveIds: string[]): Promise<{ latest: Map<string, { level: number; date: Date; count: number }>; tips: Map<string, LessonTip> }> {
+async function lessonsByObjective(studentId: string, objectiveIds: string[]) {
   const prisma = await db();
   const latest = new Map<string, { level: number; date: Date; count: number }>();
-  if (!objectiveIds.length) return { latest, tips: new Map() };
+  if (!objectiveIds.length) return { latest, tips: new Map<string, LessonTip>(), entries: [] };
   const entries = await prisma.diaryEntry.findMany({
     where: { studentId, objectiveId: { in: objectiveIds } },
-    select: { objectiveId: true, supportLevel: true, date: true, recommendation: true, authorName: true, authorRole: true },
+    select: { id: true, objectiveId: true, supportLevel: true, participation: true, date: true, recommendation: true, authorName: true, authorRole: true },
     orderBy: { date: "asc" },
   });
   for (const entry of entries) {
     if (!entry.objectiveId) continue;
     latest.set(entry.objectiveId, { level: entry.supportLevel, date: entry.date, count: (latest.get(entry.objectiveId)?.count ?? 0) + 1 });
   }
-  return { latest, tips: lastLessonTips(entries) };
+  return { latest, tips: lastLessonTips(entries), entries };
 }
 
 

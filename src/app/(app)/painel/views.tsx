@@ -16,7 +16,7 @@ import { BarList, type ChartSegment, ColumnChart, HatchedDonut, Legend, Meter, R
 import { StatTile } from "@/components/viz/cards";
 import { ButtonLink } from "@/components/ui";
 import { ACTION_ICONS } from "@/components/icons";
-import { SCALE_MARKER, SupportScale } from "@/components/viz/student-viz";
+import { StepColumns } from "@/components/viz/support-steps";
 import { MonthGrid } from "./charts";
 
 type Dua = Awaited<ReturnType<typeof duaIndicators>>;
@@ -105,11 +105,17 @@ export function ObjectivesView({ data, periodText }: { data: Dashboard; periodTe
           {support.initial !== null && support.latest !== null && support.target !== null ? (
             <>
               <p className="mt-1 text-sm text-ink-soft">Média de {plural(support.objectives, "objetivo", "objetivos")} com registro</p>
-              <SupportScale initial={support.initial} latest={support.latest} target={support.target} />
+              {/* As médias nos degraus: duas colunas, do início a agora, e a linha da meta. */}
+              <StepColumns
+                size="regular"
+                className="mt-4"
+                columns={[{ key: "inicio", level: support.initial, label: "No início" }, { key: "agora", level: support.latest, label: "Agora" }]}
+                target={support.target}
+              />
               <dl className="mt-4 flex min-w-0 flex-wrap gap-1.5">
-                {([["No início", support.initial, SCALE_MARKER.initial], ["Agora", support.latest, SCALE_MARKER.latest], ["Meta", support.target, SCALE_MARKER.target]] as const).map(([label, value, marker]) => (
-                  <div key={label} className="inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 rounded-full bg-surface-muted/70 py-1.5 pl-2.5 pr-3 text-xs">
-                    <dt className="inline-flex items-center gap-1.5 self-center text-ink-soft"><span aria-hidden className={`inline-block size-2.5 shrink-0 ${marker}`} />{label}</dt>
+                {([["No início", support.initial], ["Agora", support.latest], ["Meta", support.target]] as const).map(([label, value]) => (
+                  <div key={label} className="inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 rounded-full bg-surface-muted/70 py-1.5 pl-3 pr-3 text-xs">
+                    <dt className="text-ink-soft">{label}</dt>
                     <dd className="font-display font-bold text-base leading-none tracking-tight text-ink tabular-nums">{decimal(value, { fixed: true })}</dd>
                     <dd className="text-ink-soft">{supportInfo(Math.round(value)).label}</dd>
                   </div>
