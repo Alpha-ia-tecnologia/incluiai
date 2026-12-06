@@ -6,7 +6,7 @@ import { DEMO_ACCOUNTS, DEMO_SCHOOL, DEMO_STUDENTS } from "./prisma/demo-data.mj
 import { RECOVERY_CODE_COUNT, totpAt } from "./src/lib/totp.ts";
 import { TEMPORARY_PASSWORD_PATTERN } from "./src/lib/accounts-core.ts";
 import { DEFAULT_MONITOR } from "./src/lib/census-core.ts";
-import { formatDate, formatDateShort, isoToBr } from "./src/lib/dates.ts";
+import { addDays, brDay, dayFromInput, formatDate, formatDateShort, isoToBr } from "./src/lib/dates.ts";
 import { censusFile } from "./src/lib/educacenso.fixture.mjs";
 import { firstName } from "./src/lib/format.ts";
 import { CARD_TOKEN_PATTERN } from "./src/lib/student-card-core.ts";
@@ -852,6 +852,9 @@ if (!ONLY_WAIT) {
       await login(other.page, "professor_sala");
       const otherResponse = await other.page.goto(`${BASE}${own.fix}`, { waitUntil: "networkidle2" });
       check("corrigir: outra pessoa da equipe não abre a correção", otherResponse?.status() === 404, `status=${otherResponse?.status()}`);
+      await other.page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+      const classroomForm = await other.page.evaluate(() => ({ form: Boolean(document.querySelector('input[name="lessonDayChoice"]')), attendance: Boolean(document.querySelector('input[name="attendance"]')) }));
+      check("frequência: a sala comum registra a aula sem a pergunta do AEE", classroomForm.form && !classroomForm.attendance, JSON.stringify(classroomForm));
       await other.ctx.close();
       await page.select("#supportLevel", "2");
       const fixedNote = `${yesterdayNote} Corrigido.`;
@@ -884,6 +887,45 @@ if (!ONLY_WAIT) {
       const lessonDayShort = formatDateShort(new Date(Date.now() - 86_400_000));
       check("corrigir e excluir deixam rastro no histórico de acessos", trail.includes(`editou · Registro de aula de ${lessonDayShort} (corrigido)`) && trail.includes(`excluiu · Registro de aula de ${lessonDayShort}`), trail.slice(0, 300));
       await family.ctx.close();
+
+      // Frequência do AEE no mesmo envio: a falta de anteontem, sem aula; a aula de hoje já marcou o atendimento.
+      await page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+      const attendanceField = await page.evaluate(() => ({ options: [...document.querySelectorAll('input[name="attendance"]')].map((input) => input.value), checked: document.querySelector('input[name="attendance"]:checked')?.value ?? null }));
+      check("frequência: o registro do AEE pergunta pelo atendimento, já em Realizado", JSON.stringify(attendanceField.options) === '["realizado","falta","cancelamento"]' && attendanceField.checked === "realizado", JSON.stringify(attendanceField));
+      const missedDay = addDays(brDay(), -2);
+      await page.click("label:has(#dia-outro)");
+      await appears(page, "#lessonDay", 5000);
+      await page.$eval("#lessonDay", (input, value) => { input.value = value; input.dispatchEvent(new Event("change", { bubbles: true })); }, missedDay);
+      await page.click("label:has(#atendimento-falta)");
+      const missedForm = await page.evaluate(() => ({
+        participation: Boolean(document.querySelector('input[name="participation"]')),
+        objective: Boolean(document.querySelector("#objectiveId")),
+        reason: Boolean(document.querySelector("#attendanceReason")),
+        buttons: [...document.querySelectorAll('button[type="submit"]')].map((button) => button.textContent.trim()),
+      }));
+      check("frequência: com Falta não houve aula, e só o motivo é perguntado", !missedForm.participation && !missedForm.objective && missedForm.reason && missedForm.buttons.includes("Registrar a falta"), JSON.stringify(missedForm));
+      await clickByText(page, "Registrar a falta");
+      await until(page, () => document.activeElement?.matches('form [role="alert"]'), { timeout: 5000 });
+      const reasonAlert = await page.evaluate(() => {
+        const alert = document.querySelector('form [role="alert"]');
+        return { text: alert?.textContent ?? "", targets: [...(alert?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href")) };
+      });
+      check("frequência: falta sem motivo não salva e leva ao campo", reasonAlert.text.includes("falta 1 resposta") && reasonAlert.text.includes("Diga o motivo da falta.") && JSON.stringify(reasonAlert.targets) === '["#attendanceReason"]', JSON.stringify(reasonAlert));
+      const missedReason = `Consulta médica informada pela família ${Date.now()}`;
+      await page.type("#attendanceReason", missedReason);
+      await clickByText(page, "Registrar a falta");
+      await until(page, () => document.querySelector("#registro-salvo")?.textContent === "Falta registrada", { timeout: 20000 });
+      const missedCard = await page.evaluate(() => ({ text: document.querySelector("[data-resultado-registro]")?.textContent ?? "", focused: document.activeElement?.id === "registro-salvo" }));
+      check("frequência: a falta é confirmada no lugar do registro", missedCard.text.includes(`Atendimento do AEE de ${isoToBr(missedDay)}.`) && missedCard.text.includes("Ver a frequência") && missedCard.focused, JSON.stringify(missedCard).slice(0, 300));
+      await page.goto(`${BASE}${danteHref}/atendimentos-aee`, { waitUntil: "networkidle2" });
+      const sessions = await page.$$eval("main li", (items) => items.map((item) => ({ day: item.querySelector("h3")?.textContent ?? "", text: item.textContent ?? "" })).filter((item) => item.day));
+      const missedRow = sessions.find((item) => item.day === formatDate(dayFromInput(missedDay)));
+      const todayRow = sessions.find((item) => item.day === formatDate(new Date()));
+      check("frequência: a falta entra na frequência do AEE, com o motivo", Boolean(missedRow?.text.includes("Falta") && missedRow.text.includes(missedReason)), JSON.stringify(missedRow ?? sessions.slice(0, 3)));
+      check("frequência: a aula do AEE registrada hoje marcou o atendimento como realizado", Boolean(todayRow?.text.includes("Realizado")), JSON.stringify(todayRow ?? sessions.slice(0, 3)));
+      await page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+      const noLesson = await page.evaluate((reason) => document.querySelector("#historico-registros")?.textContent.includes(reason) ?? false, missedReason);
+      check("frequência: a falta não vira registro de aula", !noLesson);
     }
     check("registro de aula sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();

@@ -77,7 +77,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
 
       <Card className="mb-8 max-w-3xl">
         <SectionTitle>Novo registro</SectionTitle>
-        <DiaryForm saveAction={create} studentId={id} studentName={firstName(student.name)} objectives={objectiveOptions} activities={acceptedActivities} initialActivityId={selectedActivity?.id ?? ""} initialObjectiveId={initialObjectiveId} accountRole={accountAuthorRole(user.role)} tips={tips} days={lessonDays()} />
+        <DiaryForm saveAction={create} studentId={id} studentName={firstName(student.name)} objectives={objectiveOptions} activities={acceptedActivities} initialActivityId={selectedActivity?.id ?? ""} initialObjectiveId={initialObjectiveId} accountRole={accountAuthorRole(user.role)} viewerRole={user.role} tips={tips} days={lessonDays()} />
       </Card>
 
       <section id="historico-registros" className="max-w-3xl scroll-mt-6" aria-labelledby="history-title">

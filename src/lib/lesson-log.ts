@@ -1,5 +1,5 @@
-import { CRITERION_MET, DIMENSIONS, PARTICIPATION, supportInfo } from "./scale.ts";
-import { isLinkedRole, isRole, roleGroup, roleLabel } from "./roles.ts";
+import { AEE_SESSION_STATUSES, CRITERION_MET, DIMENSIONS, PARTICIPATION, supportInfo } from "./scale.ts";
+import { can, isLinkedRole, isRole, roleGroup, roleLabel } from "./roles.ts";
 import { DAY_MS, addDays, brDay, dayFromInput, daysBetween, formatDateShort, isIsoDay } from "./dates.ts";
 import { firstName } from "./format.ts";
 import type { Problem } from "./user-error.ts";
@@ -97,26 +97,51 @@ export function lessonDayChoice(date: Date, days: { today: string; yesterday: st
   return { choice: day === days.today ? "hoje" : day === days.yesterday ? "ontem" : "outro", day };
 }
 
-export type LessonAnswers = { participation: string; supportLevel: number; criterionMet: string; authorRole: string; lessonDay?: string | null };
+// Frequência do AEE no mesmo envio: quem pode registrar a frequência e escreve como professor(a) do AEE.
+export const asksAttendance = (viewerRole: string, authorRole: string): boolean => can(viewerRole, "recordAee") && authorRole === "professor_aee";
+
+/** Falta ou cancelamento: o estudante não teve a aula, então só o motivo é preciso. */
+export const missedLesson = (attendance: string | null | undefined): attendance is "falta" | "cancelamento" => attendance === "falta" || attendance === "cancelamento";
+
+export type LessonAnswers = {
+  participation: string;
+  supportLevel: number;
+  criterionMet: string;
+  authorRole: string;
+  lessonDay?: string | null;
+  /** Só quando o registro pergunta pelo atendimento do AEE: realizado, falta ou cancelamento. */
+  attendance?: string | null;
+  reason?: string | null;
+};
 
 export const LESSON_PROBLEM = {
   lessonDay: `Escolha o dia da aula: de hoje até ${LESSON_DAYS_BACK} dias atrás.`,
+  attendance: "Marque se o atendimento foi realizado, se o estudante faltou ou se foi cancelado.",
   participation: "Marque como o estudante participou.",
   supportLevel: "Escolha quanto apoio foi necessário.",
   criterionMet: "Marque se conseguiu realizar o que era esperado.",
   authorRole: "Escolha o seu papel neste registro.",
 } as const;
 
+const REASON_PROBLEM = { falta: "Diga o motivo da falta.", cancelamento: "Diga o motivo do cancelamento." } as const;
+
 export function lessonProblems(answers: LessonAnswers, now: Date = new Date()): Problem[] {
   const role = answers.authorRole.trim();
+  const attendance = answers.attendance || null;
+  const missed = missedLesson(attendance);
   const missing: (keyof typeof LESSON_PROBLEM)[] = [
     ...(lessonDate(answers.lessonDay, now) ? [] : ["lessonDay" as const]),
-    ...(Object.hasOwn(PARTICIPATION, answers.participation) ? [] : ["participation" as const]),
-    ...(Number.isInteger(answers.supportLevel) && answers.supportLevel >= 0 && answers.supportLevel <= 5 ? [] : ["supportLevel" as const]),
-    ...(Object.hasOwn(CRITERION_MET, answers.criterionMet) ? [] : ["criterionMet" as const]),
+    ...(attendance === null || (AEE_SESSION_STATUSES as readonly string[]).includes(attendance) ? [] : ["attendance" as const]),
+    ...(missed ? [] : [
+      ...(Object.hasOwn(PARTICIPATION, answers.participation) ? [] : ["participation" as const]),
+      ...(Number.isInteger(answers.supportLevel) && answers.supportLevel >= 0 && answers.supportLevel <= 5 ? [] : ["supportLevel" as const]),
+      ...(Object.hasOwn(CRITERION_MET, answers.criterionMet) ? [] : ["criterionMet" as const]),
+    ]),
     ...(role && !isLinkedRole(role) ? [] : ["authorRole" as const]),
   ];
-  return missing.map((field) => ({ field, message: LESSON_PROBLEM[field] }));
+  const problems: Problem[] = missing.map((field) => ({ field, message: LESSON_PROBLEM[field] }));
+  if (missed && !answers.reason?.trim()) problems.push({ field: "reason", message: REASON_PROBLEM[attendance] });
+  return problems;
 }
 
 export const missingAnswers = (count: number) => `Para salvar, ${count === 1 ? "falta 1 resposta" : `faltam ${count} respostas`}:`;
@@ -157,7 +182,13 @@ export function lastLessonTips(entries: readonly TipSource[]): Map<string, Lesso
   return tips;
 }
 
-export type SavedLesson = { objectiveId: string | null; steps: SupportStepsData | null };
+export type SavedLesson = {
+  objectiveId: string | null;
+  steps: SupportStepsData | null;
+  /** A frequência do AEE salva junto, e o dia (AAAA-MM-DD): falta ou cancelamento não têm aula. */
+  attendance?: "realizado" | "falta" | "cancelamento" | null;
+  day?: string;
+};
 
 export type LessonOutcome = { reached: boolean; level: string; goal: string | null; note: string; streak: number };
 

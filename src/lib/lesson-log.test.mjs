@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LESSON_DAYS_BACK, LESSON_EDIT_DAYS, accountAuthorRole, canChangeLesson, lessonDayChoice, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonDate, lessonDays, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
+import { LESSON_DAYS_BACK, LESSON_EDIT_DAYS, accountAuthorRole, asksAttendance, canChangeLesson, lessonDayChoice, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonDate, lessonDays, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
 
 const objective = (id, fields = {}) => ({ id, action: "identificará seu nome entre 5 opções", condition: "com pista visual", criterion: "4 de 5 tentativas", dimension: "leitura", targetSupport: 1, ...fields });
 const at = (iso) => new Date(`${iso}T12:00:00-03:00`);
@@ -198,4 +198,24 @@ test("corrigir: o formulário reabre no dia da aula (Hoje, Ontem ou Outro dia)",
   assert.deepEqual(lessonDayChoice(new Date("2026-12-06T08:00:00-03:00"), days), { choice: "hoje", day: "2026-12-06" });
   assert.deepEqual(lessonDayChoice(new Date("2026-12-05T12:00:00-03:00"), days), { choice: "ontem", day: "2026-12-05" });
   assert.deepEqual(lessonDayChoice(new Date("2026-12-01T12:00:00-03:00"), days), { choice: "outro", day: "2026-12-01" });
+});
+
+test("frequência do AEE: a pergunta aparece quando quem pode registrar a frequência escreve como professor(a) do AEE", () => {
+  assert.equal(asksAttendance("professor_aee", "professor_aee"), true);
+  assert.equal(asksAttendance("coordenacao", "professor_aee"), true);
+  assert.equal(asksAttendance("professor_aee", "apoio"), false);
+  assert.equal(asksAttendance("professor_sala", "professor_sala"), false);
+  assert.equal(asksAttendance("professor_sala", "professor_aee"), false);
+});
+
+test("frequência do AEE: com falta ou cancelamento, só o motivo é preciso; sem a pergunta, nada muda", () => {
+  const now = new Date("2026-12-06T10:00:00-03:00");
+  const empty = { participation: "", supportLevel: Number.NaN, criterionMet: "", authorRole: "professor_aee" };
+  assert.deepEqual(lessonProblems({ ...empty, attendance: "falta", reason: "  " }, now), [{ field: "reason", message: "Diga o motivo da falta." }]);
+  assert.deepEqual(lessonProblems({ ...empty, attendance: "cancelamento", reason: "" }, now), [{ field: "reason", message: "Diga o motivo do cancelamento." }]);
+  assert.deepEqual(lessonProblems({ ...empty, attendance: "falta", reason: "consulta médica" }, now), []);
+  assert.deepEqual(lessonProblems({ ...empty, attendance: "falta", reason: "consulta médica", lessonDay: "2026-12-09" }, now).map((problem) => problem.field), ["lessonDay"]);
+  assert.deepEqual(lessonProblems({ ...empty, attendance: "realizado" }, now).map((problem) => problem.field), ["participation", "supportLevel", "criterionMet"]);
+  assert.deepEqual(lessonProblems({ ...empty, attendance: "talvez" }, now).map((problem) => problem.field), ["attendance", "participation", "supportLevel", "criterionMet"]);
+  assert.deepEqual(lessonProblems(empty, now).map((problem) => problem.field), ["participation", "supportLevel", "criterionMet"]);
 });

@@ -21,12 +21,15 @@ const diaryForm = z.object({
   authorRole: formField.text(60),
   // Página aberta antes do campo existir: sem ele, a aula é de hoje.
   lessonDay: formField.optionalText(10),
+  attendance: formField.optionalText(20),
+  reason: formField.optionalText(300),
 });
 
 export async function createDiaryEntry(studentId: string, formData: FormData): Promise<ActionResult<SavedLesson>> {
   return runFormAction(formData, diaryForm, async (user, entry) => {
     const saved = await saveDiaryEntry(user, studentId, entry);
-    return savedLesson(user, studentId, saved.objectiveId);
+    if (saved.attendance && saved.attendance !== "realizado") return { objectiveId: null, steps: null, attendance: saved.attendance, day: saved.day };
+    return { ...(await savedLesson(user, studentId, saved.objectiveId)), attendance: saved.attendance, day: saved.day };
   });
 }
 

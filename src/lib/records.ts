@@ -7,13 +7,14 @@ import { can } from "./roles";
 import { withoutSupportCodes } from "./without-codes";
 import { CASE_STUDY_REQUIRED_MESSAGE, isCaseStudyConcluded } from "./case-study";
 import { nextReviewProblem, reviewOnTime } from "./plan-lifecycle";
-import { brDay, dayFromInput, formatDateShort } from "./dates";
+import { brDay, dayEnd, dayFromInput, dayStart, formatDateShort } from "./dates";
 import { AUDIT_ACTION, auditEntry, recordChange } from "./audit";
 import { invalidateStudent } from "./invalidate";
 import { studentConsent } from "./consent";
 import { UserError } from "./user-error";
-import { OBJECTIVE_STATUS } from "./scale";
-import { LESSON_EDIT_DAYS, canChangeLesson, lessonDate, lessonProblems, missingAnswers, type SavedLesson } from "./lesson-log";
+import { OBJECTIVE_STATUS, type AeeSessionStatus } from "./scale";
+import { LESSON_EDIT_DAYS, asksAttendance, canChangeLesson, lessonDate, lessonProblems, missedLesson, missingAnswers, type SavedLesson } from "./lesson-log";
+import { saveAeeSession } from "./aee-sessions";
 import { stepsFor } from "./support-steps";
 import { validBnccCode } from "./bncc";
 import { buildObjectiveDescription } from "./objective";
@@ -40,6 +41,9 @@ export type DiaryEntryInput = {
   authorRole: string;
   /** Dia da aula (AAAA-MM-DD), até 30 dias para trás; sem ele, a aula é de hoje. */
   lessonDay?: string | null;
+  /** Frequência do AEE no mesmo envio (só quando o registro pergunta): realizado, falta ou cancelamento. */
+  attendance?: string | null;
+  reason?: string | null;
 };
 
 // As respostas de um registro de aula, conferidas: as mesmas regras ao registrar e ao corrigir.
@@ -47,7 +51,7 @@ async function lessonFields(studentId: string, input: DiaryEntryInput, now: Date
   const prisma = await db();
   const supportLevel = Math.round(Number(input.supportLevel));
   const authorRole = input.authorRole.trim().slice(0, 60);
-  const problems = lessonProblems({ participation: input.participation, supportLevel, criterionMet: input.criterionMet, authorRole, lessonDay: input.lessonDay }, now);
+  const problems = lessonProblems({ participation: input.participation, supportLevel, criterionMet: input.criterionMet, authorRole, lessonDay: input.lessonDay, attendance: input.attendance, reason: input.reason }, now);
   if (problems.length) throw new UserError(missingAnswers(problems.length), "invalid", problems);
   const objectiveId = input.objectiveId || null;
   const activityId = input.activityId || null;
@@ -73,17 +77,40 @@ async function lessonFields(studentId: string, input: DiaryEntryInput, now: Date
   };
 }
 
-export async function saveDiaryEntry(user: SessionUser, studentId: string, input: DiaryEntryInput) {
+/**
+ * Registra a aula e, quando o registro pergunta, a frequência do AEE do mesmo dia. Com falta ou
+ * cancelamento não houve aula: fica só a frequência, com o motivo.
+ */
+export async function saveDiaryEntry(user: SessionUser, studentId: string, input: DiaryEntryInput): Promise<{ objectiveId: string | null; attendance: AeeSessionStatus | null; day: string }> {
   const prisma = await db();
   await assertStudentTeam(user, studentId);
-  const fields = await lessonFields(studentId, input, new Date());
+  const attendance = input.attendance || null;
+  if (attendance && !asksAttendance(user.role, input.authorRole.trim())) {
+    throw new UserError("A frequência do AEE é registrada por quem escreve como professor(a) do AEE.", "forbidden");
+  }
+  const now = new Date();
+  if (missedLesson(attendance)) {
+    const problems = lessonProblems({ participation: "", supportLevel: Number.NaN, criterionMet: "", authorRole: input.authorRole, lessonDay: input.lessonDay, attendance, reason: input.reason }, now);
+    if (problems.length) throw new UserError(missingAnswers(problems.length), "invalid", problems);
+    const day = brDay(lessonDate(input.lessonDay, now) ?? now);
+    await saveAeeSession(user, studentId, { date: day, status: attendance, reason: input.reason ?? "", note: "" });
+    invalidateStudent(studentId);
+    return { objectiveId: null, attendance, day };
+  }
+  const fields = await lessonFields(studentId, input, now);
   const entry = await prisma.diaryEntry.create({ data: { studentId, ...fields, authorId: user.id, authorName: user.name } });
   if (fields.activityId) {
     await prisma.activity.update({ where: { id: fields.activityId }, data: { status: "aplicada" } });
   }
   await recordChange(user, studentId, AUDIT_ACTION.recorded, "Registro de aula");
+  const day = brDay(entry.date);
+  // Mais de uma aula no dia: o atendimento já realizado fica como está (com a observação de quem o registrou).
+  if (attendance === "realizado") {
+    const sameDay = await prisma.aeeSession.findFirst({ where: { studentId, date: { gte: dayStart(day), lte: dayEnd(day) } }, select: { status: true } });
+    if (sameDay?.status !== "realizado") await saveAeeSession(user, studentId, { date: day, status: "realizado", reason: "", note: "" });
+  }
   invalidateStudent(studentId);
-  return entry;
+  return { objectiveId: entry.objectiveId, attendance: attendance === "realizado" ? "realizado" : null, day };
 }
 
 const LESSON_LOCKED = `Só quem fez o registro pode corrigir ou excluir, até ${LESSON_EDIT_DAYS} dias depois de salvar.`;

@@ -53,6 +53,7 @@ export default async function DiaryEntryPage({ params }: { params: Promise<{ id:
           initialActivityId={entry.activityId ?? ""}
           initialObjectiveId={entry.objectiveId ?? ""}
           accountRole={entry.authorRole}
+          viewerRole={user.role}
           tips={{}}
           days={days}
           defaults={{

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition, type FormEvent, type Ref } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, LoaderCircle, NotebookPen, Plus, Save, Sprout, TrendingUp } from "lucide-react";
-import { CRITERION_MET, PARTICIPATION, SUPPORT_LEVELS } from "@/lib/scale";
+import { ArrowRight, CalendarX, Check, LoaderCircle, NotebookPen, Plus, Save, Sprout, TrendingUp } from "lucide-react";
+import { AEE_SESSION_STATUS, AEE_SESSION_STATUSES, CRITERION_MET, PARTICIPATION, SUPPORT_LEVELS, type AeeSessionStatus } from "@/lib/scale";
 import { roleLabel, rolesWith } from "@/lib/roles";
 import { RECOMMENDATION_OPTIONS, WHAT_WORKED_OPTIONS } from "@/lib/form-options";
-import { LESSON_DAYS_BACK, lessonOutcome, lessonProblems, missingAnswers, supportFromInput, type LessonOutcome, type LessonTip, type SavedLesson } from "@/lib/lesson-log";
+import { LESSON_DAYS_BACK, asksAttendance, lessonOutcome, lessonProblems, missedLesson, missingAnswers, supportFromInput, type LessonOutcome, type LessonTip, type SavedLesson } from "@/lib/lesson-log";
+import { isoToBr } from "@/lib/dates";
 import { VoiceNote } from "@/components/voice-note";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { Field, FieldError, FormResult, errorIdOf } from "@/components/form-kit";
@@ -22,6 +23,8 @@ const roleOptions = rolesWith("editRecord").map((value) => ({ value, label: role
 const NO_ANSWER = "Não foi possível confirmar o salvamento. Suas respostas foram mantidas. Confira o histórico antes de tentar novamente.";
 const FIELD_IDS: Record<string, string> = {
   lessonDay: "lessonDay",
+  attendance: "atendimento-realizado",
+  reason: "attendanceReason",
   participation: `participation-${participationChoices[0][0]}`,
   supportLevel: "supportLevel",
   criterionMet: `criterionMet-${criterionChoices[0][0]}`,
@@ -29,7 +32,8 @@ const FIELD_IDS: Record<string, string> = {
 };
 const invalidCls = "aria-invalid:border-coral";
 const DAY_CHOICES = [["hoje", "Hoje"], ["ontem", "Ontem"], ["outro", "Outro dia"]] as const;
-const dayChipCls = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand";
+const ATTENDANCE_CHOICES = AEE_SESSION_STATUSES.map((status) => [status, AEE_SESSION_STATUS[status].label] as const);
+const chipCls = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand";
 type DayChoice = (typeof DAY_CHOICES)[number][0];
 
 /** Ao corrigir: as respostas salvas, para o formulário reabrir como estava. */
@@ -45,7 +49,7 @@ export type LessonDefaults = {
 const fieldName = (target: EventTarget) => (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement ? target.name : "");
 
 export function DiaryForm({
-  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, tips, days, defaults,
+  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, viewerRole, tips, days, defaults,
 }: {
   saveAction: (formData: FormData) => Promise<ActionResult<SavedLesson>>;
   studentId: string;
@@ -55,6 +59,8 @@ export function DiaryForm({
   initialActivityId: string;
   initialObjectiveId: string;
   accountRole: string;
+  /** Perfil de quem está registrando: com a frequência do AEE, o registro pergunta pelo atendimento. */
+  viewerRole: string;
   /** O que tentar, deixado na última aula de cada objetivo ("" para sem objetivo do plano). */
   tips: Record<string, LessonTip>;
   /** Hoje, ontem e o dia mais antigo aceito (AAAA-MM-DD, dia de Brasília), vindos do servidor. */
@@ -75,6 +81,10 @@ export function DiaryForm({
   const [choosingRole, setChoosingRole] = useState(!accountRole);
   // O dia fica para a próxima aula: quem registra a de ontem costuma registrar mais de uma.
   const [dayChoice, setDayChoice] = useState<DayChoice>(defaults?.lessonDay.choice ?? "hoje");
+  // Frequência do AEE no mesmo envio (não ao corrigir: a frequência tem a página dela). Com falta, não houve aula.
+  const [attendance, setAttendance] = useState<AeeSessionStatus>("realizado");
+  const attendanceAsked = !defaults && asksAttendance(viewerRole, authorRole);
+  const missed = attendanceAsked && missedLesson(attendance);
   const selectedObjective = objectives.find((objective) => objective.id === objectiveId);
   const tip = tips[objectiveId];
 
@@ -105,6 +115,7 @@ export function DiaryForm({
 
   function anotherLesson() {
     setSaved(null);
+    setAttendance("realizado");
     setObjectiveId(initialObjectiveId);
     requestAnimationFrame(() => {
       const first = document.getElementById(objectives.length ? "objectiveId" : FIELD_IDS.participation);
@@ -123,6 +134,8 @@ export function DiaryForm({
       criterionMet: String(formData.get("criterionMet") ?? ""),
       authorRole: String(formData.get("authorRole") ?? ""),
       lessonDay: String(formData.get("lessonDay") ?? ""),
+      attendance: attendanceAsked ? attendance : null,
+      reason: String(formData.get("reason") ?? ""),
     });
     if (problems.length) {
       focusSummary.current = true;
@@ -167,16 +180,7 @@ export function DiaryForm({
           </h3>
           <fieldset aria-describedby={problemOf("lessonDay") ? errorIdOf("lessonDay") : undefined}>
             <legend className={labelCls}>Dia da aula</legend>
-            {/* Fichas como as de "O que ajudou": as três cabem numa linha também no celular. */}
-            <div className="flex flex-wrap gap-2">
-              {DAY_CHOICES.map(([value, label]) => (
-                <label key={value} className={`${dayChipCls} ${dayChoice === value ? "border-brand bg-brand-soft font-medium text-brand-strong" : "border-line bg-paper-raised text-ink hover:border-brand/50 hover:bg-brand-soft/40"}`}>
-                  <input id={`dia-${value}`} type="radio" name="lessonDayChoice" value={value} checked={dayChoice === value} onChange={() => setDayChoice(value)} className="sr-only" />
-                  {dayChoice === value ? <Check size={14} aria-hidden /> : null}
-                  {label}
-                </label>
-              ))}
-            </div>
+            <ChipGroup name="lessonDayChoice" idPrefix="dia" choices={DAY_CHOICES} value={dayChoice} onChange={setDayChoice} />
             {dayChoice === "outro" ? (
               <div className="mt-3">
                 <label htmlFor="lessonDay" className={labelCls}>Qual dia?</label>
@@ -194,7 +198,29 @@ export function DiaryForm({
             )}
             {problemOf("lessonDay") ? <FieldError id={errorIdOf("lessonDay")}>{problemOf("lessonDay")}</FieldError> : null}
           </fieldset>
-          {objectives.length ? (
+          {attendanceAsked ? (
+            <fieldset aria-describedby={problemOf("attendance") ? errorIdOf("attendance") : undefined}>
+              <legend className={labelCls}>Atendimento do AEE</legend>
+              <ChipGroup name="attendance" idPrefix="atendimento" choices={ATTENDANCE_CHOICES} value={attendance} onChange={setAttendance} />
+              {missed ? (
+                <div className="mt-3">
+                  <label htmlFor="attendanceReason" className={labelCls}>
+                    {attendance === "falta" ? "Motivo da falta" : "Motivo do cancelamento"}<span className="font-normal text-ink-soft"> (obrigatório)</span>
+                  </label>
+                  <input
+                    id="attendanceReason" name="reason" required maxLength={300}
+                    placeholder={attendance === "falta" ? "Ex.: consulta médica informada pela família" : "Ex.: reunião pedagógica no horário"}
+                    aria-invalid={problemOf("reason") ? true : undefined}
+                    aria-describedby={problemOf("reason") ? errorIdOf("reason") : undefined}
+                    className={`${inputCls} ${invalidCls}`}
+                  />
+                  {problemOf("reason") ? <FieldError id={errorIdOf("reason")}>{problemOf("reason")}</FieldError> : null}
+                </div>
+              ) : null}
+              {problemOf("attendance") ? <FieldError id={errorIdOf("attendance")}>{problemOf("attendance")}</FieldError> : null}
+            </fieldset>
+          ) : null}
+          {missed ? null : objectives.length ? (
             <Field id="objectiveId" label="Objetivo do plano" note="opcional">
               {(control) => (
                 <select {...control} name="objectiveId" value={objectiveId} onChange={(event) => setObjectiveId(event.target.value)} className={inputCls}>
@@ -209,12 +235,12 @@ export function DiaryForm({
             </p>
           )}
           {/* A aula começa de onde a anterior parou: o que ficou para tentar neste objetivo. */}
-          {tip ? (
+          {tip && !missed ? (
             <p data-ultima-aula className="rounded-xl bg-brand-soft p-3 text-sm leading-relaxed text-ink">
               <span className="font-medium">{tip.lead}: </span>{tip.text}
             </p>
           ) : null}
-          {activities.length > 0 ? (
+          {activities.length > 0 && !missed ? (
             <Field id="activityId" label="Atividade usada" note="opcional" hint="Se escolher uma atividade, ela será marcada como realizada ao salvar.">
               {(control) => (
                 <select {...control} name="activityId" value={activityId} onChange={(event) => setActivityId(event.target.value)} className={inputCls}>
@@ -226,6 +252,8 @@ export function DiaryForm({
           ) : null}
         </section>
 
+        {missed ? null : (
+        <>
         <section aria-labelledby="diary-step-2" className="space-y-4 rounded-2xl border border-line p-4 sm:p-5">
           <h3 id="diary-step-2" className="flex items-center gap-3 text-base font-semibold text-ink">
             <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">2</span>
@@ -263,6 +291,8 @@ export function DiaryForm({
             <MultiChoiceField name="recommendation" label="O que tentar no próximo encontro?" options={RECOMMENDATION_OPTIONS} defaultValue={defaults?.recommendation} />
           </div>
         </details>
+        </>
+        )}
 
         {choosingRole ? (
           <ChoiceField
@@ -304,7 +334,7 @@ export function DiaryForm({
         <p role="status" aria-live="polite" className="text-sm leading-relaxed text-brand-strong">{pending ? (defaults ? "Salvando a correção…" : "Salvando seu registro…") : null}</p>
         <button type="submit" disabled={pending} className={`${buttonCls("primary", "lg")} w-full disabled:cursor-wait sm:w-auto`}>
           {pending ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Save size={18} aria-hidden />}
-          {pending ? "Salvando…" : defaults ? "Salvar correção" : "Salvar registro"}
+          {pending ? "Salvando…" : missed ? (attendance === "falta" ? "Registrar a falta" : "Registrar o cancelamento") : defaults ? "Salvar correção" : "Salvar registro"}
         </button>
       </div>
     </form>
@@ -320,13 +350,24 @@ function SavedLessonCard({ headingRef, saved, objectiveLabel, studentId, student
   onAnother: () => void;
 }) {
   const outcome = saved.steps ? lessonOutcome(saved.steps) : null;
+  const missed = missedLesson(saved.attendance);
+  const day = saved.day ? isoToBr(saved.day) : "";
   return (
     <section aria-labelledby="registro-salvo" data-resultado-registro className="space-y-5">
       <div className="flex items-start gap-3">
-        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-green-soft text-green"><Sprout size={20} className="sprout-mark" /></span>
+        {missed ? (
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-soft"><CalendarX size={20} /></span>
+        ) : (
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-green-soft text-green"><Sprout size={20} className="sprout-mark" /></span>
+        )}
         <div className="min-w-0">
-          <h3 ref={headingRef} id="registro-salvo" tabIndex={-1} className="text-base font-semibold text-ink">Registro salvo</h3>
-          <p className="mt-0.5 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{objectiveLabel ?? "Sem objetivo do plano"}</p>
+          <h3 ref={headingRef} id="registro-salvo" tabIndex={-1} className="text-base font-semibold text-ink">
+            {missed ? (saved.attendance === "falta" ? "Falta registrada" : "Cancelamento registrado") : "Registro salvo"}
+          </h3>
+          <p className="mt-0.5 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
+            {missed ? `Atendimento do AEE de ${day}.` : objectiveLabel ?? "Sem objetivo do plano"}
+          </p>
+          {saved.attendance === "realizado" ? <p data-frequencia className="mt-1 text-sm text-ink">Atendimento do AEE de {day} marcado como realizado.</p> : null}
         </div>
       </div>
       {saved.steps ? (
@@ -338,9 +379,34 @@ function SavedLessonCard({ headingRef, saved, objectiveLabel, studentId, student
       <div className="flex flex-wrap gap-2">
         <Link href="/estudantes?acao=registrar" className={BUTTON_CLS.primary}><NotebookPen size={16} aria-hidden /> Registrar outro estudante</Link>
         <button type="button" onClick={onAnother} className={BUTTON_CLS.secondary}><Plus size={16} aria-hidden /> Outra aula de {studentName}</button>
-        <Link href={`/estudantes/${studentId}/linha-do-tempo`} className={BUTTON_CLS.quiet}><TrendingUp size={16} aria-hidden /> Ver evolução</Link>
+        {missed ? (
+          <Link href={`/estudantes/${studentId}/atendimentos-aee`} className={BUTTON_CLS.quiet}><CalendarX size={16} aria-hidden /> Ver a frequência</Link>
+        ) : (
+          <Link href={`/estudantes/${studentId}/linha-do-tempo`} className={BUTTON_CLS.quiet}><TrendingUp size={16} aria-hidden /> Ver evolução</Link>
+        )}
       </div>
     </section>
+  );
+}
+
+// Fichas de escolha única (dia da aula, atendimento): as opções cabem numa linha também no celular.
+function ChipGroup<T extends string>({ name, idPrefix, choices, value, onChange }: {
+  name: string;
+  idPrefix: string;
+  choices: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {choices.map(([option, label]) => (
+        <label key={option} className={`${chipCls} ${value === option ? "border-brand bg-brand-soft font-medium text-brand-strong" : "border-line bg-paper-raised text-ink hover:border-brand/50 hover:bg-brand-soft/40"}`}>
+          <input id={`${idPrefix}-${option}`} type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="sr-only" />
+          {value === option ? <Check size={14} aria-hidden /> : null}
+          {label}
+        </label>
+      ))}
+    </div>
   );
 }
 
