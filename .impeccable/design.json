@@ -951,6 +951,7 @@
       "**Do** mostrar listas em tabela (`.data-table`) com uma ação visível por linha e o resto no menu ⋯, filtros que aplicam sozinhos e chips removíveis; abaixo de 1280 px, cartões.",
       "**Do** usar o azul da marca para quantidade sem juízo nos gráficos e os sinais (lima, amarelo, laranja) só para estado, sempre com o valor também em texto.",
       "**Do** usar `StatusPill` para o estado de um dado, `StatusBadge` para a situação de um registro ou tarefa e `Badge` para rótulos e contagens.",
+      "**Do** comparar o placar do Painel com o início do período escolhido, em \"N de total\", e manter escola, período e Exportar numa barra só em todas as abas.",
       "**Do** garantir 44 px nos alvos de toque (botões, inclusive o pequeno pela área ampliada, links soltos ou em lista, chips que agem, abas, `summary`, botões de ícone; link dentro de frase fica de fora), contraste de 4.5:1 no texto e no placeholder (3:1 em gráficos), foco visível e nenhuma rolagem lateral a 320 px.",
       "**Do** dizer uma vez: rótulo no lugar de frase, seção vazia some, explicação de leitura atrás de \"Como ler\" (no máximo dois por tela; as definições de um grupo de cartões ficam num só); um nome por coisa em todas as telas; a mesma ação, o mesmo número e o mesmo total aparecem uma vez por tela (o botão do cabeçalho não volta no alerta nem em cada cartão).",
       "**Do** escrever para a família em palavras do dia a dia (\"com uma dica falada ou visual\"), nunca com a escala de 0 a 5 nem com códigos.",

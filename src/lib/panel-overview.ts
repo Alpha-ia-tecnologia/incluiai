@@ -38,11 +38,49 @@ export const LEGACY_ANCHORS: Readonly<Record<string, Exclude<PanelView, "geral">
 
 /** Registro recente: o contrário do aviso "sem registro" (menos de 14 dias, contados em dias de Brasília). */
 export const recentRecord = (lastRecord: Date | null, now: Date) => lastRecord !== null && daysBetween(brDay(lastRecord), brDay(now)) < RECORD_GAP_DAYS;
-/** A mesma janela, duas semanas antes: teve registro entre 14 e 27 dias atrás. Serve de comparação no placar do Painel. */
-export const recordInPreviousWindow = (dates: ReadonlyArray<Date>, now: Date) => dates.some((date) => {
-  const age = daysBetween(brDay(date), brDay(now));
-  return age >= RECORD_GAP_DAYS && age < 2 * RECORD_GAP_DAYS;
-});
+/** O que o placar do Painel precisa saber de cada estudante, com as datas. */
+export type ScoreFacts = {
+  /** Só o estudo concluído hoje, com a data da conclusão; `countsForCensus` segue a resposta do público da educação especial. */
+  study: { concludedAt: Date; countsForCensus: boolean } | null;
+  plans: ReadonlyArray<{ status: string; createdAt: Date; closedAt: Date | null }>;
+  records: ReadonlyArray<Date>;
+};
+export type Score = { censo: number; estudo: number; plano: number; registro: number };
+/** Os quatro números do placar, na ordem da tela e da planilha. */
+export const SCORE_CELLS: ReadonlyArray<{ key: keyof Score; label: string }> = [
+  { key: "censo", label: "Prontos para o Censo" },
+  { key: "estudo", label: "Com estudo de caso" },
+  { key: "plano", label: "Com plano ativo" },
+  { key: "registro", label: `Registro nos últimos ${RECORD_GAP_DAYS} dias` },
+];
+
+/**
+ * O placar num dia: só o que já era verdade naquele dia. Estudo concluído até ali;
+ * plano criado até ali e ainda não encerrado; registro nos 14 dias antes (dia de
+ * Brasília). O Censo conta estudo que vale para ele ou plano ativo, como hoje.
+ */
+export function scoreOn(students: ReadonlyArray<ScoreFacts>, day: Date): Score {
+  const score: Score = { censo: 0, estudo: 0, plano: 0, registro: 0 };
+  for (const student of students) {
+    const studied = Boolean(student.study && student.study.concludedAt <= day);
+    const planned = student.plans.some((plan) => plan.createdAt <= day && (plan.status === "ativo" || (plan.closedAt !== null && plan.closedAt > day)));
+    const recorded = student.records.some((date) => {
+      const age = daysBetween(brDay(date), brDay(day));
+      return age >= 0 && age < RECORD_GAP_DAYS;
+    });
+    if (studied) score.estudo += 1;
+    if (planned) score.plano += 1;
+    if (recorded) score.registro += 1;
+    if (planned || (studied && student.study?.countsForCensus)) score.censo += 1;
+  }
+  return score;
+}
+
+/** Quanto cada número mudou desde o início do período; sem início (todo o histórico), não há comparação. */
+export function scoreChange(now: Score, before: Score | null): Score | null {
+  if (!before) return null;
+  return { censo: now.censo - before.censo, estudo: now.estudo - before.estudo, plano: now.plano - before.plano, registro: now.registro - before.registro };
+}
 
 /** Uma escola precisa de ajuda quando 1 em cada 5 estudantes, ou mais, tem aviso (cada aviso já é um limite cruzado). */
 export const SCHOOL_HELP_SHARE = 0.2;

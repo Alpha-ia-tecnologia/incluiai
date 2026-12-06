@@ -98,8 +98,8 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
       <Question
         id="cobertura"
         title="Cobertura"
-        lead={<Lead value={q.coverage.censusBacked} of={o.students}>com registro de referência para o Censo</Lead>}
-        help={<>Estudo de caso concluído ou plano ativo (PAEE e PEI) na plataforma. {CENSUS_RULES[2]}</>}
+        lead="Em que passo da trilha cada estudante está."
+        help={<>Prontos para o Censo, no placar: estudo de caso concluído ou plano ativo (PAEE e PEI) na plataforma. {CENSUS_RULES[2]}</>}
         aside={nominal ? (
           <>
             <ListTitle>Falta um passo</ListTitle>

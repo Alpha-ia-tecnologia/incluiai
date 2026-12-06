@@ -439,6 +439,7 @@ Um ícone por conceito em toda a plataforma (lucide-react), num dicionário só,
 - **Border:** 1 px `line` (o cartão do Painel dispensa a borda dentro do quadro).
 - **Internal Padding:** 22 px (20 px no Painel e nas caixas do Início, 16 a 18 px no celular). Entram subindo 8 px em 260 ms, sem opacidade, só na tela.
 - **Caixa com cabeçalho** (Pendências, Desde ontem): cartão branco com o título (16 px) e a contagem numa faixa de cima, linhas separadas por `line` e "Mostrar mais" no pé.
+- **Placar do Painel** (`ScoreStrip`): quatro cartões baixos, 2 × 2 no celular, cada número em "N de total" (sem percentual) e comparado com o início do período, com seta e sem cor ("+2 desde 01/01", "igual desde 01/01"); com todo o histórico, só o número. Rótulo que quebra em duas linhas não desalinha o número dos vizinhos. A Cobertura abre sem número próprio (o placar já diz quantos estão prontos) e mostra a trilha passo a passo.
 - **Herói** (`PageHero`): faixa marinha com o personagem, título e ações; sem sobretítulo. Só no portal da família, nas telas da terapeuta e nas telas de aviso (`standalone`: erro, "não encontrado", carteirinha, endereço do município). As telas da equipe, inclusive Calendário e Banco de recursos, usam o cabeçalho comum.
 - **Estado vazio** (`EmptyState`): borda tracejada, ícone de 24 px num círculo azul-brisa de 48 px, título, dica e ação. O personagem entra no lugar do ícone só quando a tela pede acolhimento (família, terapeuta, jornada).
 
@@ -453,6 +454,7 @@ Um ícone por conceito em toda a plataforma (lucide-react), num dicionário só,
 - **Focus:** borda azul mais o Halo de Foco (160 ms).
 - **Select:** o `<select>` nativo, com a seta azul da plataforma (`--select-arrow`). **Escolhas** (rádio e caixa): linhas de 48 px que ficam azul-brisa com borda azul quando marcadas.
 - **Filtros de lista e do Painel** (`AutoFilterForm`): aplicam sozinhos ao mudar, sem botão "Filtrar".
+- **Barra do Painel**: uma só, igual em todas as abas: escola (só para a rede), período e, no fim, Exportar o que está na tela. O cabeçalho do Painel fica sem ações.
 - **Error / Disabled:** em formulário longo, todos os problemas de uma vez: `FormResult` no topo com links para os campos (o foco vai para ele) e a mensagem também no campo; desabilitado a 60%.
 - **Passos do formulário** (`FormSteps`): no estudo de caso, a lista de passos à esquerda, cada um com número (círculo de 24 px), nome e quantas perguntas têm resposta ("3/5"); completo vira ✓ em azul cheio, começado fica azul-brisa.
 - **Barra de salvar** (`save-bar`): a fileira de ações de um formulário longo, presa no rodapé enquanto o formulário está na tela.
@@ -500,6 +502,7 @@ A assinatura do produto (componente `SupportSteps`, `src/components/viz/support-
 - **Do** mostrar listas em tabela (`.data-table`) com uma ação visível por linha e o resto no menu ⋯, filtros que aplicam sozinhos e chips removíveis; abaixo de 1280 px, cartões.
 - **Do** usar o azul da marca para quantidade sem juízo nos gráficos e os sinais (lima, amarelo, laranja) só para estado, sempre com o valor também em texto.
 - **Do** usar `StatusPill` para o estado de um dado, `StatusBadge` para a situação de um registro ou tarefa e `Badge` para rótulos e contagens.
+- **Do** comparar o placar do Painel com o início do período escolhido, em "N de total", e manter escola, período e Exportar numa barra só em todas as abas.
 - **Do** garantir 44 px nos alvos de toque (botões, inclusive o pequeno pela área ampliada, links soltos ou em lista, chips que agem, abas, `summary`, botões de ícone; link dentro de frase fica de fora), contraste de 4.5:1 no texto e no placeholder (3:1 em gráficos), foco visível e nenhuma rolagem lateral a 320 px.
 - **Do** dizer uma vez: rótulo no lugar de frase, seção vazia some, explicação de leitura atrás de "Como ler" (no máximo dois por tela; as definições de um grupo de cartões ficam num só); um nome por coisa em todas as telas; a mesma ação, o mesmo número e o mesmo total aparecem uma vez por tela (o botão do cabeçalho não volta no alerta nem em cada cartão).
 - **Do** escrever para a família em palavras do dia a dia ("com uma dica falada ou visual"), nunca com a escala de 0 a 5 nem com códigos.

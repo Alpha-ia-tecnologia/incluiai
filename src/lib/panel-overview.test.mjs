@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, recordInPreviousWindow, schoolsNeedingHelp, trendGroupOf, trendGroupsSentence } from "./panel-overview.ts";
+import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, schoolsNeedingHelp, scoreChange, scoreOn, trendGroupOf, trendGroupsSentence } from "./panel-overview.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -64,12 +64,28 @@ test("frase dos degraus agregados, para o leitor de tela", () => {
   assert.equal(trendGroupsSentence([]), "Nenhum objetivo em acompanhamento.");
 });
 
-test("placar: registro na janela anterior (14 a 27 dias atrás), pelo dia de Brasília", () => {
+test("placar num dia: só conta o que já era verdade naquele dia", () => {
   const now = new Date("2026-12-03T15:00:00-03:00");
   const ago = (days) => new Date(now.getTime() - days * 86_400_000);
-  assert.equal(recordInPreviousWindow([ago(13)], now), false);
-  assert.equal(recordInPreviousWindow([ago(14)], now), true);
-  assert.equal(recordInPreviousWindow([ago(27)], now), true);
-  assert.equal(recordInPreviousWindow([ago(28), ago(2)], now), false);
-  assert.equal(recordInPreviousWindow([], now), false);
+  const students = [
+    // Estudo concluído há 40 dias (vale para o Censo) e plano ativo desde 60 dias.
+    { study: { concludedAt: ago(40), countsForCensus: true }, plans: [{ status: "ativo", createdAt: ago(60), closedAt: null }], records: [ago(2), ago(20)] },
+    // Estudo concluído há 5 dias que não vale para o Censo (em avaliação); sem plano.
+    { study: { concludedAt: ago(5), countsForCensus: false }, plans: [], records: [ago(16)] },
+    // Plano criado há 10 dias; um plano encerrado há 3 dias estava ativo antes.
+    { study: null, plans: [{ status: "ativo", createdAt: ago(10), closedAt: null }], records: [] },
+    { study: null, plans: [{ status: "encerrado", createdAt: ago(90), closedAt: ago(3) }], records: [ago(30)] },
+  ];
+  assert.deepEqual(scoreOn(students, now), { censo: 2, estudo: 2, plano: 2, registro: 1 });
+  // Há 30 dias: só o primeiro estudo, o primeiro plano e o que seria encerrado depois; só entram registros até aquele dia.
+  assert.deepEqual(scoreOn(students, ago(30)), { censo: 2, estudo: 1, plano: 2, registro: 1 });
+  // Registro conta nos 14 dias antes do dia, pelo dia de Brasília: há 3 dias, só o de 16 dias atrás; há 7, também o de 20.
+  assert.equal(scoreOn(students, ago(3)).registro, 1);
+  assert.equal(scoreOn(students, ago(7)).registro, 2);
+});
+
+test("placar: a diferença desde o início do período, e nenhuma quando o período não tem início", () => {
+  const now = { censo: 3, estudo: 2, plano: 4, registro: 1 };
+  assert.deepEqual(scoreChange(now, { censo: 1, estudo: 2, plano: 5, registro: 1 }), { censo: 2, estudo: 0, plano: -1, registro: 0 });
+  assert.equal(scoreChange(now, null), null);
 });

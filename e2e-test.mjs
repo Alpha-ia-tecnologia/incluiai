@@ -169,8 +169,10 @@ if (!ONLY_WAIT) {
       return {
         order: sections.map((item) => item.id).join(),
         titles: sections.map((item) => item.querySelector("h2")?.textContent.trim()).join("|"),
+        // A Cobertura não repete o primeiro número do placar; as outras perguntas abrem com "N de total".
         leads: sections.map((item) => /\d+ de \d+/.test(item.querySelector("h2 + p")?.textContent ?? "")),
-        totals: ["cobertura", "atencao"].map((id) => document.querySelector(`#${id} h2 + p`)?.textContent.match(/de (\d+)/)?.[1]),
+        totals: [document.querySelector('section[aria-label="Números principais"] > *')?.textContent.match(/de (\d+)/)?.[1], document.querySelector("#atencao h2 + p")?.textContent.match(/de (\d+)/)?.[1]],
+        score: [...document.querySelectorAll('section[aria-label="Números principais"] > *')].map((cell) => cell.textContent),
         students: document.querySelector('[data-testid="total-estudantes"]')?.textContent.match(/\d+/)?.[0],
         steps: document.querySelector('#funciona [data-trend-steps] [role="img"]')?.getAttribute("aria-label") ?? "",
         squares: document.querySelectorAll('#funciona [data-trend-steps] [role="img"] .size-full').length,
@@ -179,22 +181,35 @@ if (!ONLY_WAIT) {
         cards: document.querySelectorAll("main .dash-card").length,
       };
     });
-    check("painel: a visão geral responde, nesta ordem, cobertura, o que funciona e quem precisa de ajuda", overview.order === "cobertura,funciona,atencao" && overview.titles === "Cobertura|O que funciona|Estudantes que precisam de ajuda" && overview.leads.every(Boolean) && overview.current === "Visão geral" && overview.cards === 3, JSON.stringify(overview));
+    check("painel: a visão geral responde, nesta ordem, cobertura, o que funciona e quem precisa de ajuda", overview.order === "cobertura,funciona,atencao" && overview.titles === "Cobertura|O que funciona|Estudantes que precisam de ajuda" && overview.leads.join() === "false,true,true" && overview.current === "Visão geral" && overview.cards === 3, JSON.stringify(overview));
     check("painel: o que funciona mostra os objetivos em degraus, agrupados pela tendência", overview.steps.includes("objetivos em acompanhamento") && overview.squares > 0, overview.steps);
     check("painel: quem precisa de ajuda lista só estudantes com aviso", overview.flagged.every((text) => text.includes("aviso")), JSON.stringify(overview.flagged));
-    check("painel: cobertura e ajuda contam sobre o mesmo total de estudantes do recorte", overview.totals.every((value) => value && value === overview.students), JSON.stringify({ totals: overview.totals, students: overview.students }));
+    check("painel: placar e ajuda contam sobre o mesmo total de estudantes do recorte", overview.totals.every((value) => value && value === overview.students), JSON.stringify({ totals: overview.totals, students: overview.students }));
+    // V4: cada número do placar em "N de total", sem percentual, comparado com o início do período.
+    check("painel: o placar compara cada número com o início do período, sem percentual", overview.score.length === 4 && overview.score.every((text) => /\d+ de \d+/.test(text) && /desde \d{2}\/\d{2}/.test(text) && !text.includes("%")), JSON.stringify(overview.score));
+    // A 1280 px os quatro cartões ficam numa linha: rótulo de duas linhas não desce o número.
+    const numbers = await page.$$eval('section[aria-label="Números principais"] b', (items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    check("painel: os números do placar ficam na mesma altura", numbers.length === 4 && new Set(numbers).size === 1, JSON.stringify(numbers));
+    await page.goto(`${BASE}/painel?periodo=tudo`, { waitUntil: "networkidle2" });
+    const whole = await page.$$eval('section[aria-label="Números principais"] > *', (cells) => cells.map((cell) => cell.textContent));
+    check("painel: com todo o histórico não há início para comparar", whole.length === 4 && whole.every((text) => !text.includes("desde")), JSON.stringify(whole));
 
     const tabs = await page.$$eval('nav[aria-label="Vistas do painel"] a', (links) => links.map((link) => ({ label: link.textContent.trim(), href: link.getAttribute("href") })));
     const opened = [];
     for (const tab of tabs) {
       await page.goto(`${BASE}${tab.href}`, { waitUntil: "networkidle2" });
-      opened.push(await page.evaluate((label) => ({
-        label,
-        current: document.querySelector('nav[aria-label="Vistas do painel"] [aria-current="page"]')?.textContent.trim(),
-        title: document.querySelector("main h2")?.textContent.trim() ?? "",
-        view: new URLSearchParams(location.search).get("vista"),
-      }), tab.label));
+      opened.push(await page.evaluate((label) => {
+        const bar = document.querySelector("[data-recorte]");
+        return {
+          label,
+          current: document.querySelector('nav[aria-label="Vistas do painel"] [aria-current="page"]')?.textContent.trim(),
+          title: document.querySelector("main h2")?.textContent.trim() ?? "",
+          view: new URLSearchParams(location.search).get("vista"),
+          bar: Boolean(bar?.querySelector('nav[aria-label="Período"]') && [...bar.querySelectorAll("summary")].some((summary) => summary.textContent.includes("Exportar o painel"))),
+        };
+      }, tab.label));
     }
+    check("painel: uma barra só, com período e Exportar, em todas as abas", opened.length > 0 && opened.every((item) => item.bar), JSON.stringify(opened.map((item) => [item.label, item.bar])));
     check("painel: cada aba abre uma vista pelo próprio endereço", tabs.length === 6 && opened.every((item) => item.current === item.label && item.title) && opened[0].view === null && opened.slice(1).every((item) => item.view), JSON.stringify(opened));
 
     // A coordenação é da escola: o Painel e Escolas e turmas ficam na escola dela (o ?escola= de outra é conferido na seção da Secretaria).
@@ -228,6 +243,9 @@ if (!ONLY_WAIT) {
       phone.small.push(...found.small.map((item) => `${tab.label}: ${item}`));
     }
     check("painel no celular: as abas quebram linha, nada rola de lado", phone.scrolls.length === 0, phone.scrolls.join(", "));
+    await page.goto(`${BASE}/painel`, { waitUntil: "networkidle2" });
+    const grid = await page.$$eval('section[aria-label="Números principais"] > *', (cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().top)));
+    check("painel no celular: o placar em 2 × 2", grid.length === 4 && grid[0] === grid[1] && grid[2] === grid[3] && grid[2] > grid[0], JSON.stringify(grid));
     check("painel no celular: todo alvo com 44 px", phone.small.length === 0, phone.small.join(" | "));
 
     await page.goto(`${BASE}/configuracao-ia`, { waitUntil: "networkidle2" });

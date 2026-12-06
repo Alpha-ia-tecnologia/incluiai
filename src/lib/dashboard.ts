@@ -11,7 +11,7 @@ import { ALERTS, objectiveTrend, studentAlerts, type StudentAlert } from "./insi
 import { JOURNEY_STEPS, getStudentNextStep, journeyFacts } from "./student-journey";
 import { parseCaseStudy } from "./case-study";
 import { censusReference } from "./federal-guidance";
-import { recentRecord, recordInPreviousWindow, type SchoolAlerts } from "./panel-overview";
+import { recentRecord, scoreChange, scoreOn, type SchoolAlerts, type ScoreFacts } from "./panel-overview";
 import { stepsFor } from "./support-steps";
 import { parseJson, splitItems, readList } from "./format";
 import { aiProviders } from "./agents/capabilities";
@@ -128,7 +128,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       orderBy: { name: "asc" },
       include: {
         school: { select: { name: true } },
-        caseStudy: { select: { status: true, content: true } },
+        caseStudy: { select: { status: true, content: true, concludedAt: true, updatedAt: true } },
         profile: { select: { expressiveChannel: true, barriers: true, sensoryProfile: true, readingSupport: true, writingSupport: true } },
         plans: { include: { objectives: true } },
         reports: { where: { status: "validado" }, select: { validatedAt: true } },
@@ -188,6 +188,20 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
   // Visão geral: cobertura, o que funciona e onde a ajuda é necessária.
   const lastRecords = students.map((student) => student.diaryEntries.at(-1)?.date ?? null);
   const backed = students.map((student) => censusReference(student.caseStudy && { status: student.caseStudy.status, content: parseCaseStudy(student.caseStudy.content) }, Boolean(activePlanOf(student))).backed);
+  // Placar: o mesmo cálculo hoje e no início do período, para a diferença ser só o que mudou.
+  const scoreFacts: ScoreFacts[] = students.map((student) => {
+    const study = student.caseStudy?.status === "concluido" ? student.caseStudy : null;
+    return {
+      study: study && {
+        concludedAt: study.concludedAt ?? study.updatedAt,
+        countsForCensus: censusReference({ status: study.status, content: parseCaseStudy(study.content) }, false).backed,
+      },
+      plans: student.plans.map((plan) => ({ status: plan.status, createdAt: plan.createdAt, closedAt: plan.closedAt })),
+      records: student.diaryEntries.map((entry) => entry.date),
+    };
+  });
+  const scoreNow = scoreOn(scoreFacts, now);
+  const scoreBefore = start ? scoreOn(scoreFacts, start) : null;
   const coverageSteps = JOURNEY_STEPS.map((step) => ({
     key: step.key,
     label: step.label,
@@ -290,6 +304,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       start,
       now,
     },
+    score: { now: scoreNow, before: scoreBefore, change: scoreChange(scoreNow, scoreBefore), since: start },
     overview: {
       students: total,
       withAEE: total,
@@ -340,7 +355,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
         }),
     },
     questions: {
-      coverage: { steps: coverageSteps, censusBacked: backed.filter(Boolean).length, pending, recordsBefore: students.filter((student) => recordInPreviousWindow(student.diaryEntries.map((entry) => entry.date), now)).length },
+      coverage: { steps: coverageSteps, censusBacked: backed.filter(Boolean).length, pending },
       objectives: trendObjectives,
       schools: schoolAlerts,
     },

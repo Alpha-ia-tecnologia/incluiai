@@ -62,7 +62,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <>
       <span className="font-medium text-ink">{scope.schoolName ?? "Toda a rede"}</span>
       {o.students ? <> · <span data-testid="total-estudantes">{plural(o.students, "estudante", "estudantes")}</span> · {plural(o.schools, "escola", "escolas")} · {plural(o.classes, "turma", "turmas")}</> : null}
-      {view !== "geral" && o.students ? <span className="hidden print:inline"> · {PERIODS[period]}{scope.start ? ` (desde ${formatDate(scope.start)})` : ""}</span> : null}
+      {o.students ? <span className="hidden print:inline"> · {PERIODS[period]}{scope.start ? ` (desde ${formatDate(scope.start)})` : ""}</span> : null}
       {" "}· atualizado em {formatDateTime(scope.now)}
     </>
   );
@@ -76,10 +76,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Painel de indicadores" lede={lede} actions={exportMenu} />
+      <PageHeader title="Painel de indicadores" lede={lede} />
 
-      {(view !== "geral" && o.students) || scope.network ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
+      {/* Uma barra só, igual em todas as abas: escola (na rede), período e, no fim, Exportar o que está na tela. */}
+      {o.students || scope.network ? (
+        <div data-recorte className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
           {scope.network ? (
             <AutoFilterForm label="Recorte do painel" className="w-full sm:w-auto">
               {view !== "geral" ? <input type="hidden" name="vista" value={view} /> : null}
@@ -96,12 +97,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <button type="submit" className="sr-only">Ver</button>
             </AutoFilterForm>
           ) : null}
-          {view !== "geral" && o.students ? (
+          {o.students ? (
             <Segmented
               label="Período"
               items={(Object.keys(PERIODS) as DashboardPeriod[]).map((key) => ({ key, href: href({ periodo: key }), label: PERIOD_SHORT[key], current: key === period }))}
             />
           ) : null}
+          {exportMenu ? <div className="ml-auto">{exportMenu}</div> : null}
         </div>
       ) : null}
 
