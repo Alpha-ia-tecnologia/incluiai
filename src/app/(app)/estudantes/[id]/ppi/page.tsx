@@ -39,7 +39,7 @@ import { CLOSE_REASONS, reviewDeadline, reviewSummary, suggestedNextReview, type
 import { HatchedDonut, Legend, RingStat, segmentsOf } from "@/components/viz/charts";
 import { DataBoard, DataCard } from "@/components/viz/cards";
 import { ObjectiveScale } from "./objective-scale";
-import { lessonLogHref } from "@/lib/lesson-log";
+import { lastLessonTips, lessonLogHref, type LessonTip } from "@/lib/lesson-log";
 import { BUTTON_CLS, hintCls, inputCls, labelCls, textareaCls } from "@/components/form-styles";
 
 
@@ -232,7 +232,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const duaByObjective = plan.objectives
     .map((objective) => ({ objective, supports: dua.supports.filter((support) => (support.data.planLinks ?? []).some((link) => link.planId === plan.id && link.objectiveId === objective.id)) }))
     .filter((group) => group.supports.length);
-  const latestSupport = await latestSupportByObjective(id, plan.objectives.map((objective) => objective.id));
+  const { latest: latestSupport, tips } = await lessonsByObjective(id, plan.objectives.map((objective) => objective.id));
   const hasScale = plan.objectives.some((objective) => latestSupport.has(objective.id));
 
   const today = new Date();
@@ -364,6 +364,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           const markDone = markObjectiveStatus.bind(null, id, obj.id, "alcancado");
           const markReview = markObjectiveStatus.bind(null, id, obj.id, "em_revisao");
           const latest = latestSupport.get(obj.id);
+          const tip = tips.get(obj.id);
           return (
             <Card key={obj.id} id={`objetivo-${obj.id}`} className="scroll-mt-24">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -392,6 +393,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               ) : (
                 <p className="mt-3 text-sm text-ink-soft">Ainda sem registro de aula para este objetivo.</p>
               )}
+              {/* O que ficou para tentar: a próxima aula começa de onde a última parou. */}
+              {tip ? (
+                <p data-ultima-aula className="mt-4 max-w-xl rounded-xl bg-brand-soft p-3 text-sm leading-relaxed text-ink">
+                  <span className="font-medium">{tip.lead}: </span>{tip.text}
+                </p>
+              ) : null}
               {editable && obj.status === "ativo" ? (
                 <div className="mt-4 flex flex-wrap items-start gap-2">
                   <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}><NotebookPen size={16} aria-hidden /> Registrar aula<span className="sr-only">: {obj.action}</span></Link>
@@ -487,20 +494,21 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   );
 }
 
-async function latestSupportByObjective(studentId: string, objectiveIds: string[]): Promise<Map<string, { level: number; date: Date; count: number }>> {
+// Por objetivo: o apoio da última aula (com quantas houve) e o que ficou para tentar na seguinte.
+async function lessonsByObjective(studentId: string, objectiveIds: string[]): Promise<{ latest: Map<string, { level: number; date: Date; count: number }>; tips: Map<string, LessonTip> }> {
   const prisma = await db();
   const latest = new Map<string, { level: number; date: Date; count: number }>();
-  if (!objectiveIds.length) return latest;
+  if (!objectiveIds.length) return { latest, tips: new Map() };
   const entries = await prisma.diaryEntry.findMany({
     where: { studentId, objectiveId: { in: objectiveIds } },
-    select: { objectiveId: true, supportLevel: true, date: true },
+    select: { objectiveId: true, supportLevel: true, date: true, recommendation: true, authorName: true, authorRole: true },
     orderBy: { date: "asc" },
   });
   for (const entry of entries) {
     if (!entry.objectiveId) continue;
     latest.set(entry.objectiveId, { level: entry.supportLevel, date: entry.date, count: (latest.get(entry.objectiveId)?.count ?? 0) + 1 });
   }
-  return latest;
+  return { latest, tips: lastLessonTips(entries) };
 }
 
 

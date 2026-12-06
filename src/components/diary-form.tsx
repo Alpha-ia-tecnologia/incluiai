@@ -6,7 +6,7 @@ import { ArrowRight, Check, LoaderCircle, NotebookPen, Plus, Save, Sprout, Trend
 import { CRITERION_MET, PARTICIPATION, SUPPORT_LEVELS } from "@/lib/scale";
 import { roleLabel, rolesWith } from "@/lib/roles";
 import { RECOMMENDATION_OPTIONS, WHAT_WORKED_OPTIONS } from "@/lib/form-options";
-import { lessonOutcome, lessonProblems, missingAnswers, supportFromInput, type LessonOutcome, type SavedLesson } from "@/lib/lesson-log";
+import { lessonOutcome, lessonProblems, missingAnswers, supportFromInput, type LessonOutcome, type LessonTip, type SavedLesson } from "@/lib/lesson-log";
 import { VoiceNote } from "@/components/voice-note";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { Field, FieldError, FormResult, errorIdOf } from "@/components/form-kit";
@@ -30,7 +30,7 @@ const invalidCls = "aria-invalid:border-coral";
 const fieldName = (target: EventTarget) => (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement ? target.name : "");
 
 export function DiaryForm({
-  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole,
+  saveAction, studentId, studentName, objectives, activities, initialActivityId, initialObjectiveId, accountRole, tips,
 }: {
   saveAction: (formData: FormData) => Promise<ActionResult<SavedLesson>>;
   studentId: string;
@@ -40,6 +40,8 @@ export function DiaryForm({
   initialActivityId: string;
   initialObjectiveId: string;
   accountRole: string;
+  /** O que tentar, deixado na última aula de cada objetivo ("" para sem objetivo do plano). */
+  tips: Record<string, LessonTip>;
 }) {
   const savedRef = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -53,6 +55,7 @@ export function DiaryForm({
   const [authorRole, setAuthorRole] = useState(accountRole);
   const [choosingRole, setChoosingRole] = useState(!accountRole);
   const selectedObjective = objectives.find((objective) => objective.id === objectiveId);
+  const tip = tips[objectiveId];
 
   // O cartão entra numa transição: o foco vai para o título quando ele já está na página.
   useEffect(() => {
@@ -152,6 +155,12 @@ export function DiaryForm({
               Ainda não há um objetivo ativo. Você pode registrar a aula agora e <Link href={`/estudantes/${studentId}/ppi`} className="font-medium text-brand-strong underline underline-offset-4">preparar o plano depois</Link>.
             </p>
           )}
+          {/* A aula começa de onde a anterior parou: o que ficou para tentar neste objetivo. */}
+          {tip ? (
+            <p data-ultima-aula className="rounded-xl bg-brand-soft p-3 text-sm leading-relaxed text-ink">
+              <span className="font-medium">{tip.lead}: </span>{tip.text}
+            </p>
+          ) : null}
           {activities.length > 0 ? (
             <Field id="activityId" label="Atividade usada" note="opcional" hint="Se escolher uma atividade, ela será marcada como realizada ao salvar.">
               {(control) => (

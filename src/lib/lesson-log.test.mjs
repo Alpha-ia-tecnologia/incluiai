@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accountAuthorRole, defaultObjectiveId, lastRecordLabel, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
+import { accountAuthorRole, defaultObjectiveId, lastLessonTips, lastRecordLabel, lessonLogHref, lessonOutcome, lessonProblems, missingAnswers, objectiveLabels, supportFromInput } from "./lesson-log.ts";
 
 const objective = (id, fields = {}) => ({ id, action: "identificará seu nome entre 5 opções", condition: "com pista visual", criterion: "4 de 5 tentativas", dimension: "leitura", targetSupport: 1, ...fields });
 const at = (iso) => new Date(`${iso}T12:00:00-03:00`);
@@ -120,4 +120,32 @@ test("depois de salvar: meta alcançada quando o apoio de hoje chega à meta", (
   assert.equal(lessonOutcome(steps([1], null)).reached, false);
   assert.equal(lessonOutcome(steps([1], null)).goal, null);
   assert.equal(lessonOutcome(steps([])), null);
+});
+
+const lesson = (objectiveId, iso, fields = {}) => ({ objectiveId, date: at(iso), recommendation: null, authorName: null, authorRole: "professor_aee", ...fields });
+
+test("o que tentar: a dica da última aula de cada objetivo, com o dia e quem deu a aula", () => {
+  const tips = lastLessonTips([
+    lesson("a", "2026-11-05", { recommendation: "Manter 4 opções." }),
+    lesson("a", "2026-11-12", { recommendation: "Repetir a atividade com menos ajuda", authorName: "Prof.ª Beatriz (AEE)" }),
+    lesson(null, "2026-11-10", { recommendation: "Trabalhar em dupla", authorRole: "professor_sala" }),
+  ]);
+  assert.deepEqual(tips.get("a"), { lead: "Da última aula (12/11, Beatriz)", text: "repetir a atividade com menos ajuda" });
+  // Sem objetivo do plano, a chave é vazia; sem o nome gravado, vale o papel.
+  assert.deepEqual(tips.get(""), { lead: "Da última aula (10/11, Professor(a) da sala comum)", text: "trabalhar em dupla" });
+});
+
+test("o que tentar: a última aula sem dica não traz a de uma aula mais antiga", () => {
+  const tips = lastLessonTips([
+    lesson("a", "2026-11-12"),
+    lesson("a", "2026-11-05", { recommendation: "Manter 4 opções." }),
+    lesson("b", "2026-11-12", { recommendation: "  " }),
+  ]);
+  assert.equal(tips.has("a"), false);
+  assert.equal(tips.has("b"), false);
+});
+
+test("o que tentar: sigla no começo não vira minúscula", () => {
+  const tips = lastLessonTips([lesson("a", "2026-11-12", { recommendation: "PECS com duas figuras" })]);
+  assert.equal(tips.get("a").text, "PECS com duas figuras");
 });

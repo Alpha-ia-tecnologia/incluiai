@@ -6,7 +6,7 @@ import { DEMO_ACCOUNTS, DEMO_SCHOOL, DEMO_STUDENTS } from "./prisma/demo-data.mj
 import { RECOVERY_CODE_COUNT, totpAt } from "./src/lib/totp.ts";
 import { TEMPORARY_PASSWORD_PATTERN } from "./src/lib/accounts-core.ts";
 import { DEFAULT_MONITOR } from "./src/lib/census-core.ts";
-import { isoToBr } from "./src/lib/dates.ts";
+import { formatDateShort, isoToBr } from "./src/lib/dates.ts";
 import { censusFile } from "./src/lib/educacenso.fixture.mjs";
 import { firstName } from "./src/lib/format.ts";
 import { CARD_TOKEN_PATTERN } from "./src/lib/student-card-core.ts";
@@ -749,6 +749,15 @@ if (!ONLY_WAIT) {
       await page.click('input[name="criterionMet"][value="parcial"]');
       const note = `Teste E2E: objetivo vindo do plano. ${Date.now()}`;
       await page.type("#note", note);
+      // "O que tentar no próximo encontro", em Adicionar mais detalhes.
+      const tried = await page.evaluate(() => {
+        const group = [...document.querySelectorAll("fieldset")].find((item) => item.querySelector("legend")?.textContent.includes("O que tentar no próximo encontro"));
+        group?.closest("details")?.setAttribute("open", "");
+        const option = [...(group?.querySelectorAll("label") ?? [])].find((label) => label.textContent.trim() === "Trabalhar em dupla");
+        option?.click();
+        return Boolean(option);
+      });
+      check("registro: dá para deixar o que tentar no próximo encontro", tried);
       await clickByText(page, "Salvar registro");
       await until(page, (text) => document.querySelector("#historico-registros")?.textContent.includes(text), { timeout: 20000 }, note);
       const card = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text))?.textContent ?? "", note);
@@ -776,6 +785,14 @@ if (!ONLY_WAIT) {
       await until(page, () => document.activeElement?.id === "objectiveId", { timeout: 5000 });
       const again = await page.evaluate(() => ({ value: document.querySelector("#objectiveId")?.value, focus: document.activeElement?.id, participation: document.querySelector('input[name="participation"]:checked')?.value ?? null, card: Boolean(document.querySelector("[data-resultado-registro]")) }));
       check("registro salvo: 'Outra aula' volta ao formulário vazio, com um objetivo escolhido", Boolean(again.value) && again.focus === "objectiveId" && again.participation === null && !again.card, JSON.stringify(again));
+
+      // A aula seguinte começa de onde a anterior parou: no registro e no cartão do objetivo, no Plano.
+      const tip = `Da última aula (${formatDateShort(new Date())}, ${firstName(DEMO_ACCOUNTS.professor_aee.name)}): trabalhar em dupla`;
+      const formTip = await page.evaluate(() => document.querySelector("[data-ultima-aula]")?.textContent.trim() ?? "");
+      check("o que tentar: a aula seguinte do objetivo abre com a dica da última aula", again.value === wanted && formTip === tip, JSON.stringify({ formTip, tip, objective: again.value }));
+      await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
+      const cardTip = await page.evaluate((id) => document.querySelector(`#objetivo-${id} [data-ultima-aula]`)?.textContent.trim() ?? "", wanted);
+      check("o que tentar: o cartão do objetivo no Plano mostra a dica da última aula", cardTip === tip, JSON.stringify({ cardTip, tip }));
     }
     check("registro de aula sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();

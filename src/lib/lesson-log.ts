@@ -1,6 +1,7 @@
 import { CRITERION_MET, DIMENSIONS, PARTICIPATION, supportInfo } from "./scale.ts";
-import { isLinkedRole, isRole, roleGroup } from "./roles.ts";
-import { brDay, daysBetween } from "./dates.ts";
+import { isLinkedRole, isRole, roleGroup, roleLabel } from "./roles.ts";
+import { brDay, daysBetween, formatDateShort } from "./dates.ts";
+import { firstName } from "./format.ts";
 import type { Problem } from "./user-error.ts";
 import { reachedGoal, type SupportStepsData } from "./support-steps.ts";
 
@@ -91,6 +92,34 @@ export function lastRecordLabel(date: Date | null | undefined, now: Date = new D
   if (!date) return "Ainda sem registro";
   const days = daysBetween(brDay(date), brDay(now));
   return days <= 0 ? "Último registro hoje" : days === 1 ? "Último registro ontem" : `Último registro há ${days} dias`;
+}
+
+export type LessonTip = { lead: string; text: string };
+type TipSource = { objectiveId: string | null; date: Date; recommendation: string | null; authorName: string | null; authorRole: string };
+
+// Minúscula depois dos dois-pontos, menos em sigla ("PECS").
+const continueSentence = (text: string) => (/^\p{Lu}\p{Ll}/u.test(text) ? text.charAt(0).toLocaleLowerCase("pt-BR") + text.slice(1) : text);
+
+/**
+ * "O que tentar no próximo encontro" da última aula de cada objetivo (chave "" para sem objetivo do plano),
+ * para abrir a aula seguinte: "Da última aula (12/11, Beatriz): repetir com menos ajuda". Só quando a última
+ * aula deixou a dica; a de uma aula mais antiga já pode ter sido feita.
+ */
+export function lastLessonTips(entries: readonly TipSource[]): Map<string, LessonTip> {
+  const last = new Map<string, TipSource>();
+  for (const entry of entries) {
+    const key = entry.objectiveId ?? "";
+    const current = last.get(key);
+    if (!current || entry.date > current.date) last.set(key, entry);
+  }
+  const tips = new Map<string, LessonTip>();
+  for (const [key, entry] of last) {
+    const text = entry.recommendation?.trim();
+    if (!text) continue;
+    const author = entry.authorName ? firstName(entry.authorName) : roleLabel(entry.authorRole);
+    tips.set(key, { lead: `Da última aula (${formatDateShort(entry.date)}, ${author})`, text: continueSentence(text) });
+  }
+  return tips;
 }
 
 export type SavedLesson = { objectiveId: string | null; steps: SupportStepsData | null };
