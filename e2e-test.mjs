@@ -2601,6 +2601,67 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("rascunho automático: PAEE e PEI em passos", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    const planPath = `${await studentHref(page, DEMO_STUDENTS.dante.name)}/ppi`;
+    const BOX = "#completar-paee-pei";
+    const draftState = () => page.evaluate((box) => document.querySelector(`${box} [data-rascunho]`)?.dataset.rascunho ?? "", BOX);
+    const kept = () => until(page, (box) => document.querySelector(`${box} [data-rascunho]`)?.dataset.rascunho === "guardado", { timeout: 15000 }, BOX);
+    const openBox = () => page.evaluate((box) => { document.querySelector(box).open = true; }, BOX);
+    const teacher = "#editar-aee-teacher";
+    const toEnd = (input) => { input.scrollIntoView({ block: "center" }); input.focus(); input.setSelectionRange(input.value.length, input.value.length); };
+    await page.goto(`${BASE}${planPath}`, { waitUntil: "networkidle2" });
+    const steps = await page.evaluate((box) => ({
+      links: [...document.querySelectorAll(`${box} nav[aria-label="Partes do PAEE e do PEI"] a`)].map((link) => link.getAttribute("href")),
+      targets: ["editar-censo", "editar-paee", "editar-pei", "editar-equipe"].every((id) => document.querySelector(`${box} #${id}`)),
+    }), BOX);
+    check("PAEE e PEI: em passos, como o estudo de caso (Censo, PAEE, PEI e equipe)",
+      steps.links.join(" ") === "#editar-censo #editar-paee #editar-pei #editar-equipe" && steps.targets, JSON.stringify(steps));
+
+    await openBox();
+    const original = await page.$eval(teacher, (input) => input.value);
+    const typed = ` rascunho ${Date.now().toString(36)}`;
+    await page.$eval(teacher, toEnd);
+    await page.type(teacher, typed);
+    check("PAEE e PEI: o que se escreve é guardado sozinho, sem apertar Salvar", Boolean(await kept()), await draftState());
+
+    await page.goto(`${BASE}${planPath}`, { waitUntil: "networkidle2" });
+    const back = await page.evaluate((box, field) => ({
+      open: document.querySelector(box)?.open ?? false,
+      value: document.querySelector(field)?.value ?? "",
+      notice: document.querySelector(`${box} [data-rascunho-restaurado]`)?.textContent ?? "",
+    }), BOX, teacher);
+    check("PAEE e PEI: ao voltar, o formulário já vem aberto, com o texto e o aviso de que não foi salvo",
+      back.open && back.value === `${original}${typed}`.trim() && back.notice.includes("Você continua de onde parou"), JSON.stringify(back));
+
+    await clickByText(page, "Descartar o rascunho");
+    await until(page, () => !document.querySelector("[data-rascunho-restaurado]"), { timeout: 15000 });
+    await settle(page);
+    check("PAEE e PEI: descartar volta ao que estava salvo", (await page.$eval(teacher, (input) => input.value)) === original);
+
+    // Digitar e apagar deixa tudo como estava: não há o que guardar.
+    await openBox();
+    await page.$eval(teacher, toEnd);
+    await page.type(teacher, "x");
+    await page.keyboard.press("Backspace");
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    check("PAEE e PEI: digitar e apagar não cria rascunho", (await draftState()) === "quieto", await draftState());
+
+    // Salvar de verdade apaga o rascunho, e a linha de "guardado" some.
+    const revised = " (revisado)";
+    await page.type(teacher, revised);
+    await kept();
+    await clickByText(page, "Salvar o PAEE e o PEI");
+    const quiet = await until(page, (box) => document.querySelector(`${box} [data-rascunho]`)?.dataset.rascunho === "quieto", { timeout: 20000 }, BOX);
+    check("PAEE e PEI: depois de salvar, não diz mais que há rascunho guardado", Boolean(quiet), await draftState());
+    await page.goto(`${BASE}${planPath}`, { waitUntil: "networkidle2" });
+    const saved = await page.evaluate((box, field) => ({ notice: Boolean(document.querySelector(`${box} [data-rascunho-restaurado]`)), value: document.querySelector(field)?.value ?? "" }), BOX, teacher);
+    check("PAEE e PEI: salvar de verdade grava e apaga o rascunho", !saved.notice && saved.value === `${original}${revised}`.trim(), JSON.stringify(saved));
+    check("PAEE e PEI: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("avisos", async () => {
     const NOTE = `Foi ao parque com o avô (${Date.now()}).`;
     const family = await newSession();

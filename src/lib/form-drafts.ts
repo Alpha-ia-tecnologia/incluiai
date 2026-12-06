@@ -8,13 +8,16 @@ export type SavedDraft = { fields: DraftFields; updatedAt: Date };
 
 const staleBefore = (now: Date) => new Date(now.getTime() - DRAFT_MAX_AGE_DAYS * 24 * 60 * 60 * 1000);
 
-/** O rascunho da pessoa para este estudante e formulário; o esquecido há mais de 30 dias é apagado. */
-export async function loadDraft(user: SessionUser, studentId: string, kind: DraftKind): Promise<SavedDraft | null> {
+/**
+ * O rascunho da pessoa para este estudante e formulário. O esquecido há mais de 30 dias, ou de antes do
+ * registro atual (`since`: um plano que começou depois dele), é apagado.
+ */
+export async function loadDraft(user: SessionUser, studentId: string, kind: DraftKind, since: Date | null = null): Promise<SavedDraft | null> {
   if (!can(user.role, "editRecord")) return null;
   const prisma = await db();
   const draft = await prisma.formDraft.findUnique({ where: { userId_studentId_kind: { userId: user.id, studentId, kind } } });
   if (!draft) return null;
-  if (draftIsStale(draft.updatedAt)) {
+  if (draftIsStale(draft.updatedAt, new Date(), since)) {
     await prisma.formDraft.deleteMany({ where: { id: draft.id } });
     return null;
   }

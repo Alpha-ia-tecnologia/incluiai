@@ -17,11 +17,20 @@ import { CASE_STUDY_REQUIRED_MESSAGE, isCaseStudyConcluded, parseCaseStudy } fro
 import { PlanProposalSchema, type CaseAnalysis, type PlanProposal } from "@/lib/agents/schemas";
 import type { TraceStep } from "@/lib/agents/types";
 import { DEADLINE_WEEKS, INITIAL_SITUATION_OPTIONS } from "@/lib/form-options";
-import { PAEE_ITEMS, PEI_ITEMS, PLAN_FIELD_LABEL, censusDifferences, mergeProposalDefaults, missingCount, missingPlanItems, planDefaultsFromCaseStudy, type CensusDifference, type PlanDocuments, type PlanItem } from "@/lib/plan-documents";
+import { PAEE_ITEMS, PEI_ITEMS, PLAN_FIELD_LABEL, censusDifferences, mergeProposalDefaults, missingCount, missingPlanItems, planDefaultsFromCaseStudy, planDocumentsFromForm, type CensusDifference, type PlanDocuments, type PlanItem } from "@/lib/plan-documents";
 import { censusMetaOf } from "@/lib/census";
 import { PLAN_RULES } from "@/lib/federal-guidance";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { PlanDocumentFields } from "@/components/plan-document-fields";
+import { FormSteps } from "@/components/form-steps";
+import { DraftAutosave } from "@/components/draft-autosave";
+import { DraftRestored } from "@/components/draft-restored";
+import { discardFormDraft, saveFormDraft } from "@/actions/form-draft";
+import { loadDraft } from "@/lib/form-drafts";
+import { draftReader } from "@/lib/form-draft";
+import { newPlanSteps, planDocumentSteps } from "@/lib/plan-steps";
+import { changedSince } from "@/lib/audit";
+import { PLAN_DOCUMENTS_DETAIL } from "@/lib/records";
 import { PageHeader, Card, SectionTitle, Badge, StatusBadge, SupportPill, AIDisclaimer } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { PendingButton } from "@/components/pending-button";
@@ -106,9 +115,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
   if (!plan) {
     const create = createPlan.bind(null, id);
-    const [draft, student] = await Promise.all([
+    const [draft, student, typed] = await Promise.all([
       prisma.planDraft.findUnique({ where: { studentId: id } }),
       prisma.student.findUniqueOrThrow({ where: { id }, select: { name: true, profile: { select: { id: true } }, caseStudy: { select: { id: true, status: true, content: true } } } }),
+      // O rascunho automático do plano novo; o de antes do último plano já não vale.
+      loadDraft(viewer, id, "plano", plans[0]?.createdAt ?? null),
     ]);
     if (!isCaseStudyConcluded(student.caseStudy)) {
       return (
@@ -134,38 +145,59 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     const caseDefaults = planDefaultsFromCaseStudy(parseCaseStudy(student.caseStudy?.content), teachingContext(viewer.role) === "aee" ? viewer.name : null);
     // O plano seguinte começa do anterior: os objetivos que ficaram abertos, com os mantidos já marcados.
     const carried = pastPlans[0] ? carriedObjectives(pastPlans[0].objectives) : [];
+    // Com rascunho, o formulário volta como a pessoa deixou.
+    const typedRead = typed ? draftReader(typed.fields) : null;
+    const documents = typedRead ? planDocumentsFromForm(typedRead.get) : caseDefaults;
+    const initialSituation = typedRead?.get("initialSituation") ?? "";
+    const carryChosen = typedRead ? new Set(typedRead.getAll("carry")) : null;
+    const carryChecked = (objective: (typeof carried)[number]) => (carryChosen ? carryChosen.has(objective.id) : objective.checked);
+    const reviewDate = typedRead?.get("reviewDate") ?? "";
+    const newSteps = newPlanSteps("novo", {
+      initialSituation,
+      carry: carried.length ? { chosen: carried.filter(carryChecked).length, total: carried.length } : null,
+      reviewDate,
+      documents,
+    });
     const manualForm = (
-        <Card className="max-w-2xl">
+      <div className="grid min-w-0 max-w-2xl gap-6 xl:max-w-none xl:grid-cols-[minmax(0,42rem)_15rem]">
+        <FormSteps label="Partes do plano" title="Passos do plano" steps={newSteps} className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block" />
+        <Card className="min-w-0 xl:col-start-1 xl:row-start-1">
           <SectionTitle>{draft ? "Preencher o plano do zero" : "Comece o plano do estudante"}</SectionTitle>
           <p className={`${hintCls} mb-5`}>Campos com * são obrigatórios.</p>
-          <ActionForm action={create}>
+          {typed ? <DraftRestored savedAt={typed.updatedAt} discard={discardFormDraft.bind(null, id, "plano", `/estudantes/${id}/ppi`)} /> : null}
+          {/* Descartado, o rascunho some e o formulário recomeça do que a página propõe. */}
+          <ActionForm key={typed ? "rascunho" : "proposto"} action={create}>
             <div className="space-y-6">
-              <MultiChoiceField name="initialSituation" label="O que o estudante já consegue fazer? *" options={INITIAL_SITUATION_OPTIONS} required hint="Marque o que se aplica e use Outro para acrescentar." />
+              <div id="novo-situacao" className="scroll-mt-6">
+                <MultiChoiceField name="initialSituation" label="O que o estudante já consegue fazer? *" options={INITIAL_SITUATION_OPTIONS} defaultValue={initialSituation} required hint="Marque o que se aplica e use Outro para acrescentar." />
+              </div>
               {carried.length ? (
-                <fieldset className="min-w-0" aria-describedby="carry-hint">
+                <fieldset id="novo-trazer" className="min-w-0 scroll-mt-6" aria-describedby="carry-hint">
                   <legend className={labelCls}>Trazer do plano anterior</legend>
                   <p id="carry-hint" className={hintCls}>Os objetivos que ficaram abertos. Os mantidos na revisão já vêm marcados; cada um recomeça do apoio da última aula.</p>
                   <div className="grid gap-2">
                     {carried.map((objective) => (
                       <label key={objective.id} className={`${choiceCls} items-start`}>
-                        <input type="checkbox" name="carry" value={objective.id} defaultChecked={objective.checked} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
+                        <input type="checkbox" name="carry" value={objective.id} defaultChecked={carryChecked(objective)} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
                         <span className="min-w-0 leading-relaxed">{withoutSupportCodes(objective.description)}</span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
               ) : null}
-              <PlanDocumentFields idPrefix="novo" defaults={caseDefaults} />
-              <div>
+              <PlanDocumentFields idPrefix="novo" defaults={documents} />
+              <div id="novo-revisao" className="scroll-mt-6">
                 <label htmlFor="reviewDate" className={labelCls}>Quando a equipe vai revisar este plano? *</label>
-                <input id="reviewDate" name="reviewDate" type="date" required className={inputCls} />
+                <input id="reviewDate" name="reviewDate" type="date" required defaultValue={reviewDate} className={inputCls} />
               </div>
               <div className="save-bar flex flex-wrap items-center gap-3">
+                <DraftAutosave save={saveFormDraft.bind(null, id, "plano")} savedAt={typed ? typed.updatedAt.toISOString() : null} />
                 <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o plano…"><Save size={16} aria-hidden /> Salvar plano e definir objetivos</PendingButton>
               </div>
             </div>
           </ActionForm>
         </Card>
+      </div>
     );
 
     if (draft) {
@@ -197,8 +229,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             aiOn={aiOn}
             documentDefaults={caseDefaults}
           />
-          <details className="mt-6 max-w-2xl">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-brand-strong">Prefere preencher o plano do zero?</summary>
+          <details className="mt-6" open={Boolean(typed)}>
+            <summary className="min-h-11 max-w-2xl cursor-pointer py-3 text-sm font-medium text-brand-strong">Prefere preencher o plano do zero?</summary>
             <div className="mt-3">{manualForm}</div>
           </details>
           <PastPlans plans={pastPlans} />
@@ -261,6 +293,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const studentRecord = await prisma.student.findUniqueOrThrow({ where: { id }, select: { census: true, caseStudy: { select: { content: true } } } });
   const differences = censusDifferences(plan, censusMetaOf(studentRecord.census));
   const suggested = planDefaultsFromCaseStudy(parseCaseStudy(studentRecord.caseStudy?.content));
+  // "Completar o PAEE e o PEI" com o rascunho automático da pessoa, se houver (o de um plano anterior não vale).
+  const typedDocuments = editable ? await loadDraft(viewer, id, "plano-documentos", plan.createdAt) : null;
+  const savedLater = typedDocuments ? await changedSince(id, PLAN_DOCUMENTS_DETAIL, typedDocuments.updatedAt) : null;
+  const documentValues: Partial<PlanDocuments> = typedDocuments
+    ? planDocumentsFromForm(draftReader(typedDocuments.fields).get)
+    : { ...plan, aeeServices: plan.aeeServices ?? suggested.aeeServices ?? null, assessmentAccessibility: plan.assessmentAccessibility ?? suggested.assessmentAccessibility ?? null };
   const reviews = reviewSummary(plan.reviews);
   const hasActiveObjectives = plan.objectives.some((objective) => objective.status === "ativo");
   const dua = { supports: can.edit ? await listStudentSupports(viewer, id) : [], canPlan: can.dua };
@@ -419,15 +457,31 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <PlanDocumentCard id="pei" title="PEI" norm="art. 11" teacherLabel={PLAN_FIELD_LABEL.regularTeacher} teacher={plan.regularTeacher} items={PEI_ITEMS} plan={plan} missing={missing.pei} showMissing={editable} differences={differences} />
       </div>
       {editable ? (
-        <details id="completar-paee-pei" className="mb-6 max-w-3xl scroll-mt-6 rounded-2xl border border-line p-4">
+        <details id="completar-paee-pei" open={Boolean(typedDocuments)} className="mb-6 max-w-3xl scroll-mt-6 rounded-2xl border border-line p-4 xl:max-w-5xl">
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 py-2 text-sm font-medium text-brand-strong">
             <FilePen size={16} aria-hidden /> {missingTotal ? "Completar o PAEE e o PEI" : "Editar o PAEE e o PEI"}
             {missingTotal ? <Badge tone="mid">{missingTotal} a registrar</Badge> : null}
           </summary>
-          <ActionForm action={updateDocuments} className="mt-4 flex flex-col gap-5">
-            <PlanDocumentFields idPrefix="editar" defaults={{ ...plan, aeeServices: plan.aeeServices ?? suggested.aeeServices ?? null, assessmentAccessibility: plan.assessmentAccessibility ?? suggested.assessmentAccessibility ?? null }} />
-            <div className="save-bar flex flex-wrap items-center gap-3"><PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o PAEE e o PEI…"><Save size={16} aria-hidden /> Salvar o PAEE e o PEI</PendingButton></div>
-          </ActionForm>
+          <div className="mt-4 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
+            <FormSteps label="Partes do PAEE e do PEI" title="Passos do PAEE e do PEI" steps={planDocumentSteps("editar", documentValues)} className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block" />
+            <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+              {typedDocuments ? (
+                <DraftRestored
+                  savedAt={typedDocuments.updatedAt}
+                  newer={savedLater}
+                  discard={discardFormDraft.bind(null, id, "plano-documentos", `/estudantes/${id}/ppi`)}
+                />
+              ) : null}
+              {/* Descartado ou salvo, o rascunho some e o formulário recomeça do que está salvo. */}
+              <ActionForm key={typedDocuments ? "rascunho" : "salvo"} action={updateDocuments} className="flex flex-col gap-5">
+                <PlanDocumentFields idPrefix="editar" defaults={documentValues} />
+                <div className="save-bar flex flex-wrap items-center gap-3">
+                  <DraftAutosave save={saveFormDraft.bind(null, id, "plano-documentos")} savedAt={typedDocuments ? typedDocuments.updatedAt.toISOString() : null} />
+                  <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o PAEE e o PEI…"><Save size={16} aria-hidden /> Salvar o PAEE e o PEI</PendingButton>
+                </div>
+              </ActionForm>
+            </div>
+          </div>
         </details>
       ) : null}
 

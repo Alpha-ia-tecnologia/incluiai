@@ -52,7 +52,9 @@ export function draftReader(fields: DraftFields) {
   };
 }
 
-export const draftIsStale = (updatedAt: Date, now: Date = new Date()) => now.getTime() - updatedAt.getTime() > DRAFT_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+/** Rascunho velho: esquecido há mais de 30 dias, ou de antes do registro atual (`since`: o plano que começou depois dele). */
+export const draftIsStale = (updatedAt: Date, now: Date = new Date(), since: Date | null = null) =>
+  now.getTime() - updatedAt.getTime() > DRAFT_MAX_AGE_DAYS * 24 * 60 * 60 * 1000 || (since !== null && updatedAt < since);
 
 export const DRAFT_TEXT = {
   saved: (time: string) => `Guardado automaticamente às ${time}.`,

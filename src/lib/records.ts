@@ -400,13 +400,16 @@ export async function adjustPlanObjective(user: SessionUser, studentId: string, 
 }
 
 // Planos anteriores à orientação do INEP não tinham autoria nem todo o conteúdo mínimo.
+/** O que o registro de acesso diz quando o PAEE e o PEI são salvos (o rascunho do formulário confere quem salvou depois). */
+export const PLAN_DOCUMENTS_DETAIL = "PAEE e PEI do plano de ensino";
+
 export async function savePlanDocuments(user: SessionUser, studentId: string, planId: string, documents: PlanDocuments) {
   const prisma = await db();
   await assertStudentTeam(user, studentId);
   const plan = await prisma.plan.findFirst({ where: { id: planId, studentId, status: "ativo" }, select: { id: true } });
   if (!plan) throw new UserError("Plano ativo não encontrado para este estudante.", "not_found");
   await prisma.plan.update({ where: { id: plan.id }, data: documents });
-  await recordChange(user, studentId, AUDIT_ACTION.edited, "PAEE e PEI do plano de ensino");
+  await recordChange(user, studentId, AUDIT_ACTION.edited, PLAN_DOCUMENTS_DETAIL);
   invalidateStudent(studentId);
   revalidatePath("/dossie");
 }

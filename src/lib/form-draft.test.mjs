@@ -44,6 +44,14 @@ test("rascunho esquecido há mais de 30 dias não volta (e é apagado)", () => {
   assert.equal(draftIsStale(new Date(now.getTime() - 31 * DAY), now), true);
 });
 
+test("rascunho de antes do registro atual (outro plano começou depois) não volta", () => {
+  const now = new Date("2026-12-06T12:00:00Z");
+  const planStarted = new Date("2026-12-05T09:00:00Z");
+  assert.equal(draftIsStale(new Date("2026-12-04T18:00:00Z"), now, planStarted), true);
+  assert.equal(draftIsStale(new Date("2026-12-05T10:00:00Z"), now, planStarted), false);
+  assert.equal(draftIsStale(new Date("2026-12-04T18:00:00Z"), now, null), false);
+});
+
 test("o que o rascunho diz: guardado, guardando, sem conexão e o aviso ao voltar", () => {
   assert.equal(DRAFT_TEXT.saved("14:32"), "Guardado automaticamente às 14:32.");
   assert.equal(DRAFT_TEXT.saving, "Guardando…");

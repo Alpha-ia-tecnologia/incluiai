@@ -48,16 +48,26 @@ export function DraftAutosave({ save, savedAt }: { save: SaveDraft; savedAt: str
     const changed = () => autosave.changed();
     const submitted = () => autosave.submitted();
     const online = () => void autosave.online();
+    // Salvou sem sair da página: o ActionForm recomeça o formulário do que está salvo. O evento vem antes
+    // de os campos voltarem, por isso a leitura espera a vez seguinte.
+    let afterReset: ReturnType<typeof setTimeout> | undefined;
+    const reset = () => {
+      clearTimeout(afterReset);
+      afterReset = setTimeout(() => autosave.reset(), 0);
+    };
     const leaving = (event: BeforeUnloadEvent) => {
       if (autosave.leaving()) event.preventDefault();
     };
     element.addEventListener("input", changed);
     element.addEventListener("change", changed);
     element.addEventListener("submit", submitted, true);
+    element.addEventListener("reset", reset);
     window.addEventListener("online", online);
     window.addEventListener("beforeunload", leaving);
     return () => {
       autosave.stop();
+      clearTimeout(afterReset);
+      element.removeEventListener("reset", reset);
       element.removeEventListener("input", changed);
       element.removeEventListener("change", changed);
       element.removeEventListener("submit", submitted, true);

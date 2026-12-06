@@ -125,3 +125,18 @@ test("o que muda enquanto guarda fica para a próxima vez", async () => {
   assert.deepEqual(sent.at(-1), { queixa: ["ABC"] });
   assert.deepEqual(autosave.getSnapshot(), { kind: "guardado", at: "2026-12-06T12:02:00.000Z" });
 });
+
+test("salvo de verdade sem sair da página (o formulário recomeça): a linha do rascunho some", async () => {
+  const { autosave, sent, flush, type, form } = setup();
+  type("AB");
+  await flush();
+  assert.equal(autosave.getSnapshot().kind, "guardado");
+  autosave.submitted();
+  form.fields = { queixa: ["AB salvo"] };
+  autosave.reset();
+  assert.deepEqual(autosave.getSnapshot(), { kind: "quieto" });
+  assert.equal(autosave.leaving(), false);
+  autosave.changed();
+  await flush();
+  assert.equal(sent.length, 1);
+});

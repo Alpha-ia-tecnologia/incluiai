@@ -1,6 +1,7 @@
 import { MultiChoiceField } from "@/components/choice-field";
 import { inputCls, labelCls } from "@/components/form-styles";
 import { PLAN_FIELDS, type PlanDocuments, type PlanField } from "@/lib/plan-documents";
+import { planPartId } from "@/lib/plan-steps";
 
 const legendCls = "px-1 text-sm font-semibold text-ink";
 
@@ -23,19 +24,20 @@ export function PlanDocumentFields({ idPrefix, defaults = {} }: { idPrefix: stri
   const census = (field: PlanField) => "census" in field && field.census;
   return (
     <div className="grid min-w-0 gap-5">
-      <fieldset className="grid min-w-0 gap-5 rounded-2xl border border-brand/30 bg-brand-soft/30 p-4">
+      {/* Cada parte é um passo do formulário (lib/plan-steps.ts): o id é o destino do link. */}
+      <fieldset id={planPartId(idPrefix, "censo")} className="grid min-w-0 scroll-mt-6 gap-5 rounded-2xl border border-brand/30 bg-brand-soft/30 p-4">
         <legend className={legendCls}>Declarado no Censo Escolar <span className="font-normal text-ink-soft">· PEI, art. 11, I e II</span></legend>
         {group(census)}
       </fieldset>
-      <fieldset className="grid min-w-0 gap-5 rounded-2xl border border-line p-4">
+      <fieldset id={planPartId(idPrefix, "paee")} className="grid min-w-0 scroll-mt-6 gap-5 rounded-2xl border border-line p-4">
         <legend className={legendCls}>PAEE <span className="font-normal text-ink-soft">· Portaria, art. 10</span></legend>
         {group((field) => field.part === "paee" && !census(field))}
       </fieldset>
-      <fieldset className="grid min-w-0 gap-5 rounded-2xl border border-line p-4">
+      <fieldset id={planPartId(idPrefix, "pei")} className="grid min-w-0 scroll-mt-6 gap-5 rounded-2xl border border-line p-4">
         <legend className={legendCls}>PEI <span className="font-normal text-ink-soft">· Portaria, art. 11</span></legend>
         {group((field) => field.part === "pei" && !census(field))}
       </fieldset>
-      {group((field) => field.part === "equipe")}
+      <div id={planPartId(idPrefix, "equipe")} className="min-w-0 scroll-mt-6">{group((field) => field.part === "equipe")}</div>
     </div>
   );
 }

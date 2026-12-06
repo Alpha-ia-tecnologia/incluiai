@@ -7,6 +7,7 @@ import { formField } from "@/lib/form-data";
 import { runAction, runFormAction } from "@/lib/server-action";
 import { addPlanObjective, adjustPlanObjective, closeStudentPlan, createStudentPlan, reviewStudentPlan, savePlanDocuments, setObjectiveStatus } from "@/lib/records";
 import { planDocumentsFromForm } from "@/lib/plan-documents";
+import { discardDraft } from "@/lib/form-drafts";
 import { planHref } from "@/lib/search-params";
 import { OBJECTIVE_FOLLOWERS } from "@/lib/scale";
 
@@ -16,6 +17,8 @@ export async function createPlan(studentId: string, _previous: unknown, formData
   return runFormAction(formData, newPlanForm, async (user, data) => {
     const carryObjectives = formData.getAll("carry").filter((value): value is string => typeof value === "string" && Boolean(value));
     await createStudentPlan(user, studentId, { ...data, documents: planDocumentsFromForm((name) => formData.get(name)), carryObjectives });
+    // Salvo de verdade: o rascunho automático do plano novo some.
+    await discardDraft(user, studentId, "plano");
     redirect(planHref(studentId, "salvo"));
   });
 }
@@ -81,7 +84,10 @@ export async function reviewPlan(studentId: string, planId: string, _previous: u
 }
 
 export async function updatePlanDocuments(studentId: string, planId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runAction((user) => savePlanDocuments(user, studentId, planId, planDocumentsFromForm((name) => formData.get(name))));
+  return runAction(async (user) => {
+    await savePlanDocuments(user, studentId, planId, planDocumentsFromForm((name) => formData.get(name)));
+    await discardDraft(user, studentId, "plano-documentos");
+  });
 }
 
 const closeForm = z.object({ reason: formField.text() });

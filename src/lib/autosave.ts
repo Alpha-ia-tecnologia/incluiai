@@ -98,6 +98,13 @@ export function createAutosave({ schedule, initial }: {
       unschedule();
       known = snapshot();
     },
+    /** O formulário recomeçou do que está salvo (salvou sem sair da página): nada por guardar. */
+    reset() {
+      unschedule();
+      known = snapshot();
+      settled = { kind: "quieto" };
+      set(settled);
+    },
     async online() {
       if (snapshot() === known) return;
       unschedule();

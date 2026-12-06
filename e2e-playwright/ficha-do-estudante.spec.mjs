@@ -179,6 +179,36 @@ test.describe("ficha do estudante", () => {
     await expect(content(page)).toContainText("Censo Escolar: com registro de referência (Estudo de caso)");
   });
 
+  test("plano novo: em passos, o que se escreve fica guardado sozinho, e descartar volta ao começo", async ({ page }) => {
+    await page.goto(`${studentPath}/ppi`);
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: /Salvar plano e definir objetivos/ }) });
+    if (!(await form.isVisible())) await page.locator("details").filter({ has: form }).locator("summary").first().click();
+    const steps = page.getByRole("navigation", { name: "Partes do plano" });
+    await expect(steps.getByRole("link")).toHaveText([/O que já consegue/, /Declarado no Censo Escolar/, /PAEE/, /PEI/, /Equipe/, /Revisão do plano/]);
+    await steps.getByRole("link", { name: /PEI/ }).click();
+    await expect(page).toHaveURL(/#novo-pei$/);
+    await expect(form.getByRole("group", { name: /^PEI/ })).toBeInViewport();
+
+    const situation = form.getByRole("group", { name: /O que o estudante já consegue fazer/ });
+    await situation.getByText("Identifica cores e formas", { exact: true }).click();
+    const review = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await form.getByLabel(/Quando a equipe vai revisar este plano/).fill(review);
+    await expect(page.locator("[data-rascunho]")).toHaveAttribute("data-rascunho", "guardado");
+
+    await page.goto(`${studentPath}/ppi`);
+    await expect(form).toBeVisible();
+    await expect(content(page).locator("[data-rascunho-restaurado]")).toContainText("Você continua de onde parou");
+    await expect(situation.getByLabel("Identifica cores e formas")).toBeChecked();
+    await expect(form.getByLabel(/Quando a equipe vai revisar este plano/)).toHaveValue(review);
+    await expect(steps.getByRole("link", { name: /O que já consegue/ })).toContainText("1/1");
+    await expect(steps.getByRole("link", { name: /Revisão do plano/ })).toContainText("1/1");
+
+    await page.getByRole("button", { name: "Descartar o rascunho" }).click();
+    await expect(content(page).locator("[data-rascunho-restaurado]")).toHaveCount(0);
+    await expect(situation.getByLabel("Identifica cores e formas")).not.toBeChecked();
+    await expect(form.getByLabel(/Quando a equipe vai revisar este plano/)).toHaveValue("");
+  });
+
   test("plano: os campos do Censo abrem o formulário, a falta do tipo de AEE só avisa, e salvar espera e confirma", async ({ page }) => {
     await page.goto(`${studentPath}/ppi`);
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: /Salvar plano e definir objetivos/ }) });

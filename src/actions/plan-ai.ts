@@ -9,6 +9,7 @@ import { proposePlan } from "@/lib/plan-proposal";
 import { createStudentPlan, discardPlanProposal } from "@/lib/records";
 import { planDocumentsFromForm } from "@/lib/plan-documents";
 import { planHref } from "@/lib/search-params";
+import { discardDraft } from "@/lib/form-drafts";
 
 export async function generatePlanDraft(studentId: string): Promise<ActionResult> {
   return runAction(async (user) => {
@@ -27,6 +28,8 @@ export async function activatePlanDraft(studentId: string, _previous: unknown, f
       documents: planDocumentsFromForm((name) => formData.get(name)),
       proposalObjectives: data.objetivo.map(Number),
     });
+    // O plano começou pela proposta: o rascunho do plano feito do zero, se havia, não vale mais.
+    await discardDraft(user, studentId, "plano");
     redirect(planHref(studentId, "salvo"));
   });
 }

@@ -55,6 +55,17 @@ export async function recordChange(actor: AuditActor, studentId: string, action:
   await prisma.accessLog.create({ data: { studentId, ...auditEntry(actor, action, detail) } });
 }
 
+/** A última alteração registrada com este detalhe depois de `after`: quem e quando (o rascunho mais antigo avisa). */
+export async function changedSince(studentId: string, detail: string, after: Date): Promise<{ by: string; at: Date } | null> {
+  const prisma = await db();
+  const log = await prisma.accessLog.findFirst({
+    where: { studentId, detail, action: AUDIT_ACTION.edited, createdAt: { gt: after } },
+    orderBy: { createdAt: "desc" },
+    select: { actor: true, createdAt: true },
+  });
+  return log ? { by: log.actor, at: log.createdAt } : null;
+}
+
 export async function recordDeepSeekUse(studentId: string, purpose = "fallback de IA"): Promise<void> {
   await recordChange(AI_ACTOR, studentId, AUDIT_ACTION.sent, `Informações pedagógicas, sem dados pessoais, enviadas ao DeepSeek (${purpose})`);
 }
