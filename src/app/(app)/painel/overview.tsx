@@ -16,7 +16,6 @@ import { CoverageList, TrendSteps } from "./charts";
 const LIST_LIMIT = 6;
 const ROW_LINK = "flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-surface-muted";
 const MORE_LINK = "mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-strong hover:underline";
-const ALERT_WORDS = Object.values(ALERTS).map((alert) => alert.label.charAt(0).toLowerCase() + alert.label.slice(1)).join("; ");
 
 function Question({ id, title, lead, help, aside, children }: { id: string; title: string; lead?: ReactNode; help?: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -153,8 +152,8 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
           id="atencao"
           title="Estudantes que precisam de ajuda"
           lead={<Lead value={a.studentsWithAlerts} of={o.students}>com aviso</Lead>}
-          help={`Aviso é um limite cruzado: ${ALERT_WORDS}.`}
         >
+          {/* Cada linha já diz o aviso (Sem registro, Plano vencido…): sem "Como ler" repetindo a lista. */}
           {flaggedStudents.length ? (
             <ul className="-mx-3 grid gap-x-6 xl:grid-cols-2">
               {flaggedStudents.slice(0, 8).map((student) => (
@@ -179,8 +178,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
         <Question
           id="atencao"
           title="Escolas que precisam de ajuda"
-          lead={<Lead value={schools.flagged.length} of={q.schools.length}>{q.schools.length === 1 ? "escola" : "escolas"}</Lead>}
-          help={`Entra aqui a escola em que 1 em cada 5 estudantes, ou mais, tem aviso. Aviso é um limite cruzado: ${ALERT_WORDS}.`}
+          lead={<Lead value={schools.flagged.length} of={q.schools.length}>{q.schools.length === 1 ? "escola" : "escolas"} com aviso em 1 de cada 5 estudantes, ou mais</Lead>}
         >
           <Assurances className="mb-3" label="Privacidade" items={[{ icon: ShieldCheck, text: "Números por escola, sem nomes" }]} />
           {schools.flagged.length ? (

@@ -368,6 +368,30 @@ if (!danteHref) {
 }
 
 if (!ONLY_WAIT) {
+  await section("cada coisa uma vez", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    // Na ficha, cada ação aparece uma vez: o botão do cabeçalho não volta no alerta nem em cada objetivo.
+    await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
+    const hrefs = await page.$$eval("main a[data-student-link]", (links) => [...new Set(links.map((link) => link.getAttribute("href")))]);
+    for (const href of hrefs) {
+      await page.goto(`${BASE}${href}`, { waitUntil: "networkidle2" });
+      const counts = await page.$eval(`#${CONTENT_ID}`, (main) => Object.fromEntries(["Registrar aula", "Revisar plano"].map((label) => [label, main.innerText.split(label).length - 1])));
+      check(`resumo ${href}: cada ação aparece uma vez`, Object.values(counts).every((count) => count <= 1), JSON.stringify(counts));
+    }
+    // Estudantes: o total aparece uma vez, e a turma inteira tem um caminho só.
+    await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
+    const list = await page.$eval(`#${CONTENT_ID}`, (main) => ({ totals: main.innerText.match(/\b\d+ estudantes?\b/g) ?? [], wholeClass: main.textContent.split("turma inteira").length - 1 }));
+    check("estudantes: o total aparece uma vez", list.totals.length === 1, JSON.stringify(list.totals));
+    check("estudantes: “turma inteira” aparece uma vez", list.wholeClass === 1, String(list.wholeClass));
+    // Banco de recursos: cada cartão diz o uso uma vez.
+    await page.goto(`${BASE}/recursos`, { waitUntil: "networkidle2" });
+    const cards = await page.$$eval(`#${CONTENT_ID} a[href^="/recursos/"]`, (links) => links.map((link) => (link.textContent.match(/\d+x na rede|\d+ de \d+ aplicações|sem aplicações|em \d+ aplicaç/gi) ?? []).length));
+    check("recursos: cada cartão diz o uso uma vez", cards.length > 0 && cards.every((count) => count === 1), JSON.stringify(cards.slice(0, 6)));
+    check("cada coisa uma vez: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("atividade, registro e material", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");
@@ -514,7 +538,8 @@ if (!ONLY_WAIT) {
     await page.goto(`${BASE}${danteHref}`, { waitUntil: "networkidle2" });
     const overviewLinks = await page.$$eval('article[aria-label^="Objetivo:"] a[href*="/diario?objetivo="]', (links) => links.length);
     const overviewCards = await page.$$eval('article[aria-label^="Objetivo:"]', (cards) => cards.length);
-    check("resumo: cada objetivo oferece registrar a aula dele", overviewCards > 0 && overviewLinks === overviewCards, `${overviewLinks} de ${overviewCards}`);
+    // Cada coisa uma vez: o Resumo não repete "Registrar aula" em cada objetivo; a aula de um objetivo se registra pelo Plano (abaixo).
+    check("resumo: os objetivos não repetem o registrar a aula", overviewCards > 0 && overviewLinks === 0, `${overviewLinks} de ${overviewCards}`);
 
     await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
     const objectiveLinks = await page.$$eval('a[href*="/diario?objetivo="]', (links) => links.map((link) => link.getAttribute("href")));
@@ -754,6 +779,9 @@ if (!ONLY_WAIT) {
       await page.$eval(firstActivity, (article) => [...article.querySelectorAll("button")].find((button) => button.textContent.includes("Teve boa resposta"))?.click());
       const counted = await until(page, (selector, before) => Number(document.querySelector(selector)?.innerText.match(/(\d+) aplicaç(?:ão|ões)/)?.[1]) === before + 1, { timeout: 20000 }, firstActivity, usedBefore);
       check("resultado da atividade soma uma aplicação", counted, `antes=${usedBefore} depois=${await applications()}`);
+      await page.goto(`${BASE}/recursos`, { waitUntil: "networkidle2" });
+      const used = await page.$eval(`#${CONTENT_ID} a[href="${resourceHref}"]`, (link) => link.textContent).catch(() => "");
+      check("recursos: o cartão aplicado diz a boa resposta e o uso uma vez cada", (used.match(/\d+%/g) ?? []).length === 1 && (used.match(/\d+x na rede|\d+ de \d+ aplicações|sem aplicações|em \d+ aplicaç/gi) ?? []).length === 1, used.slice(-90));
     }
     check("secretaria sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CircleCheck, LockKeyhole, Search, Sparkles, UserCheck } from "lucide-react";
+import { ArrowRight, CircleCheck, Search, UserCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { classOptions, listPlannings } from "@/lib/dua/plannings";
@@ -57,14 +57,8 @@ export default async function PlanningListPage({ searchParams }: { searchParams:
       <div className="mb-8 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
         <Card className="min-w-0 border-brand/30">
           <SectionTitle>Planejar atividade com DUA</SectionTitle>
-          <Assurances
-            label="O que o planejamento da turma não exige"
-            className="mb-5"
-            items={[
-              { icon: CircleCheck, text: "Sem estudo de caso, laudo ou diagnóstico" },
-              { icon: LockKeyhole, text: "Apoio individual com acesso restrito" },
-            ]}
-          />
+          {/* O acesso restrito do apoio individual é dito no passo dos apoios, onde ele é criado. */}
+          <Assurances label="O que o planejamento da turma não exige" className="mb-5" items={[{ icon: CircleCheck, text: "Sem estudo de caso, laudo ou diagnóstico" }]} />
           <NewPlanningForm classes={classes} reusable={reusable} defaultReuse={params.reaproveitar} />
         </Card>
         <Card className="min-w-0 bg-surface-muted/60">
@@ -72,14 +66,7 @@ export default async function PlanningListPage({ searchParams }: { searchParams:
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
             {QUESTIONS.map((question) => <li key={question}>{question}</li>)}
           </ol>
-          <Assurances
-            label="Quem decide"
-            className="mt-4"
-            items={[
-              { icon: Sparkles, text: "A IA só sugere" },
-              { icon: UserCheck, text: "A equipe decide e valida" },
-            ]}
-          />
+          <Assurances label="Quem decide" className="mt-4" items={[{ icon: UserCheck, text: "A IA só sugere; a equipe decide e valida" }]} />
         </Card>
       </div>
 

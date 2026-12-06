@@ -21,12 +21,14 @@ export function Steps({ items, label, className = "" }: { items: StepItem[]; lab
 
 export type AssuranceItem = { icon: LucideIcon; text: string };
 
+// Garantia é frase, não botão: texto com o ícone, sem borda nem fundo. No máximo
+// duas à vista por tela (o visual-check confere).
 export function Assurances({ items, label, className = "" }: { items: AssuranceItem[]; label: string; className?: string }) {
   return (
-    <ul aria-label={label} className={`flex flex-wrap gap-2 ${className}`}>
+    <ul aria-label={label} className={`flex flex-wrap gap-x-5 gap-y-1.5 ${className}`}>
       {items.map(({ icon: Icon, text }) => (
-        <li key={text} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-surface-line bg-surface-raised px-3 py-1.5 text-sm text-surface-ink">
-          <Icon size={15} aria-hidden className="shrink-0 text-surface-good" />
+        <li key={text} data-garantia className="inline-flex items-start gap-1.5 text-sm text-surface-ink-soft">
+          <Icon size={15} aria-hidden className="mt-0.5 shrink-0 text-surface-good" />
           {text}
         </li>
       ))}

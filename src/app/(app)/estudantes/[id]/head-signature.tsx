@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { db } from "@/lib/prisma";
 import { focusObjective, stepsFor } from "@/lib/support-steps";
 import { JOURNEY_SELECT, getStudentNextStep, journeyFacts } from "@/lib/student-journey";
@@ -8,8 +9,9 @@ import { HEAD_PART } from "@/components/student-head-parts";
 
 // O que o cabeçalho da ficha mostra para quem acompanha: os próximos passos, a
 // situação mais urgente, a marca de cada aba da trilha e os degraus de apoio do
-// objetivo em foco. Três consultas, uma vez por ficha aberta.
-export async function loadRecordHead(studentId: string, status: string) {
+// objetivo em foco. Três consultas, uma vez por ficha aberta: o cabeçalho e o
+// Resumo leem o mesmo resultado.
+export const loadRecordHead = cache(async (studentId: string, status: string) => {
   const prisma = await db();
   const [row, plans, entries] = await Promise.all([
     prisma.student.findUniqueOrThrow({ where: { id: studentId }, select: JOURNEY_SELECT }),
@@ -40,4 +42,4 @@ export async function loadRecordHead(studentId: string, status: string) {
     </Link>
   ) : null;
   return { next, actions, situation, marks, signature };
-}
+});

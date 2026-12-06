@@ -12,6 +12,8 @@ import { stepsFor } from "@/lib/support-steps";
 import { trendMessage } from "@/lib/support-trend";
 import { lessonLogHref } from "@/lib/lesson-log";
 import { requireStudentPage } from "@/lib/page-context";
+import { actionHere, tabOf } from "@/lib/student-journey";
+import { loadRecordHead } from "./head-signature";
 import { parseCaseStudy } from "@/lib/case-study";
 import { guidanceForPlan, parseAccepted, reportStatus } from "@/lib/health-reports-core";
 import { censusReference } from "@/lib/federal-guidance";
@@ -28,7 +30,7 @@ import { SupportBars } from "./support-bars";
 import { AlertTriangle, MessageCircleQuestion, ArrowRight, ChevronDown, CircleCheck } from "lucide-react";
 import { withoutSupportCodes } from "@/lib/without-codes";
 
-// Cada alerta com o botão que resolve, sem repetir links iguais.
+// Cada alerta com o botão que resolve, sem repetir links iguais nem o botão do cabeçalho.
 const ALERT_ACTIONS: Record<AlertKind, { label: string; href: (id: string) => string; icon: (typeof PART_ICONS)[keyof typeof PART_ICONS] }> = {
   sem_registro: { label: "Registrar aula", href: (id) => lessonLogHref(id), icon: PART_ICONS.registro },
   plano_vencido: { label: "Revisar plano", href: (id) => `/estudantes/${id}/ppi`, icon: PART_ICONS.plano },
@@ -54,6 +56,10 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
     },
   });
   const people = can.edit ? student.userLinks.map((link) => link.user) : [];
+  // O botão principal do cabeçalho (o mesmo cálculo, guardado para a ficha aberta):
+  // o alerta que leva à mesma aba fica só com a frase.
+  const head = can.edit ? await loadRecordHead(id, student.status) : null;
+  const headerTab = head ? tabOf(actionHere(head.actions, `/estudantes/${id}`)?.href ?? "") : "";
   const intersector = student.intersectorReports[0];
   const caseStudy = student.caseStudy && { status: student.caseStudy.status, content: parseCaseStudy(student.caseStudy.content) };
   const caseSynthesis = caseStudy?.content.sintese;
@@ -108,10 +114,11 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
             <ul className="divide-y divide-coral/15">
               {alerts.map((a) => {
                 const fix = ALERT_ACTIONS[a.kind];
+                const showFix = fix && can.edit && tabOf(fix.href(id)) !== headerTab;
                 return (
                   <li key={a.kind} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
                     <span className="flex min-w-0 items-start gap-2 text-sm text-ink"><AlertTriangle size={15} className="mt-0.5 shrink-0 text-coral" aria-hidden /> {a.message}</span>
-                    {fix && can.edit ? <ButtonLink href={fix.href(id)} variant="quiet" size="sm" icon={fix.icon} className="shrink-0">{fix.label}</ButtonLink> : null}
+                    {showFix ? <ButtonLink href={fix.href(id)} variant="quiet" size="sm" icon={fix.icon} className="shrink-0">{fix.label}</ButtonLink> : null}
                   </li>
                 );
               })}
@@ -144,12 +151,8 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                       {obj.bnccCode ? <BnccTag code={obj.bnccCode} /> : null}
                     </div>
                     <SupportSteps data={data} size="regular" name={obj.action} className="mt-4" />
-                    <p className="mt-3 text-sm text-ink-soft">{trendMessage(data.trend, data.total)}</p>
-                    {can.edit ? (
-                      <Link href={lessonLogHref(id, obj.id)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-strong underline-offset-4 hover:underline">
-                        Registrar aula<span className="sr-only">: {obj.action}</span> <ArrowRight size={15} aria-hidden />
-                      </Link>
-                    ) : null}
+                    {/* Registrar a aula fica no botão do cabeçalho; sem registro, os degraus já dizem. */}
+                    {data.total ? <p className="mt-3 text-sm text-ink-soft">{trendMessage(data.trend, data.total)}</p> : null}
                   </article>
                 );
               })}

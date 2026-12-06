@@ -22,7 +22,7 @@ import { buttonCls, inputBoxCls, menuItemCls } from "@/components/form-styles";
 import { ACTION_ICONS, AREA_ICONS, PART_ICONS } from "@/components/icons";
 import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
-import { ArrowLeft, ArrowRight, ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
 
 const normalized = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").trim();
@@ -123,12 +123,20 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
   const title = registering ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
   const scope = schools.size === 1 ? [...schools][0] : schools.size > 1 ? `${schools.size} escolas` : "";
+  // O total de estudantes aparece uma vez: no cabeçalho da lista, quando ela é a de quem acompanha.
+  const totalInHeader = !registering && !action && nominal && allStudents.length > 0;
   const lede = registering ? undefined
     : action ? "Procure pelo nome ou escolha uma turma. Depois, escolha o estudante para continuar."
-    : nominal && allStudents.length ? [plural(allStudents.length, "estudante", "estudantes"), scope].filter(Boolean).join(" · ")
+    : totalInHeader ? [plural(allStudents.length, "estudante", "estudantes"), scope].filter(Boolean).join(" · ")
     : "Encontre um estudante pelo nome para abrir a ficha.";
   const canEdit = can(user.role, "editRecord");
   const canDossier = can(user.role, "dossier");
+  // Abaixo dos filtros, só a contagem que o filtro mudou e a ordem.
+  const listCount = listed.length !== candidates.length ? `${listed.length} de ${candidates.length} estudantes`
+    : totalInHeader && listed.length === allStudents.length ? ""
+    : plural(listed.length, "estudante", "estudantes");
+  const listOrder = listed.length > 1 && nominal ? (order === "situacao" ? "mais urgentes primeiro" : "em ordem alfabética") : "";
+  const listStatus = [listCount, listOrder].filter(Boolean).join(" · ").replace(/^./, (letter) => letter.toUpperCase());
 
   const rowAction = (studentId: string, next: StudentNextStep, first: StudentNextStep): RowAction => {
     const base = `/estudantes/${studentId}`;
@@ -231,10 +239,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           {(nominal || searching) && !registering ? (
             <div className="mb-3 flex items-center gap-4">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <p role="status" className="mr-1 text-sm text-ink-soft">
-                  {listed.length === candidates.length ? plural(listed.length, "estudante", "estudantes") : `${listed.length} de ${candidates.length} estudantes`}
-                  {listed.length > 1 && nominal ? (order === "situacao" ? " · mais urgentes primeiro" : " · em ordem alfabética") : ""}
-                </p>
+                <p role="status" className="mr-1 text-sm text-ink-soft">{listStatus}</p>
                 {chips.map((chip) => (
                   <Link key={chip.key} href={chip.href} scroll={false} className="filter-chip">
                     {chip.label}<X size={14} aria-hidden /><span className="sr-only">: tirar este filtro</span>
@@ -330,9 +335,6 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   );
                 })}
               </ul>
-              {nominal && classes.length && !action ? (
-                <p className="mt-2 flex justify-end text-sm"><a href="#planejar-turma" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-action-ink">Preparar atividades para uma turma inteira <ArrowRight size={14} aria-hidden /></a></p>
-              ) : null}
             </>
           ) : !nominal && !searching ? null : <EmptyState title="Nenhum estudante encontrado" hint="Confira o nome digitado ou tire algum filtro para ver mais estudantes." action={<ButtonLink href={resetHref} variant="quiet" icon={X}>Limpar filtros</ButtonLink>} />}
         </>

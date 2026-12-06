@@ -46,6 +46,12 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
   await settle(wide.page);
   // Página muito longa não cabe numa captura inteira: fica só a parte de cima.
   if (OUT) await wide.page.screenshot({ path: join(OUT, `${label}.png`), fullPage: true }).catch(() => wide.page.screenshot({ path: join(OUT, `${label}.png`) }));
+  // Cada coisa uma vez: no máximo duas garantias e dois "Como ler" à vista em cada tela.
+  const repeats = await wide.page.evaluate(() => {
+    const assurances = [...document.querySelectorAll("[data-garantia]")].filter((el) => el.checkVisibility()).length;
+    const howTo = [...document.querySelectorAll("main details > summary")].filter((el) => el.checkVisibility() && el.textContent.trim().startsWith("Como ler")).length;
+    return [...(assurances > 2 ? [`${assurances} garantias`] : []), ...(howTo > 2 ? [`${howTo} "Como ler"`] : [])];
+  });
   // Os menus (<details> com .menu-panel) abrem um de cada vez, como a pessoa usa:
   // abertos todos juntos, um cobre o outro e o axe acusa alvo pequeno que não existe.
   await wide.page.evaluate(() => document.querySelectorAll("details:not(:has(> .menu-panel))").forEach((item) => { item.open = true; }));
@@ -93,9 +99,9 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
   const errors = [...wide.errors, ...narrow.errors];
   wide.errors.length = 0;
   narrow.errors.length = 0;
-  const bad = violations.length || typography.length || overflow || (status >= 400 && status !== expectedStatus) || errors.length || h1 !== 1;
+  const bad = violations.length || typography.length || repeats.length || overflow || (status >= 400 && status !== expectedStatus) || errors.length || h1 !== 1;
   if (bad) problems += 1;
-  console.log(`${bad ? "✗" : "✓"} ${label} [${status}] h1=${h1}${violations.length ? ` axe: ${violations.join(" | ")}` : ""}${typography.length ? ` tipografia: ${typography.join(" | ")}` : ""}${overflow ? ` 320px: ${overflow}` : ""}${errors.length ? ` erros: ${errors.join(" | ")}` : ""}`);
+  console.log(`${bad ? "✗" : "✓"} ${label} [${status}] h1=${h1}${violations.length ? ` axe: ${violations.join(" | ")}` : ""}${typography.length ? ` tipografia: ${typography.join(" | ")}` : ""}${repeats.length ? ` repetição: ${repeats.join(" | ")}` : ""}${overflow ? ` 320px: ${overflow}` : ""}${errors.length ? ` erros: ${errors.join(" | ")}` : ""}`);
 }
 
 async function signedIn(role) {

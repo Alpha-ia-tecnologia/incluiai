@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardCheck, Hourglass, Lightbulb, RotateCcw, ShieldCheck, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardCheck, Hourglass, Lightbulb, RotateCcw, Volume2 } from "lucide-react";
 import { GAMES, GAME_CATEGORIES, LEVELS, LEVEL_LABEL, gameById, gameNote, type FullScreenGame, type Game, type GameResult, type Level, type PhotoGame, type PreviewMark } from "@/lib/games/registry";
 import { generateRound, isCorrectAnswer, objectById, spokenInstruction, type GameObjectId, type GameRound } from "@/lib/games/objects";
 import { ROUTINES, ROUTINE_KEYS, THEMES, THEME_KEYS, themePics, type ThemeKey } from "@/lib/games/themes";
@@ -114,14 +114,12 @@ export function GamesHub({ students, initialStudentId }: { students: HubStudent[
     </> : <>
       <header className={styles.pageHeader}>
         <h1>Jogos educativos</h1>
-        <p>Para jogar com o estudante no tablet ou no computador, durante a aula.</p>
+        <p>Para jogar com o estudante no tablet ou no computador, durante a aula, com instrução falada.</p>
         <Assurances
           label="Como os jogos funcionam"
           className="mt-4"
           items={[
-            { icon: Hourglass, text: "Sem tempo limite" },
-            { icon: Volume2, text: "Instrução falada" },
-            { icon: ShieldCheck, text: "Errar não tira ponto" },
+            { icon: Hourglass, text: "Sem tempo limite, e errar não tira ponto" },
             { icon: ClipboardCheck, text: "Você decide se registra" },
           ]}
         />

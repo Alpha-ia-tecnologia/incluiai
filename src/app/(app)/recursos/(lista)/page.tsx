@@ -7,11 +7,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { Card, Badge, EmptyState, PageHeader } from "@/components/ui";
 import { labelCls, BUTTON_CLS } from "@/components/form-styles";
-import { HowToRead } from "@/components/explain";
 import { STAGES } from "@/lib/scale";
 import { COMPLEXITY_LABELS, RESOURCE_TYPES, resourcePresentation, resourceTypeLabel } from "@/lib/resource-bank";
 import { Search, ListChecks, ListFilter, X } from "lucide-react";
-import { Meter, RingStat, SIGNAL } from "@/components/viz/charts";
+import { plural } from "@/lib/format";
 import { percentOf } from "@/lib/series";
 
 const TYPE_COLORS: Record<string, string> = {
@@ -35,7 +34,6 @@ export default async function ResourcesPage({
   await recordJourneyMark(user.id, "recursos");
   const q = filters.q?.trim() ?? "";
   const resources = await searchResources({ q, stage: filters.etapa, type: filters.tipo });
-  const mostUsed = resources.reduce((max, resource) => Math.max(max, resource.timesUsed), 0);
 
   return (
     <>
@@ -84,13 +82,10 @@ export default async function ResourcesPage({
       ) : (
         <div>
           <div className="mb-4">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="text-base font-medium text-ink">Explore os recursos</h2>
-              <span className="text-sm text-ink-soft">{resources.length} {resources.length === 1 ? "recurso disponível" : "recursos disponíveis"}</span>
+              <span className="text-sm text-ink-soft">{resources.length} {resources.length === 1 ? "recurso disponível" : "recursos disponíveis"} · fotografias ilustrativas</span>
             </div>
-            <HowToRead>
-              O anel mostra a boa resposta entre as aplicações registradas na rede; a barra compara o uso com o recurso mais aplicado desta lista{mostUsed ? ` (${mostUsed}x)` : ""}. Sem aplicações, não há percentual. As fotografias são ilustrativas.
-            </HowToRead>
           </div>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {resources.map((r) => {
@@ -109,20 +104,12 @@ export default async function ResourcesPage({
                       <Badge>{r.accessibilityNeed}</Badge>
                       <Badge>{COMPLEXITY_LABELS[r.complexity] ?? r.complexity}</Badge>
                     </div>
-                    <div className="mt-5 border-t border-ink/10 pt-4">
-                      <div className="flex items-center gap-3">
-                        <div aria-hidden className="shrink-0 rounded-full bg-white/80 p-1">
-                          <RingStat id={`boa-resposta-${r.id}`} value={successRate} label="Boa resposta" size={52} color={SIGNAL.lime}>
-                            <span aria-hidden className="text-xs font-medium tabular-nums text-ink">{successRate === null ? "—" : `${successRate}%`}</span>
-                          </RingStat>
-                        </div>
-                        <p className="min-w-0 flex-1 text-sm font-medium text-ink">{successRate === null ? "Sem aplicações registradas" : `${successRate}% de boa resposta`}{successRate === null ? null : <span className="block font-normal tabular-nums text-ink/75">{r.positiveOutcomes} de {r.timesUsed} aplicações</span>}</p>
-                      </div>
-                      <Meter value={r.timesUsed} max={mostUsed} track="bg-white/70" className="mt-3" />
-                      <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink/75">
-                        <span>Aplicado {r.timesUsed}x na rede</span>
-                        <span className="inline-flex items-center gap-1.5"><ListChecks size={14} aria-hidden /> {r._count.activities} atividades</span>
-                      </p>
+                    {/* O uso na rede dito uma vez: a boa resposta e em quantas aplicações, ou que ainda não houve. */}
+                    <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-t border-ink/10 pt-4 text-sm">
+                      {successRate === null
+                        ? <p className="text-ink/75">Ainda sem aplicações na rede</p>
+                        : <p className="font-medium text-ink">{successRate}% de boa resposta<span className="block font-normal tabular-nums text-ink/75">em {plural(r.timesUsed, "aplicação", "aplicações")} na rede</span></p>}
+                      <p className="inline-flex items-center gap-1.5 text-ink/75"><ListChecks size={14} aria-hidden /> {plural(r._count.activities, "atividade", "atividades")}</p>
                     </div>
                   </div>
                 </Link>

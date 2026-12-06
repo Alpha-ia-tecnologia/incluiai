@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, CircleSlash, Lightbulb, Scale, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, Lightbulb, ShieldCheck, UserCheck } from "lucide-react";
 import { REASSESS_WEEKS, smallNumber } from "@/lib/assessment";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { PERIODS, type Dashboard } from "@/lib/dashboard";
@@ -71,12 +71,13 @@ function AiStat({ label, value, detail }: { label: string; value: ReactNode; det
   );
 }
 
-function DuaIndicatorCard({ ringId, label, definition, unit, numerator, denominator, value, noBaseText }: {
-  ringId: string; label: string; definition: string; unit: string; numerator: number; denominator: number; value: number | null; noBaseText: string;
+// A definição de cada indicador fica num só "Como ler", no alto da vista do DUA.
+function DuaIndicatorCard({ ringId, label, unit, numerator, denominator, value, noBaseText }: {
+  ringId: string; label: string; unit: string; numerator: number; denominator: number; value: number | null; noBaseText: string;
 }) {
   return (
     <article className="dash-card flex min-w-0 flex-col">
-      <CardHeader title={label} help={definition} />
+      <CardHeader title={label} />
       <div className="flex min-w-0 items-center gap-4">
         <div aria-hidden className="shrink-0">
           <RingStat id={ringId} value={value} label={label} size={64}><span /></RingStat>
@@ -319,18 +320,16 @@ export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanD
         <div className="mt-10">
           <View
             id="dua" title="Planejamento com DUA — uso e documentação" description={`${duaPeriod} · ${dua.scopeLabel}.`}
-            note={
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Assurances
-                  label="Como ler os indicadores do DUA"
-                  items={[
-                    { icon: Scale, text: "Medem uso, não aprendizagem" },
-                    { icon: ShieldCheck, text: "Não avaliam professor, escola nem estudante" },
-                    { icon: CircleSlash, text: "Sem base, nunca 0%" },
-                  ]}
-                />
-                {canPlanDua ? <Link href="/planejamento" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline">Abrir o planejamento <ArrowRight size={15} aria-hidden /></Link> : null}
-              </div>
+            note={canPlanDua ? <Link href="/planejamento" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline">Abrir o planejamento <ArrowRight size={15} aria-hidden /></Link> : undefined}
+            help={
+              <>
+                <p>Os indicadores medem o uso do planejamento, não a aprendizagem, e não avaliam professor, escola nem estudante. Sem base no período, aparece “{dua.noBaseText}”, nunca 0%.</p>
+                <dl className="mt-2 grid gap-1.5">
+                  {dua.indicators.map((indicator) => (
+                    <div key={indicator.key}><dt className="inline font-medium text-ink">{indicator.label}: </dt><dd className="inline">{indicator.definition}</dd></div>
+                  ))}
+                </dl>
+              </>
             }
           >
             <div className="dash-board grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">

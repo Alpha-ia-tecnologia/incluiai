@@ -429,7 +429,8 @@ Um ícone por conceito em toda a plataforma (lucide-react), num dicionário só,
 - **Selo suave** (`Badge`): fundo `*-soft` com texto do mesmo tom, para rótulos e contagens. Rótulo usa azul-brisa, neutro ou um par de categoria (The Rótulo Não É Estado Rule).
 - **Filtro aplicado** (`.filter-chip`): pílula azul-brisa com borda fina, nome do filtro e um X; tocar tira o filtro (área de toque ampliada para 44 px).
 - **Grupo segmentado** (`Segmented`): opções de 44 px num trilho cinza de canto 10 px; a escolhida fica branca, em peso 500, com sombra de Repouso. Troca a vista (Lista | Cartões, 7 dias | 30 dias | Ano, filtro das Pendências).
-- **Etapas e garantias** (`Steps`, `Assurances`): chips de 36 px com ícone e 2 a 6 palavras, no lugar de parágrafos.
+- **Etapas** (`Steps`): chips de 36 px com ícone e 2 a 6 palavras, no lugar de parágrafos.
+- **Garantias** (`Assurances`): frase de 14 px com o ícone verde, sem borda nem fundo, para não parecer botão; no máximo duas à vista por tela. Dica não é garantia: vai em texto corrido.
 
 ### Cards / Containers
 - **Corner Style:** 22 px; quadros em 30 px.
@@ -500,7 +501,7 @@ A assinatura do produto (componente `SupportSteps`, `src/components/viz/support-
 - **Do** usar o azul da marca para quantidade sem juízo nos gráficos e os sinais (lima, amarelo, laranja) só para estado, sempre com o valor também em texto.
 - **Do** usar `StatusPill` para o estado de um dado, `StatusBadge` para a situação de um registro ou tarefa e `Badge` para rótulos e contagens.
 - **Do** garantir 44 px nos alvos de toque (botões, inclusive o pequeno pela área ampliada, links soltos ou em lista, chips que agem, abas, `summary`, botões de ícone; link dentro de frase fica de fora), contraste de 4.5:1 no texto e no placeholder (3:1 em gráficos), foco visível e nenhuma rolagem lateral a 320 px.
-- **Do** dizer uma vez: rótulo no lugar de frase, seção vazia some, explicação de leitura atrás de "Como ler"; um nome por coisa em todas as telas.
+- **Do** dizer uma vez: rótulo no lugar de frase, seção vazia some, explicação de leitura atrás de "Como ler" (no máximo dois por tela; as definições de um grupo de cartões ficam num só); um nome por coisa em todas as telas; a mesma ação, o mesmo número e o mesmo total aparecem uma vez por tela (o botão do cabeçalho não volta no alerta nem em cada cartão).
 - **Do** escrever para a família em palavras do dia a dia ("com uma dica falada ou visual"), nunca com a escala de 0 a 5 nem com códigos.
 - **Do** usar personagens só no portal da família, nas telas da terapeuta, na Ajuda, em Minha jornada (com as boas-vindas da jornada no Início), nos jogos e nas telas de aviso, sempre decorativos (`aria-hidden`); nas telas da equipe, o estado vazio usa o ícone.
 

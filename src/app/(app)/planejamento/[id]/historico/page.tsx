@@ -1,4 +1,4 @@
-import { ChevronDown, EyeOff, GitBranch, Link2, Lock } from "lucide-react";
+import { ChevronDown, EyeOff, Lock } from "lucide-react";
 import { planningContext } from "@/lib/page-context";
 import { collaboratorOptions, planningHistory } from "@/lib/dua/plannings";
 import { APPLICATION_STATE_CHANGED, EXECUTION_STATE, REVIEW_STATE, type ReviewState } from "@/lib/dua/domain";
@@ -53,15 +53,8 @@ export default async function HistoryPage({ params }: { params: Promise<{ id: st
     <div className="grid min-w-0 gap-8">
       <section aria-labelledby="versoes-titulo" className="min-w-0">
         <h2 id="versoes-titulo" className="mb-3 font-display text-xl font-medium text-ink">Versões</h2>
-        <Assurances
-          label="Como as versões funcionam"
-          className="mb-4"
-          items={[
-            { icon: Lock, text: "Versão validada não muda mais" },
-            { icon: GitBranch, text: "Editar abre a versão seguinte" },
-            { icon: Link2, text: "Aplicações e materiais ficam na versão" },
-          ]}
-        />
+        <Assurances label="Como as versões funcionam" items={[{ icon: Lock, text: "Versão validada não muda mais" }]} />
+        <p className="mb-4 mt-1.5 max-w-prose text-sm leading-relaxed text-ink-soft">Editar abre a versão seguinte; aplicações e materiais ficam na versão em que foram feitos.</p>
         {steps.length ? (
           <DataBoard className="mb-4">
             <DataCard

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, CalendarDays, CalendarX, Eye, Scale, Users } from "lucide-react";
+import { CalendarDays, CalendarX, Eye, Scale, Users } from "lucide-react";
 import { planningContext } from "@/lib/page-context";
 import { teachingContext } from "@/lib/roles";
 import { studentsInReach } from "@/lib/dua/shared";
@@ -53,9 +53,8 @@ export default async function ApplicationsPage({ params }: { params: Promise<{ i
           label="O que concluir uma aplicação não faz"
           className="mt-3"
           items={[
-            { icon: CalendarX, text: "Não registra presença nem atendimento" },
+            { icon: CalendarX, text: "Não registra presença nem atendimento: a frequência do AEE tem registro próprio" },
             { icon: Scale, text: "Não conclui sobre a aprendizagem" },
-            { icon: CalendarCheck, text: "Frequência do AEE tem registro próprio" },
           ]}
         />
         <HowToRead summary="Situação da aplicação" className="mt-1">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { recordJourneyMark } from "@/lib/user-journey";
 import { redirect } from "next/navigation";
-import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, Megaphone, MessageCircle, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, Megaphone, MessageCircle, Users } from "lucide-react";
 import { IconLink, ButtonLink, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { Assurances } from "@/components/explain";
@@ -169,8 +169,7 @@ export default async function CalendarPage({
         className="mt-8"
         label="Cuidados ao celebrar"
         items={[
-          { icon: Users, text: "Celebre com toda a turma" },
-          { icon: ShieldCheck, text: "Sem expor diagnósticos" },
+          { icon: Users, text: "Celebre com toda a turma, sem expor diagnósticos" },
           { icon: MessageCircle, text: "Fale antes com estudante e família" },
         ]}
       />

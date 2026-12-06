@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 import { planningContext } from "@/lib/page-context";
 import { isAIEnabled } from "@/lib/agents/capabilities";
@@ -54,8 +54,7 @@ export default async function SupportsPage({ params, searchParams }: { params: P
           label="Como o apoio individual é tratado"
           items={[
             { icon: LockKeyhole, text: "Só quem acompanha o estudante vê" },
-            { icon: ShieldCheck, text: "Não muda perfil nem Plano de ensino" },
-            { icon: BadgeCheck, text: "Não muda matrícula nem classificação" },
+            { icon: ShieldCheck, text: "Não muda perfil, Plano de ensino, matrícula nem classificação" },
           ]}
         />
         <HowToRead summary="O que é um apoio individual" className="mt-1">

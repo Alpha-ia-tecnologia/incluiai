@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Eye, RefreshCw, ShieldCheck } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { CreatedNotice } from "@/components/created-notice";
 import { Assurances } from "@/components/explain";
 import { ChatAnswerControl, ChatError, ChatFooter, ChatHeader, ChatQuestion, ChatResetConfirm, ChatReview, useGuidedChat } from "@/components/guided-chat";
@@ -142,14 +142,8 @@ export function ProfileChat({
         )}
       </div>
 
-      <Assurances
-        className="mt-4 justify-center"
-        label="Ao preencher o perfil"
-        items={[
-          { icon: Eye, text: "Observações de vários momentos" },
-          { icon: RefreshCw, text: "Revise sempre que algo mudar" },
-        ]}
-      />
+      {/* Dica, não garantia: em texto corrido. */}
+      <p className="mt-4 text-center text-sm text-ink-soft">Junte observações de vários momentos e revise sempre que algo mudar.</p>
       <ChatResetConfirm
         chat={chat}
         text={hasSavedProfile ? "Descartar as alterações e restaurar o último perfil salvo?" : "Excluir as respostas e começar novamente?"}

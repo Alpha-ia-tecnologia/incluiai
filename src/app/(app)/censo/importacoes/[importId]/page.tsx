@@ -153,14 +153,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
               { icon: BookmarkCheck, label: "Vira referência das verificações" },
             ]}
           />
-          <Assurances
-            label="O que fica guardado"
-            className="mb-4"
-            items={[
-              { icon: ShieldCheck, text: "Guarda só o público do AEE" },
-              { icon: FileX2, text: "O arquivo não fica guardado" },
-            ]}
-          />
+          <Assurances label="O que fica guardado" className="mb-4" items={[{ icon: FileX2, text: "Guarda só o público do AEE; o arquivo não fica guardado" }]} />
           <CensusApplyForm action={applyCensusImport.bind(null, importId)} blocked={plan.totals.review ? `Resolva ${plan.totals.review === 1 ? "a revisão" : `as ${plan.totals.review} revisões`} acima para aplicar.` : null} />
           <ActionForm action={discardCensusImport.bind(null, importId)} className="mt-3"><button type="submit" className={BUTTON_CLS.danger}><Trash2 size={16} aria-hidden /> Descartar a prévia</button></ActionForm>
           {decided.length ? <p className="mt-3 text-sm text-ink-soft">{decided.length === 1 ? "1 decisão de revisão registrada" : `${decided.length} decisões de revisão registradas`}.</p> : null}
