@@ -25,7 +25,7 @@ import { censusMetaOf } from "@/lib/census";
 import { PLAN_RULES } from "@/lib/federal-guidance";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { PlanDocumentFields } from "@/components/plan-document-fields";
-import { FormSteps } from "@/components/form-steps";
+import { FormSteps, FormStepsMenu } from "@/components/form-steps";
 import { DraftAutosave } from "@/components/draft-autosave";
 import { DraftRestored } from "@/components/draft-restored";
 import { discardFormDraft, saveFormDraft } from "@/actions/form-draft";
@@ -167,6 +167,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     const manualForm = (
       <div className="grid min-w-0 max-w-3xl gap-6 xl:max-w-none xl:grid-cols-[minmax(0,48rem)_15rem]">
         <FormSteps label="Partes do plano" title="Passos do plano" steps={newSteps} className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block" />
+        <FormStepsMenu label="Partes do plano" title="Passos do plano" steps={newSteps} className="xl:hidden" />
         <Card className="min-w-0 xl:col-start-1 xl:row-start-1">
           <SectionTitle>{draft ? "Preencher o plano do zero" : "Comece o plano do estudante"}</SectionTitle>
           <p className={`${hintCls} mb-5`}>Campos com * são obrigatórios.</p>
@@ -305,6 +306,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const documentValues: Partial<PlanDocuments> = typedDocuments
     ? planDocumentsFromForm(draftReader(typedDocuments.fields).get)
     : { ...plan, aeeServices: plan.aeeServices ?? suggested.aeeServices ?? null, assessmentAccessibility: plan.assessmentAccessibility ?? suggested.assessmentAccessibility ?? null };
+  const documentSteps = planDocumentSteps("editar", documentValues);
   const reviews = reviewSummary(plan.reviews);
   const hasActiveObjectives = plan.objectives.some((objective) => objective.status === "ativo");
   const dua = { supports: can.edit ? await listStudentSupports(viewer, id) : [], canPlan: can.dua };
@@ -479,7 +481,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             {missingTotal ? <Badge tone="mid">{missingTotal} a registrar</Badge> : null}
           </summary>
           <div className="mt-4 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
-            <FormSteps label="Partes do PAEE e do PEI" title="Passos do PAEE e do PEI" steps={planDocumentSteps("editar", documentValues)} className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block" />
+            <FormSteps label="Partes do PAEE e do PEI" title="Passos do PAEE e do PEI" steps={documentSteps} className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-2 xl:row-start-1 xl:block" />
+            <FormStepsMenu label="Partes do PAEE e do PEI" title="Passos do PAEE e do PEI" steps={documentSteps} className="xl:hidden" />
             <div className="min-w-0 xl:col-start-1 xl:row-start-1">
               {typedDocuments ? (
                 <DraftRestored

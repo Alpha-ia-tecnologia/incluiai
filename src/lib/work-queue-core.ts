@@ -225,6 +225,8 @@ export function homeQueue(queue: Queue, filter: QueueFilter | "" = "") {
   return {
     pending: only ? all.filter((item) => only.includes(item.kind)) : all,
     total: all.length,
+    // Os tipos que há para separar: o filtro só mostra estes (e só aparece com dois ou mais).
+    filters: QUEUE_FILTERS.filter((item) => all.some((row) => (item.kinds as ReadonlyArray<QueueKind>).includes(row.kind))).map((item) => item.key),
     news: queue.recent.filter((item) => !DECISIONS.includes(item.kind)).map(row(true)),
   };
 }

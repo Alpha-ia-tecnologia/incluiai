@@ -6,8 +6,8 @@ import { SUMMARY_SECTION } from "@/lib/audit";
 import { studentAlerts, strategiesThatWorked } from "@/lib/insights";
 import { meetingQuestions } from "@/lib/meeting-questions";
 import { readList } from "@/lib/format";
-import { formatDate } from "@/lib/dates";
-import { CHANNELS, BARRIERS, SHIFTS, supportInfo } from "@/lib/scale";
+import { ageFrom, formatDate } from "@/lib/dates";
+import { CHANNELS, BARRIERS, SHIFTS, STAGES, supportInfo } from "@/lib/scale";
 import { countItems } from "@/lib/series";
 import { stepsFor } from "@/lib/support-steps";
 import { trendMessage } from "@/lib/support-trend";
@@ -63,6 +63,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
       familyNotes: { orderBy: { date: "desc" }, take: 3 },
       intersectorReports: { orderBy: { createdAt: "desc" }, take: 1 },
       caseStudy: { select: { status: true, content: true } },
+      school: { select: { name: true } },
       healthReports: { select: { status: true, reviewedAt: true, accepted: true } },
       userLinks: { where: { user: { deactivatedAt: null } }, select: { user: { select: { id: true, name: true, role: true, lastLoginAt: true } } }, orderBy: { createdAt: "asc" } },
     },
@@ -101,9 +102,51 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
     hasFamilyNote: student.familyNotes.length > 0, hasIntersector: Boolean(intersector),
   });
 
+  const studentData = (
+    <>
+      <dl className="grid gap-2 text-sm">
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Nascimento</dt><dd className="text-right text-ink tabular-nums">{formatDate(student.birthDate)}</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Turma</dt><dd className="text-right text-ink">{student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift}</dd></div>
+        {student.aeeFrequency ? <div className="flex justify-between gap-4"><dt className="text-ink-soft">AEE</dt><dd className="text-right text-ink">{student.aeeFrequency}</dd></div> : null}
+        <div className="flex justify-between gap-4"><dt className="text-ink-soft">Profissional de apoio</dt><dd className="text-right text-ink">{student.supportProfessional ? "Sim" : "Não"}</dd></div>
+      </dl>
+      {people.length ? (
+        <>
+          <h3 className="mb-2 mt-4 border-t border-line pt-4 text-sm font-medium text-ink">Família e terapeutas</h3>
+          <ul className="grid gap-2.5">
+            {people.map((person) => (
+              <li key={person.id} className="flex min-w-0 items-center gap-2.5">
+                <Avatar name={person.name} size="sm" />
+                <span className="min-w-0 text-sm leading-tight">
+                  <span className="block truncate font-medium text-ink">{person.name}</span>
+                  <span className="block text-ink-soft">{roleLabel(person.role)} · {person.lastLoginAt ? "já usa o portal" : "ainda não entrou"}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div data-coluna-principal className="space-y-5 lg:col-span-2">
+        {/* Celular e tablet: a lateral desce para o fim da página; os dados, a nota de cuidado e os contatos ficam aqui. */}
+        <div data-dados-celular className="rounded-2xl border border-line bg-paper-raised lg:hidden">
+          {/* A linha de dados e a nota saem do cabeçalho só no celular; no tablet ficariam repetidas aqui. */}
+          <div className="px-4 pt-3 sm:hidden">
+            <p className="text-sm text-ink-soft">{ageFrom(student.birthDate)} anos · {student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift} · {STAGES[student.stage] ?? student.stage} · {student.school.name}</p>
+            {student.accessibilityNotes ? <p className="mt-2"><Badge tone="mid">{student.accessibilityNotes}</Badge></p> : null}
+          </div>
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+              Dados e contatos
+              <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-soft group-open:rotate-180 motion-safe:transition-transform" />
+            </summary>
+            <div className="px-4 pb-4">{studentData}</div>
+          </details>
+        </div>
         {census.backed ? (
           <p className="flex items-start gap-2 rounded-2xl bg-green-soft px-4 py-3 text-sm text-green">
             <CircleCheck size={16} aria-hidden className="mt-0.5 shrink-0" />
@@ -295,30 +338,9 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
       </div>
 
       <div data-coluna-lateral className="space-y-5">
-        <Card>
+        <Card className="max-lg:hidden">
           <SectionTitle>Dados</SectionTitle>
-          <dl className="grid gap-2 text-sm">
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Nascimento</dt><dd className="text-right text-ink tabular-nums">{formatDate(student.birthDate)}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Turma</dt><dd className="text-right text-ink">{student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift}</dd></div>
-            {student.aeeFrequency ? <div className="flex justify-between gap-4"><dt className="text-ink-soft">AEE</dt><dd className="text-right text-ink">{student.aeeFrequency}</dd></div> : null}
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Profissional de apoio</dt><dd className="text-right text-ink">{student.supportProfessional ? "Sim" : "Não"}</dd></div>
-          </dl>
-          {people.length ? (
-            <>
-              <h3 className="mb-2 mt-4 border-t border-line pt-4 text-sm font-medium text-ink">Família e terapeutas</h3>
-              <ul className="grid gap-2.5">
-                {people.map((person) => (
-                  <li key={person.id} className="flex min-w-0 items-center gap-2.5">
-                    <Avatar name={person.name} size="sm" />
-                    <span className="min-w-0 text-sm leading-tight">
-                      <span className="block truncate font-medium text-ink">{person.name}</span>
-                      <span className="block text-xs text-ink-soft">{roleLabel(person.role)} · {person.lastLoginAt ? "já usa o portal" : "ainda não entrou"}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
+          {studentData}
         </Card>
 
         {student.familyNotes.length ? (

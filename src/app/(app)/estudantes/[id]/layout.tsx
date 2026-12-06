@@ -45,7 +45,7 @@ export default async function StudentLayout({
   return (
     <>
       <StudentHead>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 pb-3 pt-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 pb-2 pt-1 sm:gap-y-3 sm:pb-3">
           <IconLink href="/estudantes" label="Voltar para estudantes" icon={ACTION_ICONS.voltar} variant="quiet" tip="right" className="lg:hidden print:hidden" />
           <Avatar name={student.name} hue={student.avatarHue} size="lg" className={`${HEAD_PART.avatar} max-sm:hidden`} />
           <div className="min-w-0 flex-1 basis-64">
@@ -53,10 +53,12 @@ export default async function StudentLayout({
               <h1 className={`${HEAD_PART.name} font-display text-2xl font-bold leading-tight tracking-tight text-ink`}>{student.name}</h1>
               {urgent ? <StatusBadge kind={urgent.kind} className={HEAD_PART.detail}>{urgent.label}</StatusBadge> : null}
             </div>
-            <p className={`${HEAD_PART.detail} mt-0.5 text-sm text-ink-soft`}>
+            {/* No celular, a linha de dados e a nota de cuidado ficam no alto do Resumo (Dados e contatos). */}
+            <p className={`${HEAD_PART.detail} mt-0.5 text-sm text-ink-soft max-sm:hidden`}>
               {ageFrom(student.birthDate)} anos · {student.gradeYear} ({student.className}) · {SHIFTS[student.shift] ?? student.shift} · {STAGES[student.stage] ?? student.stage} · {student.school.name}
             </p>
-            {student.accessibilityNotes ? <div className={`${HEAD_PART.detail} mt-1.5`}><Badge tone="mid">{student.accessibilityNotes}</Badge></div> : null}
+            {student.accessibilityNotes ? <div className={`${HEAD_PART.detail} mt-1.5 max-sm:hidden`}><Badge tone="mid">{student.accessibilityNotes}</Badge></div> : null}
+            {head?.trend ? <div className={HEAD_PART.detail}>{head.trend}</div> : null}
           </div>
           {head?.signature ?? null}
           {head ? (

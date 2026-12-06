@@ -14,7 +14,8 @@ export function NextStepActions({ actions, planHref }: { actions: StudentNextSte
   const showPlan = pathname !== planHref && (!action || tabOf(action.href) !== planHref);
   return (
     <>
-      {showPlan ? <ButtonLink href={planHref} variant="quiet" icon={PART_ICONS.plano}>Abrir plano</ButtonLink> : null}
+      {/* No celular, a aba Plano fica logo abaixo: o botão sairia repetido numa segunda linha. */}
+      {showPlan ? <ButtonLink href={planHref} variant="quiet" icon={PART_ICONS.plano} className="max-sm:hidden">Abrir plano</ButtonLink> : null}
       {action ? (
         <ButtonLink href={action.href} icon={Icon ?? undefined} title={action.description} className="max-sm:order-first">
           <span className="sr-only">Próximo passo: </span>{action.short}

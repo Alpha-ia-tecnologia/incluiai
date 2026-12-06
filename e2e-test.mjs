@@ -255,7 +255,7 @@ if (!ONLY_WAIT) {
     const measure = (page) => page.evaluate(() => {
       const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const welcome = box('[aria-labelledby="boas-vindas-titulo"]');
-      return { welcome: welcome ? Math.round(welcome.height) : null, filter: box('nav[aria-label="Filtrar pendências"]')?.bottom ?? null, bar: box('nav[aria-label="Navegação no celular"]')?.top ?? null };
+      return { welcome: welcome ? Math.round(welcome.height) : null, filter: (box('nav[aria-label="Filtrar pendências"]') ?? box("#pendencias-titulo"))?.bottom ?? null, bar: box('nav[aria-label="Navegação no celular"]')?.top ?? null };
     });
     const teacher = await newSession();
     await teacher.page.setViewport(phone);
@@ -265,7 +265,8 @@ if (!ONLY_WAIT) {
     const home = await measure(teacher.page);
     check("boas-vindas: aparecem no primeiro dia (Início)", home.welcome !== null, JSON.stringify(home));
     check("boas-vindas no celular: até 300 px (Início)", home.welcome !== null && home.welcome <= 300, JSON.stringify(home));
-    check("boas-vindas no celular: as Pendências e o filtro ficam acima da barra de baixo", home.filter !== null && home.bar !== null && home.filter <= home.bar, JSON.stringify(home));
+    // O filtro só aparece com dois tipos de pendência ou mais; sem ele, vale o título das Pendências.
+    check("boas-vindas no celular: as Pendências (e o filtro, quando há) ficam acima da barra de baixo", home.filter !== null && home.bar !== null && home.filter <= home.bar, JSON.stringify(home));
     check("boas-vindas (Início): sem erros de cliente", teacher.errors.length === 0, teacher.errors.join("; "));
     await teacher.ctx.close();
 
@@ -1192,7 +1193,7 @@ if (!ONLY_WAIT) {
       check("registro: dá para deixar o que tentar no próximo encontro", tried);
       await clickByText(page, "Salvar registro");
       await until(page, (text) => document.querySelector("#historico-registros")?.textContent.includes(text), { timeout: 20000 }, note);
-      const card = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text))?.textContent ?? "", note);
+      const card = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros [data-registro]")].find((item) => item.textContent.includes(text))?.textContent ?? "", note);
       const action = chosen.label.split(" · ")[1]?.replace(/…$/, "") ?? "";
       check("registro: só participação, apoio e resultado bastam para salvar, com o objetivo e o papel certos", Boolean(action) && card.includes(action) && card.includes("Professor(a) do AEE"), card.slice(0, 200));
       const result = await page.evaluate(() => {
@@ -1249,16 +1250,16 @@ if (!ONLY_WAIT) {
       await page.type("#note", yesterdayNote);
       await clickByText(page, "Salvar registro");
       await until(page, (text) => document.querySelector("#historico-registros")?.textContent.includes(text), { timeout: 20000 }, yesterdayNote);
-      const yesterdayCard = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text))?.querySelector("h3")?.textContent ?? "", yesterdayNote);
+      const yesterdayCard = await page.evaluate((text) => [...document.querySelectorAll("#historico-registros [data-registro]")].find((item) => item.textContent.includes(text))?.querySelector("h3")?.textContent ?? "", yesterdayNote);
       const yesterday = formatDate(new Date(Date.now() - 86_400_000));
       check("dia da aula: a aula de ontem fica com a data de ontem", yesterdayCard === yesterday, JSON.stringify({ yesterdayCard, yesterday }));
 
       // Corrigir e excluir: só quem registrou, por alguns dias, com rastro no histórico de acessos.
       const own = await page.evaluate((text) => {
-        const card = [...document.querySelectorAll("#historico-registros .ui-card")].find((item) => item.textContent.includes(text));
+        const card = [...document.querySelectorAll("#historico-registros [data-registro]")].find((item) => item.textContent.includes(text));
         return { id: card?.id ?? "", fix: card?.querySelector('a[href*="/diario/"]')?.getAttribute("href") ?? "" };
       }, yesterdayNote);
-      const withoutFix = await page.$$eval("#historico-registros .ui-card", (cards) => cards.filter((card) => !card.querySelector('a[href*="/diario/"]')).length);
+      const withoutFix = await page.$$eval("#historico-registros [data-registro]", (cards) => cards.filter((card) => !card.querySelector('a[href*="/diario/"]')).length);
       check("corrigir: o registro próprio tem Corrigir; os da demonstração, de outra pessoa, não", Boolean(own.id) && own.fix === `${danteHref}/diario/${own.id.replace("registro-", "")}` && withoutFix > 0, JSON.stringify({ own, withoutFix }));
       await page.goto(`${BASE}${own.fix}`, { waitUntil: "networkidle2" });
       const reopened = await page.evaluate(() => ({
@@ -2301,7 +2302,7 @@ if (!ONLY_WAIT) {
     await login(page, "professor_aee");
     const lessonsOf = async (href) => {
       await page.goto(`${BASE}${href}/diario`, { waitUntil: "networkidle2" });
-      return page.$$eval("#historico-registros .ui-card", (cards) => cards.length);
+      return page.$$eval("#historico-registros [data-registro]", (cards) => cards.length);
     };
     const danteBefore = await lessonsOf(danteHref);
     await page.goto(`${BASE}/estudantes?acao=registrar`, { waitUntil: "networkidle2" });
@@ -2705,6 +2706,104 @@ if (!ONLY_WAIT) {
     check("abas da ficha: sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();
   });
+  await section("celular e tablet: cabeçalho enxuto, dados à mão, abas sem quebrar e listas compactas", async () => {
+    const { ctx, page, errors } = await newSession();
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}${danteHref}`, { waitUntil: "networkidle2" });
+    const head = await page.evaluate(() => {
+      const box = document.querySelector(".student-head").getBoundingClientRect();
+      const tabs = document.querySelector('nav[aria-label="Seções do estudante"]').getBoundingClientRect();
+      const shown = (element) => Boolean(element?.checkVisibility());
+      const data = document.querySelector("[data-dados-celular]");
+      return {
+        height: Math.round(tabs.bottom - box.top),
+        trend: [...document.querySelectorAll(".student-head .status-pill")].some((pill) => shown(pill) && pill.textContent.includes("Tendência")),
+        plan: [...document.querySelectorAll(".student-head a")].some((link) => shown(link) && link.textContent.trim() === "Abrir plano"),
+        data: data ? { gap: Math.round(data.getBoundingClientRect().top - tabs.bottom), text: data.innerText.replace(/\s+/g, " ").slice(0, 160) } : null,
+      };
+    });
+    // ~200 px: nome com o selo de tendência, o botão do passo com o Mais e as abas; a linha de dados e a nota descem para o Resumo.
+    check("celular: o cabeçalho da ficha cabe em ~220 px, com o selo de tendência e sem repetir o Plano", head.height <= 230 && head.trend && !head.plan, JSON.stringify(head));
+    check("celular: dados, nota de cuidado e contatos logo abaixo do cabeçalho", Boolean(head.data) && head.data.gap <= 32 && /\d+ anos · /.test(head.data.text) && head.data.text.includes("Usa prancha de comunicação") && head.data.text.includes("Dados e contatos"), JSON.stringify(head.data));
+
+    // Registros e Dossiê: uma linha por item, que abre o resto.
+    await page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+    const records = await page.$$eval("#historico-registros [data-registro]", (items) => items.map((item) => ({ height: Math.round(item.getBoundingClientRect().height), open: item.matches("[open]") || Boolean(item.querySelector("details[open]")), text: item.querySelector("summary")?.innerText.replace(/\s+/g, " ").slice(0, 120) ?? "" })));
+    check("celular: registros anteriores em lista compacta (data, objetivo e apoio numa linha que abre o resto)", records.length >= 3 && records.every((record) => record.height <= 150 && !record.open && /Apoio: /.test(record.text)), JSON.stringify(records));
+    await page.goto(`${BASE}${danteHref}/dossie`, { waitUntil: "networkidle2" });
+    // Linhas coladas numa lista por grupo (sem cartão por item nem a linha "Ver o registro"): a altura é o texto.
+    const dossier = await page.$$eval("[data-evidencia]", (items) => ({
+      heights: items.map((item) => Math.round(item.getBoundingClientRect().height)),
+      gaps: items.slice(1).map((item, index) => [items[index], item]).filter(([before, item]) => before.parentElement === item.parentElement).map(([before, item]) => Math.round(item.getBoundingClientRect().top - before.getBoundingClientRect().bottom)),
+      seeLine: items.filter((item) => [...item.querySelectorAll("*")].some((element) => !element.closest(".sr-only") && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.includes("Ver o registro")))).length,
+    }));
+    const evidenceAverage = dossier.heights.reduce((sum, height) => sum + height, 0) / Math.max(1, dossier.heights.length);
+    check("celular: dossiê em lista compacta", dossier.heights.length >= 10 && evidenceAverage <= 130 && dossier.gaps.every((gap) => Math.abs(gap) <= 1) && dossier.seeLine === 0, `${dossier.heights.length} itens, média ${Math.round(evidenceAverage)} px, vãos ${[...new Set(dossier.gaps)].join(",")}, "Ver o registro" à vista em ${dossier.seeLine}`);
+
+    // Tablet e notebook: com a grade, nenhum nome de aba quebra ("Estudo / de / caso").
+    const lineCount = () => [...document.querySelectorAll('nav[aria-label="Seções do estudante"] .record-tabs-grid .record-tab')].filter((tab) => tab.checkVisibility()).map((tab) => {
+      const tops = new Set();
+      const walker = document.createTreeWalker(tab, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.textContent.trim() || node.parentElement.closest(".sr-only, [hidden]")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) if (rect.width > 1) tops.add(Math.round(rect.top));
+      }
+      return `${tab.textContent.trim()}:${tops.size}`;
+    });
+    const broken = [];
+    let tablet = null;
+    for (const width of [820, 1024, 1100, 1180, 1280, 1440]) {
+      await page.setViewport({ width, height: 1000 });
+      await page.goto(`${BASE}${danteHref}`, { waitUntil: "networkidle2" });
+      broken.push(...(await page.evaluate(lineCount)).filter((item) => !item.endsWith(":1")).map((item) => `${width}: ${item}`));
+      if (width === 820) tablet = await page.evaluate(() => {
+        const data = document.querySelector("[data-dados-celular]");
+        return {
+          head: [...document.querySelectorAll(".student-head p")].some((line) => line.checkVisibility() && /\d+ anos · /.test(line.textContent)),
+          data: data?.checkVisibility() ? data.innerText.replace(/\s+/g, " ") : null,
+        };
+      });
+    }
+    check("tablet: nenhum nome de aba quebra em duas linhas", broken.length === 0, broken.join(" | "));
+    // No tablet a linha de dados continua no cabeçalho: no alto do Resumo fica só "Dados e contatos", sem repetir.
+    check("tablet: dados no cabeçalho e, no Resumo, só os contatos (sem repetir a linha)", Boolean(tablet?.head) && Boolean(tablet?.data) && !/anos · /.test(tablet.data) && tablet.data.includes("Dados e contatos"), JSON.stringify(tablet));
+
+    // Passos do estudo de caso também abaixo de 1280 px: num bloco que abre, antes do formulário.
+    await page.setViewport({ width: 1100, height: 1000 });
+    await page.goto(`${BASE}${danteHref}/estudo-de-caso?editar=1`, { waitUntil: "networkidle2" });
+    const steps = await page.evaluate(() => {
+      const box = [...document.querySelectorAll("[data-passos]")].find((item) => item.checkVisibility());
+      return box ? { text: box.querySelector("summary")?.textContent.replace(/\s+/g, " ").trim() ?? "", links: [...box.querySelectorAll("a")].map((link) => link.getAttribute("href")) } : null;
+    });
+    check("estudo de caso: os passos também no tablet (abaixo de 1280 px)", Boolean(steps) && steps.text.startsWith("Passos do estudo") && steps.links.includes("#essencial-1"), JSON.stringify(steps));
+    check("celular e tablet (ficha): sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+
+    // Pendências: o filtro só com o que há para separar, e sem sobrar um item sozinho numa linha.
+    for (const role of ["coordenacao", "professor_aee"]) {
+      const who = await newSession();
+      for (const width of [390, 320]) {
+        await who.page.setViewport({ width, height: 844, isMobile: true, hasTouch: true });
+        if (width === 390) await login(who.page, role);
+        await who.page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
+        const filter = await who.page.evaluate(() => {
+          const nav = document.querySelector('nav[aria-label="Filtrar pendências"]');
+          if (!nav) return null;
+          const items = [...nav.querySelectorAll("a")].map((link) => ({ text: link.textContent.trim(), top: Math.round(link.getBoundingClientRect().top) }));
+          const rows = [...new Set(items.map((item) => item.top))].map((top) => items.filter((item) => item.top === top).length);
+          const kinds = [...document.querySelectorAll('[data-queue="pendencias"] li')].length;
+          return { items: items.map((item) => item.text), rows, kinds };
+        });
+        check(`pendências (${role}, ${width} px): filtro só com mais de um tipo e sem item sozinho na linha`,
+          filter === null || (filter.items.length >= 3 && filter.rows.every((count) => count === filter.rows[0])), JSON.stringify(filter));
+      }
+      await who.ctx.close();
+    }
+  });
   await section("rascunho automático: estudo de caso e sondagem em andamento", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");
@@ -2780,7 +2879,8 @@ if (!ONLY_WAIT) {
     const toEnd = (input) => { input.scrollIntoView({ block: "center" }); input.focus(); input.setSelectionRange(input.value.length, input.value.length); };
     await page.goto(`${BASE}${planPath}`, { waitUntil: "networkidle2" });
     const steps = await page.evaluate((box) => ({
-      links: [...document.querySelectorAll(`${box} nav[aria-label="Partes do PAEE e do PEI"] a`)].map((link) => link.getAttribute("href")),
+      // Os passos ao lado do formulário (no computador largo); abaixo de 1280 px, os mesmos ficam no [data-passos].
+      links: [...document.querySelectorAll(`${box} nav[aria-label="Partes do PAEE e do PEI"] a`)].filter((link) => !link.closest("[data-passos]")).map((link) => link.getAttribute("href")),
       targets: ["editar-censo", "editar-paee", "editar-pei", "editar-equipe"].every((id) => document.querySelector(`${box} #${id}`)),
     }), BOX);
     check("PAEE e PEI: em passos, como o estudo de caso (Censo, PAEE, PEI e equipe)",
@@ -3013,7 +3113,11 @@ if (!ONLY_WAIT) {
     check("dossiê: a devolutiva validada conta como evidência", /Último relatório do período validado em \d{2}\/\d{2}\/\d{4}/.test(body));
     check("dossiê: sem exigência de laudo", body.includes("Sem exigência de laudo"));
     check("dossiê: registro de referência do Censo, pela orientação do INEP", body.includes("Orientação do Governo Federal") && body.includes("Registro de referência para declarar no Censo Escolar") && body.includes("Respaldo da declaração"));
-    check("dossiê: cada item leva ao registro", await page.evaluate(() => [...document.querySelectorAll("a")].some((link) => link.textContent.includes("Ver o registro") && link.getAttribute("href").endsWith("/estudo-de-caso"))));
+    // O nome da exigência é o link (a linha inteira responde ao toque); "Ver o registro" fica só para o leitor de tela.
+    check("dossiê: cada item leva ao registro", await page.evaluate(() => [...document.querySelectorAll("[data-evidencia] a")].some((link) => {
+      const hidden = link.querySelector(".sr-only")?.textContent ?? "";
+      return hidden.includes("Ver o registro") && link.textContent.replace(hidden, "").trim().length > 0 && link.getAttribute("href").endsWith("/estudo-de-caso");
+    })));
     await page.goto(`${BASE}${danteHref}/dossie/imprimir`, { waitUntil: "networkidle2" });
     body = await textOf(page);
     check("dossiê: versão para imprimir, sem links", body.includes(`Dossiê de evidências: ${DANTE_FIRST}`) && body.includes("Gerado em") && !body.includes("Ver o registro"));
@@ -3405,7 +3509,8 @@ if (!ONLY_WAIT) {
     }
 
     await page.goto(`${BASE}/estudantes/${studentId}/diario`, { waitUntil: "networkidle2" });
-    const diary = await textOf(page);
+    // Cada registro é uma linha que abre: o texto do jogo fica no corpo, fechado até a pessoa abrir.
+    const diary = await page.evaluate(() => document.querySelector("#historico-registros")?.textContent ?? "");
     check("jogos: o registro aparece em Registro", diary.includes(gameNote(gameById("memoria"), "facil", "Animais", { done: pairs, total: pairs, hints: 1, retries: 1 })));
     check("jogos: o registro do jogo de fotografias também", diary.includes(gameNote(gameById("encontre"), "facil", null, { done: findRounds, total: findRounds, hints: findRounds, retries: 1 })), diary.slice(0, 300));
 

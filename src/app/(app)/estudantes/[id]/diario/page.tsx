@@ -18,6 +18,7 @@ import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
 import { CriterionBar, ParticipationDonut } from "@/components/viz/student-viz";
 import { StepColumns, SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { DiaryForm } from "@/components/diary-form";
+import { ChevronDown } from "lucide-react";
 import { accountAuthorRole, canChangeLesson, defaultObjectiveId, lastLessonTips, lessonDays, objectiveLabels } from "@/lib/lesson-log";
 import { diaryEditHref, param, readDiaryNotice } from "@/lib/search-params";
 import { CreatedNotice } from "@/components/created-notice";
@@ -123,52 +124,58 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
         {entries.length === 0 ? (
           <EmptyState icon={PART_ICONS.registro} title="Nenhum registro ainda" hint="Ele aparece neste espaço depois de salvo." />
         ) : (
-          <div className="space-y-3">
-            {entries.map((entry) => (
-              <Card key={entry.id} id={`registro-${entry.id}`} className="scroll-mt-24">
-                {notice?.notice === "corrigido" && notice.entry === entry.id ? <CreatedNotice>Registro corrigido.</CreatedNotice> : null}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-ink">{formatDate(entry.date)}</h3>
-                  <span className="text-sm text-ink-soft">
-                    {roleLabel(entry.authorRole)}
-                    {entry.editedAt ? <> · corrigido em {formatDateShort(entry.editedAt)}</> : null}
-                  </span>
-                </div>
-                {entry.objective ? <p className="mt-3 text-sm text-ink"><span className="font-medium">Objetivo: </span>{entry.objective.action}</p> : null}
-                {entry.activity ? <p className="mt-1 text-sm text-ink"><span className="font-medium">Atividade: </span>{entry.activity.title}</p> : null}
-                {/* Um registro sozinho não cruza limite: a cor de situação fica com a tendência. */}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge tone="neutral">
-                    Participação: {shortOf(PARTICIPATION, entry.participation)}
-                  </Badge>
-                  <Badge tone="neutral">
-                    Resultado esperado: {shortOf(CRITERION_MET, entry.criterionMet)}
-                  </Badge>
-                </div>
-                {/* O degrau desta aula: o mesmo quadrado do quadro "Evolução do apoio", na altura do nível. */}
-                <div className="mt-3 flex items-center gap-3">
-                  <StepColumns columns={[{ key: entry.id, level: entry.supportLevel, participation: entry.participation }]} target={entry.objective?.targetSupport ?? null} />
-                  <p data-apoio className="text-sm text-ink">
-                    <span className="font-medium">Apoio:</span> {supportInfo(entry.supportLevel).label}
-                    {entry.objective ? <span className="block text-ink-soft">{goalNote(entry.supportLevel, entry.objective.targetSupport)}</span> : null}
-                  </p>
-                </div>
-                <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink">
-                  {entry.note ? <p><span className="font-medium">O que aconteceu: </span>{entry.note}</p> : null}
-                  {entry.whatWorked ? <p><span className="font-medium">O que ajudou: </span>{entry.whatWorked}</p> : null}
-                  {entry.recommendation ? <p><span className="font-medium">Próximo encontro: </span>{entry.recommendation}</p> : null}
-                </div>
-                {/* Só quem registrou, por alguns dias: o registro é do autor, e o rastro fica no histórico de acessos. */}
-                {canChangeLesson(entry, user.id, now) ? (
-                  <p className="mt-3">
-                    <Link href={diaryEditHref(id, entry.id)} className={`${buttonCls("quiet", "sm")} max-sm:min-h-11`}>
-                      <ACTION_ICONS.editar size={16} aria-hidden /> Corrigir<span className="sr-only"> o registro de {formatDate(entry.date)}</span>
-                    </Link>
-                  </p>
-                ) : null}
-              </Card>
-            ))}
-          </div>
+          // Uma linha por aula (data, objetivo e apoio), que abre o resto: a lista não vira páginas de mil pixels.
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper-raised">
+            {entries.map((entry) => {
+              const fixed = notice?.notice === "corrigido" && notice.entry === entry.id;
+              return (
+                <li key={entry.id}>
+                  <details id={`registro-${entry.id}`} data-registro open={fixed || undefined} className="group scroll-mt-24">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-surface-muted focus-visible:outline-offset-[-3px]! [&::-webkit-details-marker]:hidden">
+                      {/* O degrau desta aula: o mesmo quadrado do quadro "Evolução do apoio", na altura do nível. */}
+                      <StepColumns columns={[{ key: entry.id, level: entry.supportLevel, participation: entry.participation }]} target={entry.objective?.targetSupport ?? null} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                          <h3 className="text-sm font-semibold text-ink">{formatDate(entry.date)}</h3>
+                          <span className="text-sm text-ink-soft">
+                            {roleLabel(entry.authorRole)}
+                            {entry.editedAt ? <> · corrigido em {formatDateShort(entry.editedAt)}</> : null}
+                          </span>
+                        </span>
+                        {entry.objective ? <span className="block truncate text-sm text-ink"><span className="sr-only">Objetivo: </span>{entry.objective.action}</span> : null}
+                        <span data-apoio className="block text-sm text-ink-soft">
+                          Apoio: {supportInfo(entry.supportLevel).label}{entry.objective ? ` · ${goalNote(entry.supportLevel, entry.objective.targetSupport)}` : ""}
+                        </span>
+                      </span>
+                      <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-soft group-open:rotate-180 motion-safe:transition-transform" />
+                    </summary>
+                    <div className="px-4 pb-4">
+                      {fixed ? <CreatedNotice className="mb-3">Registro corrigido.</CreatedNotice> : null}
+                      {entry.activity ? <p className="text-sm text-ink"><span className="font-medium">Atividade: </span>{entry.activity.title}</p> : null}
+                      {/* Um registro sozinho não cruza limite: a cor de situação fica com a tendência. */}
+                      <div className="mt-2 flex flex-wrap items-center gap-2 first:mt-0">
+                        <Badge tone="neutral">Participação: {shortOf(PARTICIPATION, entry.participation)}</Badge>
+                        <Badge tone="neutral">Resultado esperado: {shortOf(CRITERION_MET, entry.criterionMet)}</Badge>
+                      </div>
+                      <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink">
+                        {entry.note ? <p><span className="font-medium">O que aconteceu: </span>{entry.note}</p> : null}
+                        {entry.whatWorked ? <p><span className="font-medium">O que ajudou: </span>{entry.whatWorked}</p> : null}
+                        {entry.recommendation ? <p><span className="font-medium">Próximo encontro: </span>{entry.recommendation}</p> : null}
+                      </div>
+                      {/* Só quem registrou, por alguns dias: o registro é do autor, e o rastro fica no histórico de acessos. */}
+                      {canChangeLesson(entry, user.id, now) ? (
+                        <p className="mt-3">
+                          <Link href={diaryEditHref(id, entry.id)} className={`${buttonCls("quiet", "sm")} max-sm:min-h-11`}>
+                            <ACTION_ICONS.editar size={16} aria-hidden /> Corrigir<span className="sr-only"> o registro de {formatDate(entry.date)}</span>
+                          </Link>
+                        </p>
+                      ) : null}
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
     </>

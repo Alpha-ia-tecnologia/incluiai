@@ -16,7 +16,7 @@ import { CreatedNotice } from "@/components/created-notice";
 import { HealthReportsNote } from "@/components/health-report-note";
 import { ActionForm } from "@/components/action-form";
 import { PendingButton } from "@/components/pending-button";
-import { FormSteps } from "@/components/form-steps";
+import { FormSteps, FormStepsMenu } from "@/components/form-steps";
 import { hintCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 import { splitItems, firstName as firstNameOf } from "@/lib/format";
 import { caseStudyHref, readCaseStudy, type SearchParams } from "@/lib/search-params";
@@ -205,6 +205,10 @@ export default async function CaseStudyPage({
   const deeperFields = deeperSections.flatMap((section) => section.fields);
   const essentialFilled = answered(essentialFields);
   const deeperFilled = answered(deeperFields);
+  const studySteps = [
+    ...essentialGroups.map((group, index) => ({ href: `#essencial-${index + 1}`, label: group.title, filled: answered(group.fields), total: group.fields.length })),
+    ...deeperSections.map((section) => ({ href: `#secao-${section.id}`, label: section.title, filled: answered(section.fields), total: section.fields.length, optional: true })),
+  ];
 
   return (
     <>
@@ -235,11 +239,9 @@ export default async function CaseStudyPage({
           label="Partes do estudo de caso"
           title="Passos do estudo"
           className="hidden self-start xl:sticky xl:top-[calc(var(--sticky-offset,0px)_+_16px)] xl:col-start-1 xl:row-start-1 xl:block"
-          steps={[
-            ...essentialGroups.map((group, index) => ({ href: `#essencial-${index + 1}`, label: group.title, filled: answered(group.fields), total: group.fields.length })),
-            ...deeperSections.map((section) => ({ href: `#secao-${section.id}`, label: section.title, filled: answered(section.fields), total: section.fields.length, optional: true })),
-          ]}
+          steps={studySteps}
         />
+        <FormStepsMenu label="Partes do estudo de caso" title="Passos do estudo" steps={studySteps} className="xl:hidden" />
         {/* Descartado ou salvo, o rascunho some e o formulário recomeça do que está salvo: campos já preenchidos não leem o novo valor inicial. */}
         <ActionForm key={draft ? "rascunho" : "salvo"} action={save} className="min-w-0 xl:col-start-2 xl:row-start-1">
           <div className="space-y-5">

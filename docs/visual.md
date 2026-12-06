@@ -354,13 +354,23 @@ aprovação.
   (menu "Orientações para a escola", página, jornada, Resumo e relatório).
 - **Abas fixas** (`src/lib/student-tab-list.ts`): Resumo | os seis passos |
   Mais (Sondagem, Atendimentos AEE, Materiais de apoio, Relatórios, Dossiê,
-  Carteirinha). Nenhuma aba muda de lugar nem rola de lado: com espaço, uma
-  linha; sem espaço, linhas de quatro (três no celular estreito). Numa seção do
-  Mais, o próprio "Mais" fica marcado.
-- No celular, com a página rolada, a grade de abas vira uma linha só com a
-  seção atual, que abre a lista de todas as seções. Compacto, o cabeçalho
+  Carteirinha). Nenhuma aba muda de lugar nem rola de lado: uma linha só a
+  partir de 58 rem de largura (abaixo disso, no tablet, "Estudo de caso"
+  quebrava em três linhas); com menos, linhas de quatro (três no celular
+  estreito), e o ícone sai abaixo de 44 rem. Numa seção do Mais, o próprio
+  "Mais" fica marcado.
+- Abaixo de 58 rem, com a página rolada, a grade de abas vira uma linha só com
+  a seção atual, que abre a lista de todas as seções. Compacto, o cabeçalho
   preso fica em ~108 px: voltar, nome e seção atual (selos, detalhes e os
   degraus de apoio saem).
+- **No celular** (abaixo de 640 px) o cabeçalho fica em ~200 px: voltar, nome
+  com a situação urgente, o selo de tendência do objetivo em foco (sem link, no
+  lugar dos degraus) e o botão do próximo passo. Idade, turma, escola e a nota
+  de cuidado vão para o alto do Resumo, logo abaixo das abas
+  (`data-dados-celular`), com "Dados e contatos" fechado embaixo. No tablet a
+  linha de dados fica no cabeçalho e o alto do Resumo tem só "Dados e
+  contatos"; a coluna lateral de dados aparece a partir de 1024 px. "Abrir
+  plano" sai no celular: a aba Plano está logo abaixo.
 - O cabeçalho fica preso em `top: var(--shell-top, 0px)`: a moldura põe em
   `--shell-top` a altura da barra de cima enquanto ela está à vista (0 quando
   sai ou não existe).
@@ -369,7 +379,9 @@ aprovação.
 - **Uma largura por aba.** Resumo, Como aprende e Estudo de caso usam a largura
   toda; as outras abas, uma coluna de leitura de 48 rem (`max-w-3xl`). Formulário
   com passos (`FormSteps`) põe os passos ao lado dessa coluna, no computador
-  largo. Título de seção fora de cartão é o `SectionHeading` (20 px, 500); o de
+  largo; abaixo de 1280 px, os passos ficam fechados no alto do formulário
+  (`FormStepsMenu`, `data-passos`: "Passos do estudo · 2 de 7 completos"), no
+  estudo de caso e nos dois formulários do Plano. Título de seção fora de cartão é o `SectionHeading` (20 px, 500); o de
   cartão, o `SectionTitle` (16 px).
 - **Resumo:** duas colunas com nome (`data-coluna-principal` e
   `data-coluna-lateral`). A principal tem o trabalho: Censo, o que precisa de
@@ -386,6 +398,13 @@ aprovação.
   participação, resultado), só com duas partes ou mais; com um tipo só, uma
   frase ("Participou de toda a atividade em todos os 3 registros.") ou o número
   com a situação em palavras ("2 objetivos", "No plano, todos ativos.").
+- **Listas compactas.** Os registros anteriores (aba Registro) são linhas que
+  abrem (`details[data-registro]`): na linha, os degraus, a data, quem
+  registrou, o objetivo e o apoio; ao abrir, a atividade, participação e
+  resultado, as observações e "Corrigir". O Dossiê é uma lista por grupo, uma
+  linha por exigência (`data-evidencia`): situação, nome, detalhe e a norma; o
+  nome é o link e a linha inteira responde ao toque, sem a linha "Ver o
+  registro".
 - **Imprimir é discreto** em todas as abas (botão `quiet`), como Exportar.
 
 ## Movimento

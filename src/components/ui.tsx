@@ -184,11 +184,15 @@ export function Avatar({ name, hue, size = "md", className = "" }: { name: strin
 }
 
 /** Grupo de botões que trocam a vista (Lista | Cartões, 7 dias | 30 dias | Ano). */
-export function Segmented({ label, items, className = "" }: { label: string; items: { href: string; label: ReactNode; icon?: LucideIcon; current: boolean; key?: string }[]; className?: string }) {
+/**
+ * Filtro segmentado. `even`: opções de largura igual numa grade (as colunas vêm em `className`), para
+ * quebrar em linhas cheias (2 × 2), nunca com uma opção sozinha embaixo.
+ */
+export function Segmented({ label, items, className = "", even = false }: { label: string; items: { href: string; label: ReactNode; icon?: LucideIcon; current: boolean; key?: string }[]; className?: string; even?: boolean }) {
   return (
-    <nav aria-label={label} className={`inline-flex max-w-full flex-wrap gap-1 rounded-control bg-surface-muted p-1 ${className}`}>
+    <nav aria-label={label} className={`${even ? "grid" : "inline-flex max-w-full flex-wrap"} gap-1 rounded-control bg-surface-muted p-1 ${className}`}>
       {items.map(({ href, label: text, icon: Icon, current, key }) => (
-        <Link key={key ?? href} href={href} scroll={false} aria-current={current ? "page" : undefined} className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-ink-soft transition-colors hover:text-ink aria-[current=page]:bg-paper-raised aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-e1">
+        <Link key={key ?? href} href={href} scroll={false} aria-current={current ? "page" : undefined} className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg ${even ? "px-2" : "px-3"} text-sm text-ink-soft transition-colors hover:text-ink aria-[current=page]:bg-paper-raised aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-e1`}>
           {Icon ? <Icon size={16} aria-hidden /> : null}{text}
         </Link>
       ))}

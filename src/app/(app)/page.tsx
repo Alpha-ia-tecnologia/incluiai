@@ -76,7 +76,7 @@ export default async function SchoolDashboard({ searchParams }: { searchParams: 
             <EmptyState icon={AREA_ICONS.estudantes} title="Nenhum estudante cadastrado" hint="O cadastro permite reunir informações, preparar o plano de ensino e acompanhar as aulas." action={<Link href="/estudantes/novo" className="task-action"><Plus size={18} aria-hidden /> Cadastrar primeiro estudante</Link>} />
           ) : (
             <>
-              <HomePending rows={home.pending} total={home.total} filter={filter} />
+              <HomePending rows={home.pending} total={home.total} filter={filter} filters={home.filters} />
               <HomeNews rows={home.news} />
             </>
           )}

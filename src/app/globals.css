@@ -432,12 +432,15 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   .record-tabs-switch .record-tab { min-height: 44px; justify-content: flex-start; padding-inline: 12px; }
   .record-tabs-menu { max-height: calc(100dvh - var(--sticky-offset, 0px) - 7rem); overflow-y: auto; overscroll-behavior: contain; }
   @container abas (width >= 18rem) { .record-tabs-grid { grid-template-columns: repeat(var(--tabs-half), minmax(0, 1fr)); } }
-  @container abas (width >= 44rem) {
+  /* Uma linha só a partir de 58rem: abaixo disso, "Estudo de caso" quebrava em três linhas no tablet. */
+  @container abas (width >= 58rem) {
     .record-tabs-grid { grid-template-columns: repeat(var(--tabs-all), auto); }
     .record-tab { min-height: 44px; padding-inline: 8px; }
   }
   @container abas (width < 44rem) {
     .record-tabs-grid .record-tab-icon { display: none; }
+  }
+  @container abas (width < 58rem) {
     .student-head[data-compact="true"] .record-tabs-grid { display: none; }
     .student-head[data-compact="true"] .record-tabs-switch { display: block; }
   }

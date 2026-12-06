@@ -41,5 +41,8 @@ export const loadRecordHead = cache(async (studentId: string, status: string) =>
       <span className="max-2xl:hidden"><TrendChip reading={data.trend} /></span>
     </Link>
   ) : null;
-  return { next, actions, situation, marks, signature };
+  // No celular, no lugar dos degraus: só o selo de tendência do objetivo em foco, embaixo do nome
+  // (sem link, para não pedir uma linha de 44 px; a Evolução está nas abas).
+  const trend = focus && data ? <p className="mt-1 sm:hidden"><TrendChip reading={data.trend} /></p> : null;
+  return { next, actions, situation, marks, signature, trend };
 });

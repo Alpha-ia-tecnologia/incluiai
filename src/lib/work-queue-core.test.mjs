@@ -145,6 +145,10 @@ test("início: pendências juntam o que vence e o que espera decisão, o que pas
   assert.deepEqual(homeQueue(input, "plano").pending.map((item) => item.subject), ["Ravi", "Dante"]);
   assert.equal(parseQueueFilter("registro"), "registro");
   assert.equal(parseQueueFilter("outra"), "");
+  // O filtro mostra só os tipos que há para separar: aqui, plano e atividade (nada de registro).
+  assert.deepEqual(home.filters, ["plano", "atividade"]);
+  assert.deepEqual(homeQueue(input, "atividade").filters, ["plano", "atividade"]);
+  assert.deepEqual(homeQueue(queue({ students: [student("Ravi", { reviewDate: day(5) })] })).filters, ["plano"]);
 });
 
 test("início sem nomes: a linha mostra o número, sem etiqueta de situação", () => {

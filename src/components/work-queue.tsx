@@ -25,19 +25,25 @@ const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
 };
 const NETWORK_ACTION = { label: "Ver no painel", icon: AREA_ICONS.painel };
 
-export function HomePending({ rows, total, filter }: { rows: QueueRow[]; total: number; filter: QueueFilter | "" }) {
+// Colunas do filtro: com quatro opções, 2 × 2 no celular e uma linha quando cabe; com três, uma linha.
+const FILTER_COLUMNS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-2 @min-[23rem]:grid-cols-4" };
+
+export function HomePending({ rows, total, filter, filters }: { rows: QueueRow[]; total: number; filter: QueueFilter | ""; filters: readonly QueueFilter[] }) {
   const href = (key: QueueFilter | "") => (key ? `/?pendencias=${key}` : "/");
   const filterLabel = QUEUE_FILTERS.find((item) => item.key === filter)?.label;
+  // Só os tipos que há na lista (e o escolhido, para poder voltar); com um tipo só, não há o que separar.
+  const options = QUEUE_FILTERS.filter((item) => filters.includes(item.key) || item.key === filter);
   return (
     <Box
       id="pendencias"
       title="Pendências"
       count={total}
-      tools={total ? (
+      tools={total && (options.length >= 2 || filter) ? (
         <Segmented
           label="Filtrar pendências"
-          className="ml-auto"
-          items={[{ key: "todas", href: href(""), label: "Todas", current: !filter }, ...QUEUE_FILTERS.map((item) => ({ key: item.key, href: href(item.key), label: item.label, current: filter === item.key }))]}
+          even
+          className={`w-full ${FILTER_COLUMNS[options.length + 1] ?? "grid-cols-2"} @min-[36rem]:ml-auto @min-[36rem]:w-auto`}
+          items={[{ key: "todas", href: href(""), label: "Todas", current: !filter }, ...options.map((item) => ({ key: item.key, href: href(item.key), label: item.label, current: filter === item.key }))]}
         />
       ) : null}
     >
@@ -59,7 +65,7 @@ export function HomeNews({ rows }: { rows: QueueRow[] }) {
 function Box({ id, title, count, tools, children }: { id: string; title: string; count?: number; tools?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={`${id}-titulo`} data-queue={id} className="overflow-hidden rounded-2xl border border-line bg-paper-raised">
-      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2 sm:px-5">
+      <div className="@container flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2 sm:px-5">
         <h2 id={`${id}-titulo`} className="text-base font-medium text-ink">{title}</h2>
         {count ? <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium tabular-nums text-ink-soft">{count}</span> : null}
         {tools}
