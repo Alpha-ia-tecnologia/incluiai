@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { can } from "@/lib/roles";
+import { can, isLinkedRole } from "@/lib/roles";
 import { emailConfigured } from "@/lib/email";
 import { formatDate } from "@/lib/dates";
 import { readNotices } from "@/lib/notifications";
@@ -37,7 +37,7 @@ export default async function NoticesPage() {
         )}
         <Card>
           <SectionTitle>Como receber os avisos</SectionTitle>
-          <NoticePrefsForm action={setNoticePrefs} notifyByEmail={prefs.notifyByEmail} weeklyCheckIn={prefs.weeklyCheckIn} emailOn={emailConfigured()} family={can(user.role, "familyPortal")} />
+          <NoticePrefsForm action={setNoticePrefs} prefs={prefs} emailOn={emailConfigured()} family={can(user.role, "familyPortal")} team={!isLinkedRole(user.role)} />
         </Card>
       </div>
     </>

@@ -47,14 +47,14 @@ export async function readNotices(user: SessionUser) {
   const prisma = await db();
   const [notices, prefs] = await Promise.all([
     prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 50 }),
-    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { notifyByEmail: true, weeklyCheckIn: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { notifyByEmail: true, weeklyCheckIn: true, weeklySummary: true } }),
   ]);
   const unread = new Set(notices.filter((notice) => !notice.readAt).map((notice) => notice.id));
   if (unread.size) await prisma.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return { notices, unread, prefs };
 }
 
-export async function saveNoticePrefs(user: SessionUser, prefs: { notifyByEmail: boolean; weeklyCheckIn: boolean }): Promise<void> {
+export async function saveNoticePrefs(user: SessionUser, prefs: { notifyByEmail: boolean; weeklyCheckIn: boolean; weeklySummary: boolean }): Promise<void> {
   const prisma = await db();
   await prisma.user.update({ where: { id: user.id }, data: prefs });
 }

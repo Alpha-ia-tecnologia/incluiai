@@ -295,6 +295,13 @@ O sino no topo de cada tela leva a **Avisos** e mostra quantos avisos são novos
 - **A equipe (AEE e coordenação da escola) é avisada quando:**
     - a família responde a pergunta da semana;
     - o terapeuta envia uma orientação.
+- **Lembretes no sino, para a equipe:**
+    - revisão do plano 14 dias antes (até faltarem 4), 3 dias antes e no dia;
+    - 3 faltas seguidas no AEE e 14 dias sem atendimento no AEE;
+    - sondagem vencida e perfil (Como aprende) sem revisão há 90 dias.
+    - No máximo um lembrete por estudante a cada 7 dias (o do dia da revisão passa sempre), e a mesma situação não se repete. Saem todo dia às 7h de Brasília e, num banco novo, logo que o servidor sobe. A terceira falta seguida avisa na hora; quem a registrou fica com o lembrete já lido.
+    - O agendador sobe com o servidor (`src/instrumentation.ts`) e usa uma trava no banco (`ScheduledJob`), para duas instâncias não fazerem o mesmo trabalho. `LEMBRETES=0` desliga os lembretes e o resumo semanal. Regras puras em `src/lib/reminders-core.ts`, com testes.
+- **Resumo semanal por e-mail, opcional, para a equipe:** às segundas às 7h, quem marcou em **Avisos** recebe quantas pendências há na sua lista e quantas venceram, sem nomes de estudantes. Os lembretes não vão um a um por e-mail. O link do e-mail usa `APP_URL` (com vários municípios, o endereço do município); sem ele, o e-mail sai sem link.
 - **Pergunta da semana:** no portal, a família marca como foi a semana em casa (dormiu bem, teve uma conquista, teve um dia difícil…) e pode escrever mais. A resposta entra na linha do tempo e aparece no diário, para quem vai registrar a aula. Até domingo, a família pode mudar a resposta. Em **Avisos**, a família pode desligar a pergunta.
 - **E-mail, opcional:** só sai com `SMTP_URL` e `EMAIL_FROM` configurados e para quem escolheu recebê-lo em **Avisos**. O e-mail diz apenas que há novidade e leva o link: nunca o nome, a escola ou o assunto do estudante. O aviso no portal vale mesmo quando o e-mail falha.
 - **WhatsApp:** fica para depois, quando houver conta oficial da rede.

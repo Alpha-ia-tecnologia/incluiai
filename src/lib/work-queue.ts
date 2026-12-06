@@ -1,4 +1,4 @@
-import "server-only";
+// Sem "server-only": o resumo semanal por e-mail conta as pendências no agendador (src/lib/reminders.ts).
 import { db } from "./prisma";
 import type { SessionUser } from "./auth";
 import { studentScopeWhere } from "./policy";

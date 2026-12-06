@@ -1,4 +1,4 @@
-import "server-only";
+// Sem "server-only": o resumo semanal sai do agendador (src/lib/reminders.ts, a partir de src/instrumentation.ts).
 import nodemailer from "nodemailer";
 import { emailSettings } from "./env-config";
 

@@ -2700,6 +2700,39 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("lembretes: a terceira falta seguida chega ao sino da equipe", async () => {
+    // Depois de "alertas": o AEE registrou as três faltas seguidas do Ravi.
+    const REMINDER = `${RAVI_FIRST} faltou às 3 últimas aulas do AEE.`;
+    const noticeLink = (page) => page.evaluate((title) => {
+      const link = [...document.querySelectorAll("main li a")].find((item) => item.textContent.includes(title));
+      return link ? { href: link.getAttribute("href"), text: link.textContent } : null;
+    }, REMINDER);
+    const team = await newSession();
+    await login(team.page, "coordenacao");
+    const bell = await team.page.evaluate(() => document.querySelector('header a[href="/avisos"]')?.getAttribute("aria-label") ?? "");
+    check("lembretes: o sino da coordenação acende", /^Avisos: \d+ novos?$/.test(bell), bell);
+    await team.page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const item = await noticeLink(team.page);
+    check("lembretes: a coordenação recebe as faltas seguidas, novo, com o link da frequência", Boolean(item?.href?.endsWith("/atendimentos-aee") && item.text.includes("Novo")), JSON.stringify(item));
+    const prefs = await team.page.evaluate(() => {
+      const box = document.querySelector('input[type="checkbox"][name="weeklySummary"]');
+      return box ? { disabled: box.disabled, label: box.closest("label")?.textContent ?? "" } : null;
+    });
+    check("resumo semanal: a equipe pode pedir o resumo por e-mail", Boolean(prefs?.label.includes("Resumo semanal por e-mail")), JSON.stringify(prefs));
+    if (prefs?.disabled) check("resumo semanal: sem e-mail ligado, a preferência explica", prefs.label.includes("ainda não foi ligado pela Secretaria"), prefs.label);
+    check("lembretes: a página diz que os lembretes ficam no sino, um por estudante a cada semana", (await textOf(team.page)).includes("no máximo um por estudante a cada semana"));
+    check("lembretes: sem erros de cliente (coordenação)", team.errors.length === 0, team.errors.join(" | "));
+    await team.ctx.close();
+
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const own = await noticeLink(page);
+    check("lembretes: quem registrou a falta fica com o lembrete, já lido", Boolean(own) && !own.text.includes("Novo"), JSON.stringify(own));
+    check("lembretes: sem erros de cliente (AEE)", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("avisos", async () => {
     const NOTE = `Foi ao parque com o avô (${Date.now()}).`;
     const family = await newSession();
@@ -2714,6 +2747,7 @@ if (!ONLY_WAIT) {
     let body = await textOf(family.page);
     check("avisos: a família vê o relatório validado", body.includes(`O relatório do período de ${DANTE_FIRST} está disponível`));
     check("avisos: abrir a página zera o sino", (await bell()) === "Avisos", await bell());
+    check("avisos: a família não vê o resumo semanal da equipe", !(await family.page.$('input[type="checkbox"][name="weeklySummary"]')));
     const emailOn = await family.page.$eval('input[name="notifyByEmail"]', (box) => !box.disabled).catch(() => false);
     if (emailOn) warn("avisos: sem e-mail configurado, a preferência explica", false, "este servidor tem e-mail (SMTP_URL e EMAIL_FROM); a explicação não se aplica");
     else check("avisos: sem e-mail ligado, a preferência explica sem jargão técnico", body.includes("o envio por e-mail ainda não foi ligado pela Secretaria"));

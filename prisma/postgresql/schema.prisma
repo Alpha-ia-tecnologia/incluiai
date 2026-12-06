@@ -169,6 +169,7 @@ model User {
   // se recebe a pergunta da semana no portal.
   notifyByEmail      Boolean   @default(false)
   weeklyCheckIn      Boolean   @default(true)
+  weeklySummary      Boolean   @default(false) // resumo semanal por e-mail (src/lib/reminders.ts)
   // Conta de demonstração (só o seed cria, senha demo123): a tela de entrada
   // lista estas contas; num banco real não há nenhuma.
   demo               Boolean   @default(false)
@@ -1026,7 +1027,10 @@ model Notification {
   href      String
   createdAt DateTime  @default(now())
   readAt    DateTime?
+  // Lembrete (kind "lembrete"): a mesma situação não se repete para a mesma pessoa (src/lib/reminders-core.ts).
+  key       String?
 
+  @@unique([userId, key])
   @@index([userId, readAt, createdAt])
 }
 
@@ -1116,6 +1120,17 @@ model CensusMonitor {
   lastStatus  String?
   updatedBy   String?
   updatedAt   DateTime  @updatedAt
+}
+
+// Tarefas agendadas do servidor (src/lib/reminders.ts): lembretes do dia, todo dia às 7h, e resumo
+// semanal por e-mail, às segundas. A trava evita que duas instâncias façam o mesmo trabalho.
+model ScheduledJob {
+  id          String    @id // lembretes | resumo-semanal
+  nextRunAt   DateTime?
+  lockedBy    String?
+  lockedUntil DateTime?
+  lastRunAt   DateTime?
+  lastStatus  String?
 }
 
 // Laudo ou relatório de saúde anexado ao estudo de caso. É opcional: o AEE é

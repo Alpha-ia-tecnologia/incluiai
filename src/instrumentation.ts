@@ -4,4 +4,6 @@ export async function register() {
   tolerateSlowNetwork();
   const { startCensusMonitor } = await import("./lib/census-monitor");
   startCensusMonitor();
+  const { startReminders } = await import("./lib/reminders");
+  startReminders();
 }

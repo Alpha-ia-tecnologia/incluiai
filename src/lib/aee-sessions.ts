@@ -7,6 +7,7 @@ import { dateFromInput } from "./form-data";
 import { dayEnd, dayStart } from "./dates";
 import { UserError } from "./user-error";
 import { AEE_SESSION_STATUSES, type AeeSessionStatus } from "./scale";
+import { remindAbout } from "./reminders";
 
 export type AeeSessionInput = { date: string; status: string; reason: string; note: string };
 
@@ -23,6 +24,7 @@ export async function saveAeeSession(user: SessionUser, studentId: string, input
   if (sameDay) await prisma.aeeSession.update({ where: { id: sameDay.id }, data });
   else await prisma.aeeSession.create({ data: { ...data, studentId } });
   await recordChange(user, studentId, sameDay ? AUDIT_ACTION.edited : AUDIT_ACTION.created, `Frequência do AEE: ${input.status}`);
+  if (input.status === "falta") await remindAbout(studentId, user.id);
 }
 
 export async function listAeeSessions(user: SessionUser, studentId: string) {

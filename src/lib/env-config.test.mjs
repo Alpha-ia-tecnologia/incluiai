@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const KEYS = ["NODE_ENV", "DATABASE_URL", "PLATFORM_DOMAIN", "APP_URL", "SESSION_COOKIE_SECURE", "CENSUS_MONITOR", "SMTP_URL", "EMAIL_FROM", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "ASSISTANT_MODEL", "DEEPSEEK_BASE_URL"];
+const KEYS = ["NODE_ENV", "DATABASE_URL", "PLATFORM_DOMAIN", "APP_URL", "SESSION_COOKIE_SECURE", "CENSUS_MONITOR", "LEMBRETES", "SMTP_URL", "EMAIL_FROM", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "ASSISTANT_MODEL", "DEEPSEEK_BASE_URL"];
 let instance = 0;
 
 async function configWith(env) {
@@ -12,7 +12,7 @@ async function configWith(env) {
     const config = await import(`./env-config.ts?caso=${instance++}`);
     return {
       production: config.isProduction(), postgres: config.usesPostgres(), domain: config.platformDomain(), appUrl: config.configuredAppUrl(),
-      secure: config.secureCookies(), census: config.censusMonitorOn(), email: config.emailSettings(), claude: config.claudeSettings(), deepseek: config.deepseekSettings(),
+      secure: config.secureCookies(), census: config.censusMonitorOn(), reminders: config.remindersOn(), email: config.emailSettings(), claude: config.claudeSettings(), deepseek: config.deepseekSettings(),
     };
   } finally {
     for (const [key, value] of Object.entries(saved)) {
@@ -40,6 +40,11 @@ test("cookie seguro em produção, salvo pedido explícito; verificação do Cen
   assert.equal((await configWith({ SESSION_COOKIE_SECURE: "1" })).secure, true);
   assert.equal((await configWith({})).census, true);
   assert.equal((await configWith({ CENSUS_MONITOR: "0" })).census, false);
+});
+
+test("lembretes e resumo semanal ligados, salvo LEMBRETES=0", async () => {
+  assert.equal((await configWith({})).reminders, true);
+  assert.equal((await configWith({ LEMBRETES: "0" })).reminders, false);
 });
 
 test("endereços sem barra no fim, domínio normalizado, Postgres pelo endereço do banco e modelo do assistente pelo da IA", async () => {

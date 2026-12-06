@@ -26,6 +26,7 @@ function read() {
     requireTwoFactor: env.REQUIRE_2FA === "1",
     secureCookies: env.SESSION_COOKIE_SECURE ? env.SESSION_COOKIE_SECURE === "1" : production,
     censusMonitor: env.CENSUS_MONITOR !== "0",
+    reminders: env.LEMBRETES !== "0",
     email: smtpUrl && emailFrom ? { smtpUrl, from: emailFrom } : null,
     claude: { apiKey: anthropicKey, model: claudeModel, assistantModel: text(env.ASSISTANT_MODEL) ?? claudeModel },
     deepseek: {
@@ -55,6 +56,8 @@ export const configuredNetworkName = () => config().networkName;
 export const requireTwoFactor = () => config().requireTwoFactor;
 export const secureCookies = () => config().secureCookies;
 export const censusMonitorOn = () => config().censusMonitor;
+/** Lembretes no sino e resumo semanal por e-mail (src/lib/reminders.ts). */
+export const remindersOn = () => config().reminders;
 export const emailSettings = () => config().email;
 export const claudeSettings = () => config().claude;
 export const deepseekSettings = () => config().deepseek;
