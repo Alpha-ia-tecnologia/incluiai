@@ -53,6 +53,18 @@ export function readDiaryNotice(query: SearchParams): { notice: DiaryNotice; ent
   return notice === "corrigido" || notice === "excluido" ? { notice, entry: param(query.registro) || null } : null;
 }
 
+// Atividade ajustada, trocada por outra sugestão ou usada de novo: volta à lista, na atividade.
+const ACTIVITY_NOTICES = ["ajustada", "trocada", "de-novo"] as const;
+export type ActivityNotice = (typeof ACTIVITY_NOTICES)[number];
+export const activityAdjustHref = (studentId: string, activityId: string) => `/estudantes/${studentId}/atividades/ajustar/${activityId}`;
+export const activityNoticeHref = (studentId: string, notice: ActivityNotice, activityId: string) =>
+  withQuery(`/estudantes/${studentId}/atividades`, { aviso: notice, atividade: activityId }, `#atividade-${activityId}`);
+export function readActivityNotice(query: SearchParams): { notice: ActivityNotice; activity: string } | null {
+  const notice = ACTIVITY_NOTICES.find((item) => item === param(query.aviso));
+  const activity = param(query.atividade);
+  return notice && activity ? { notice, activity } : null;
+}
+
 // A sugestão da sondagem abre o formulário de objetivo do plano já preenchido.
 export const assessmentObjectiveHref = (studentId: string, itemId: string) => withQuery(`/estudantes/${studentId}/ppi`, { sugestao: itemId }, "#novo-objetivo");
 export const readAssessmentSuggestion = (query: SearchParams) => (/^[a-z]+-\d{2}$/.test(param(query.sugestao)) ? param(query.sugestao) : null);

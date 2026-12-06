@@ -522,6 +522,10 @@ model Activity {
   decidedAt          DateTime?
   rejectReason       String?
   source             String     @default("regras") // regras | ia | professor
+  lessonTopic        String? // conteúdo da turma pedido ao preparar (trocar uma sugestão mantém o mesmo)
+  original           String? // JSON: a sugestão como veio, guardada quando a equipe ajusta antes de usar
+  adjustedBy         String? // quem ajustou
+  adjustedAt         DateTime?
   createdAt          DateTime   @default(now())
 
   diaryEntries DiaryEntry[]

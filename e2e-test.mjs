@@ -684,6 +684,97 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("atividade: trocar, ajustar e usar de novo", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    const activitiesHref = `${danteHref}/atividades`;
+    await page.goto(`${BASE}${activitiesHref}`, { waitUntil: "networkidle2" });
+    const form = await activitiesForm(page);
+    if (form.skip || !form.button || form.aiOn) {
+      console.log(`SKIP  trocar, ajustar e usar de novo: ${form.skip ?? (form.aiOn ? "com a IA ligada a troca usa os agentes pagos" : "formulário ausente")}`);
+      await ctx.close();
+      return;
+    }
+    const cardIds = () => page.$$eval('main .ui-card[id^="atividade-"]', (cards) => cards.map((card) => card.id.slice("atividade-".length)));
+    const cardOf = (id) => page.evaluate((cardId) => {
+      const card = document.getElementById(`atividade-${cardId}`);
+      return card ? { title: card.querySelector("h3")?.textContent.trim() ?? "", text: card.textContent, register: Boolean(card.querySelector('a[href*="/diario?activityId="]')) } : null;
+    }, id);
+    const before = await cardIds();
+    await chooseOther(page, "O que a turma vai estudar", "frações com receitas");
+    await clickByText(page, "Preparar 3 sugestões");
+    await until(page, (known) => [...document.querySelectorAll('main .ui-card[id^="atividade-"]')].filter((card) => !known.includes(card.id.slice(10))).length === 3, { timeout: 30000 }, before);
+    const fresh = (await cardIds()).filter((id) => !before.includes(id));
+    const freshCards = await Promise.all(fresh.map(async (id) => ({ id, ...(await cardOf(id)) })));
+    const common = freshCards.find((card) => card.text.includes("Sala comum"));
+    if (!common) throw new Error("sugestão da sala comum não encontrada");
+
+    // Trocar: outra sugestão para o mesmo lugar, com o mesmo conteúdo da turma; a recusada guarda o motivo.
+    await page.evaluate((id) => { const details = [...document.querySelectorAll(`#atividade-${id} details`)].find((item) => item.querySelector("summary")?.textContent.includes("não serve")); if (details) details.open = true; }, common.id);
+    await page.select(`#atividade-${common.id} details select`, "Não temos o material necessário");
+    await page.click(`#atividade-${common.id} button[name="intent"][value="trocar"]`);
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "trocada", { timeout: 30000 });
+    const swappedId = await page.evaluate(() => new URLSearchParams(location.search).get("atividade"));
+    const swapped = await cardOf(swappedId);
+    const declined = await cardOf(common.id);
+    check("trocar sugestão: outra para a sala comum, com o mesmo conteúdo da turma",
+      Boolean(swapped) && swapped.text.includes("Outra sugestão pronta") && swapped.text.includes("Sala comum") && swapped.title !== common.title && swapped.title.includes("Frações com receitas"), JSON.stringify({ old: common.title, swapped: swapped?.title }));
+    check("trocar sugestão: a recusada fica rejeitada, com o motivo", Boolean(declined?.text.includes("Rejeitada") && declined.text.includes("Motivo informado: Não temos o material necessário")), declined?.text.slice(0, 200));
+
+    // Ajustar antes de usar: o aviso leva aos campos que faltam; salvo, a sugestão como veio fica guardada.
+    await page.click(`#atividade-${swappedId} a[href$="/atividades/ajustar/${swappedId}"]`);
+    await page.waitForSelector("#title");
+    await page.$eval("#title", (input) => { input.value = ""; });
+    await page.$eval("#steps", (input) => { input.value = ""; });
+    await clickByText(page, "Salvar e usar esta atividade");
+    await until(page, () => Boolean(document.querySelector('main [role="alert"] a[href="#title"]')), { timeout: 15000 });
+    const alertLinks = await page.$$eval('main [role="alert"] a', (links) => links.map((link) => link.getAttribute("href")));
+    check("ajustar: sem nome nem passos, o aviso lista os dois e leva aos campos", alertLinks.includes("#title") && alertLinks.includes("#steps"), JSON.stringify(alertLinks));
+    await page.type("#title", "Frações na receita de bolo, em dupla");
+    await page.type("#steps", "Mostre a receita para a turma.\nCada dupla separa as medidas.\nMostre a fração no cartão.");
+    await clickByText(page, "Salvar e usar esta atividade");
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "ajustada", { timeout: 20000 });
+    const adjusted = await cardOf(swappedId);
+    const original = await page.evaluate((id) => [...document.querySelectorAll(`#atividade-${id} details`)].find((item) => item.querySelector("summary")?.textContent.includes("Ver a sugestão como veio"))?.textContent ?? "", swappedId);
+    check("ajustar antes de usar: texto da equipe, selo e atividade escolhida",
+      adjusted.title === "Frações na receita de bolo, em dupla" && adjusted.text.includes("Atividade ajustada e escolhida") && adjusted.text.includes("Ajustada pela equipe") && adjusted.text.includes("Aceita") && adjusted.register, JSON.stringify({ title: adjusted.title }));
+    check("ajustar antes de usar: a sugestão como veio fica guardada", original.includes(swapped.title) && original.includes("ajustada por"), original.slice(0, 200));
+
+    // Usar de novo: depois de registrar a aula com ela, a atividade aplicada volta a ser escolhida.
+    await page.goto(`${BASE}${danteHref}/diario?activityId=${swappedId}`, { waitUntil: "networkidle2" });
+    await page.click('input[name="participation"][value="total"]');
+    await page.select("#supportLevel", "1");
+    await page.click('input[name="criterionMet"][value="sim"]');
+    await clickByText(page, "Salvar registro");
+    await until(page, () => document.querySelector("#historico-registros")?.textContent.includes("Frações na receita de bolo, em dupla"), { timeout: 20000 });
+    await page.goto(`${BASE}${activitiesHref}`, { waitUntil: "networkidle2" });
+    const applied = await cardOf(swappedId);
+    check("atividade aplicada: mostra quantas aulas e oferece usar de novo", applied.text.includes("Aplicada em 1 aula registrada") && applied.text.includes("Usar de novo") && !applied.register, applied.text.slice(0, 200));
+    await page.evaluate((id) => [...document.querySelectorAll(`#atividade-${id} button`)].find((button) => button.textContent.includes("Usar de novo"))?.click(), swappedId);
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "de-novo", { timeout: 20000 });
+    const again = await cardOf(swappedId);
+    check("usar de novo: a atividade aplicada volta a ser escolhida, pronta para registrar outra aula", again.text.includes("Atividade escolhida de novo") && again.text.includes("Aceita") && again.register, again.text.slice(0, 200));
+    await page.goto(`${BASE}${danteHref}/diario`, { waitUntil: "networkidle2" });
+    check("usar de novo: a atividade volta à lista do registro de aula", await page.$eval("#activityId", (select, id) => [...select.options].some((option) => option.value === id), swappedId));
+    check("trocar, ajustar e usar de novo: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+
+    // Painel: das sugestões usadas, quantas a equipe ajustou antes de usar.
+    const coord = await newSession();
+    await login(coord.page, "coordenacao");
+    await coord.page.goto(`${BASE}/painel?vista=atividades&periodo=tudo`, { waitUntil: "networkidle2" });
+    const rulesRow = await coord.page.evaluate(() => {
+      const table = [...document.querySelectorAll("table")].find((item) => item.querySelector("caption")?.textContent.includes("origem e adesão"));
+      const headers = [...(table?.querySelectorAll("thead th") ?? [])].map((th) => th.textContent.trim());
+      const row = [...(table?.querySelectorAll("tbody tr") ?? [])].find((tr) => tr.querySelector("th")?.textContent.trim() === "Regras da plataforma");
+      return { headers, cells: [...(row?.querySelectorAll("td") ?? [])].map((td) => td.textContent.trim()) };
+    });
+    check("painel: a coluna Ajustadas mostra quantas sugestões das regras a equipe ajustou",
+      rulesRow.headers.at(-1) === "Ajustadas" && /^[1-9]\d*%/.test(rulesRow.cells.at(-1) ?? ""), JSON.stringify(rulesRow));
+    check("painel (ajustadas): sem erros de cliente", coord.errors.length === 0, coord.errors.join(" | "));
+    await coord.ctx.close();
+  });
+
   await section("registro de aula: objetivo em foco, papel da conta e erros juntos", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

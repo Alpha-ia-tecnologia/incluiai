@@ -1,8 +1,8 @@
 import type { FunctionalProfile, Objective, Student } from "@prisma/client";
-import { applicableRules, type AdaptationRule } from "./rules";
-import { firstName as firstNameOf, readList, writeList } from "./format";
-import { supportLadder } from "./support-ladder";
-import { HOME_MAX_MINUTES, studentAdaptations, type ActivityContext } from "./pedagogy-rules";
+import { applicableRules, type AdaptationRule } from "./rules.ts";
+import { firstName as firstNameOf, readList, writeList } from "./format.ts";
+import { supportLadder } from "./support-ladder.ts";
+import { HOME_MAX_MINUTES, studentAdaptations, type ActivityContext } from "./pedagogy-rules.ts";
 
 export interface ActivityCard {
   title: string;
@@ -27,6 +27,8 @@ export interface EngineInput {
   profile: FunctionalProfile;
   objective: Objective;
   lessonTopic?: string;
+  /** Trocar uma sugestão sem IA: a variante alterna o formato da atividade e, a cada dois, o interesse. */
+  variant?: number;
 }
 
 function responseFormFor(profile: FunctionalProfile): string {
@@ -71,9 +73,10 @@ export function activityRow(card: ActivityCard) {
 
 export function generateActivityCards(input: EngineInput): ActivityCard[] {
   const { student, profile, objective, lessonTopic } = input;
+  const variant = Math.max(0, Math.floor(input.variant ?? 0));
   const firstName = firstNameOf(student.name);
   const interests = readList(profile.interests);
-  const interest = interests[0] ?? "tema preferido do estudante";
+  const interest = interests.length ? interests[Math.floor(variant / 2) % interests.length] : "tema preferido do estudante";
   const rules = applicableRules(profile);
   const adaptations = adaptationsFrom(rules);
   const responseForm = responseFormFor(profile);
@@ -160,5 +163,60 @@ export function generateActivityCards(input: EngineInput): ActivityCard[] {
     source: "regras",
   };
 
-  return [common, aee, home];
+  if (variant % 2 === 0) return [common, aee, home];
+
+  // Outro formato no mesmo lugar, com o mesmo objetivo, a mesma forma de resposta e os mesmos degraus de apoio.
+  return [
+    {
+      ...common,
+      title: `${topic[0].toUpperCase()}${topic.slice(1)} em dupla com um colega`,
+      materials: [common.materials[0], "Cartões com a vez de cada um (mostra e responde)", common.materials[2]],
+      steps: [
+        `Apresente ${topic} para a turma toda, como de costume.`,
+        `Forme duplas na turma; ${firstName} faz par com um colega de confiança.`,
+        "Dê a cada dupla a mesma tarefa: um mostra, o outro responde, e depois trocam.",
+        `Aceite a resposta de ${firstName} pela forma combinada: ${responseForm.toLowerCase()}.`,
+        "Circule entre as duplas e reduza o apoio conforme a resposta.",
+      ],
+      planB: `Se a dupla não funcionar, troque o par ou forme um trio perto de você. Não retire ${firstName} da atividade da turma.`,
+      classParticipation: `A turma toda trabalha em duplas, com a vez de cada um; o tema "${interest}" entra como exemplo para todos, sem tarefa separada para ${firstName}.`,
+    },
+    {
+      ...aee,
+      title: `Jogo de turnos: ${goal}`,
+      materials: ["Trilha simples desenhada em papel", `Fichas do tema "${interest}"`, "Cronômetro visual ou ampulheta"],
+      steps: [
+        `Combine as regras do jogo com ${firstName}, com apoio visual.`,
+        `Alterne a vez: você mostra, ${firstName} responde.`,
+        `A cada acerto, ${firstName} avança uma casa na trilha.`,
+        "Diminua a ajuda depois de dois acertos seguidos.",
+        "Anote o nível de apoio usado em cada rodada.",
+      ],
+    },
+    {
+      ...home,
+      title: `Em casa: ${goal} numa brincadeira`,
+      materials: ["Brinquedos e objetos que a família já tem", `Itens que lembrem "${interest}"`],
+      steps: [
+        `Escolha uma brincadeira de que ${firstName} já gosta.`,
+        `Encaixe na brincadeira uma versão simples da tarefa: ${goal}.`,
+        `Faça junto uma vez e depois deixe ${firstName} tentar.`,
+        "Registre no portal da família o que funcionou.",
+      ],
+    },
+  ];
+}
+
+/**
+ * Trocar uma sugestão sem IA: a primeira variante cujo nome ainda não foi sugerido para aquele lugar.
+ * Esgotados os formatos e os interesses, volta à primeira variante.
+ */
+export function replacementCard(input: EngineInput, context: ActivityContext, suggested: readonly string[]): ActivityCard {
+  const cardOf = (variant: number) => generateActivityCards({ ...input, variant }).find((card) => card.context === context)!;
+  const tries = 2 * Math.max(1, readList(input.profile.interests).length);
+  for (let variant = 1; variant <= tries; variant += 1) {
+    const card = cardOf(variant);
+    if (!suggested.includes(card.title)) return card;
+  }
+  return cardOf(1);
 }

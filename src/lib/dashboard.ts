@@ -18,6 +18,7 @@ import { aiProviders } from "./agents/capabilities";
 import { usesAac } from "./pedagogy-rules";
 import { MATERIAL_KINDS } from "./material-content";
 import { adoptionBySchool } from "./adoption";
+import { activityUse } from "./activity-adjust";
 import { DAY_MS, MONTH_NAMES, MONTH_SHORT, brYmd, formatDateShort, isPastDay, monthIndex, monthOfIndex, monthStart } from "./dates";
 import { ACTIVITY_STATUS, BARRIERS, CHANNELS, CONTEXTS, CRITERION_MET, DIMENSIONS, PARTICIPATION, PREPARED_ACTIVITY_STATUSES, SENSORY_AREAS, SENSORY_LABELS, STAGES, TREND, shortOf, type Term, type Tone } from "./scale";
 
@@ -135,7 +136,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
         reports: { where: { status: "validado" }, select: { validatedAt: true } },
         assessments: { orderBy: { appliedAt: "asc" }, select: { appliedAt: true, answers: true } },
         diaryEntries: { orderBy: { date: "asc" } },
-        activities: { select: { status: true, source: true, context: true, createdAt: true, rejectReason: true } },
+        activities: { select: { status: true, source: true, context: true, createdAt: true, rejectReason: true, adjustedAt: true } },
         familyNotes: { select: { date: true } },
         intersectorReports: { select: { createdAt: true } },
         materials: { select: { kind: true, createdAt: true } },
@@ -270,11 +271,10 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
   const withRecords = measurable.filter(({ objective, student }) => !!lastEntryOf(student, objective.id));
   const trends = countBy(activeObjectives, ({ objective, student }) => objectiveTrend(objective, student.diaryEntries).trend);
 
+  // Adesão entre as avaliadas e, das usadas, quantas a equipe ajustou antes de usar (só nas sugestões).
   const sources = Object.keys(SOURCE_LABELS).map((source) => {
-    const list = periodActivities.filter((activity) => activity.source === source);
-    const decided = list.filter((activity) => activity.status !== "sugerida");
-    const used = decided.filter((activity) => prepared(activity.status)).length;
-    return { source, label: SOURCE_LABELS[source], total: list.length, decided: decided.length, used, adhesion: percent(used, decided.length) };
+    const use = activityUse(periodActivities.filter((activity) => activity.source === source));
+    return { source, label: SOURCE_LABELS[source], ...use, adjustedShare: source === "professor" ? null : use.adjustedShare };
   });
 
   const caaStudents = students.filter((student) => student.profile && usesAac(student.profile.expressiveChannel));

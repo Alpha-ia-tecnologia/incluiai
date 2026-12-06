@@ -1,6 +1,6 @@
 import type { FunctionalProfile } from "@prisma/client";
-import { parseJson } from "./format";
-import { PERMANENT_RULE_ID, usesAac } from "./pedagogy-rules";
+import { parseJson } from "./format.ts";
+import { PERMANENT_RULE_ID, usesAac } from "./pedagogy-rules.ts";
 
 export interface AdaptationRule {
   id: string;

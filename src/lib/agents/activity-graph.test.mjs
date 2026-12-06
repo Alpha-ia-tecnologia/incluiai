@@ -74,6 +74,19 @@ test("verificações da plataforma valem mesmo com o revisor aprovando; o que so
   assert.equal(trace.at(-2).summary, "Ainda há pontos a conferir em: Agente da família.");
 });
 
+test("trocar uma sugestão: só o agente daquele lugar e o revisor, pedindo uma atividade diferente da recusada", async () => {
+  const fake = fakeModel({ reviews: [{ avaliacoes: [{ context: "aee", aprovado: true, problemas: [] }] }] });
+  const replacing = { title: "Treino estruturado: pedir ajuda", reason: "Material indisponível" };
+  const { cards, trace } = await runActivityAgents({ ...input, replacing }, fake.model, { only: "aee" });
+  assert.deepEqual(fake.calls.map((call) => call.agent), [ACTIVITY_PIPELINE.writers.aee, ACTIVITY_PIPELINE.reviewer]);
+  assert.deepEqual(cards.map((item) => item.context), ["aee"]);
+  const writer = fake.calls[0].prompt;
+  assert.ok(writer.includes("Treino estruturado: pedir ajuda") && writer.includes("Material indisponível"), writer);
+  assert.ok(!fake.calls[1].prompt.includes("Atividade sala_comum"));
+  assert.match(fake.calls[1].prompt, /uma atividade só/);
+  assert.equal(trace.at(-2).summary, "Aprovou a atividade.");
+});
+
 test("vários agentes falhando juntos: chega o erro original", async () => {
   const model = async () => { throw new Error("limite de uso"); };
   await assert.rejects(runActivityAgents(input, model), /limite de uso/);

@@ -13,7 +13,8 @@ export const ActionFormStatus = createContext<{ pending: boolean; data: FormData
 // O envio vai pelo onSubmit, e não por `<form action>`: com action, o React devolve os campos ao valor inicial
 // ao fim de todo envio, e um salvamento que falhava (sessão encerrada, conexão caída) apagava o que foi escrito.
 // Aqui os campos só voltam ao valor salvo quando o salvamento dá certo.
-export function ActionForm({ action, success, className, children }: { action: FormAction; success?: string; className?: string; children: ReactNode }) {
+/** `fields` liga cada problema devolvido ao id do campo, para o aviso levar até ele. */
+export function ActionForm({ action, success, fields, className, children }: { action: FormAction; success?: string; fields?: Record<string, string>; className?: string; children: ReactNode }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [sent, setSent] = useState<FormData | null>(null);
   const [result, formAction, pending] = useActionState(async (previous: ActionResult<unknown> | null, formData: FormData): Promise<ActionResult<unknown>> => {
@@ -41,7 +42,7 @@ export function ActionForm({ action, success, className, children }: { action: F
     <ActionFormStatus value={{ pending, data: pending ? sent : null }}>
       <form ref={formRef} onSubmit={submit} className={className}>
         {children}
-        <FormResult result={result} success={success} />
+        <FormResult result={result} success={success} fields={fields} />
       </form>
     </ActionFormStatus>
   );

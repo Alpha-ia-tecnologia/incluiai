@@ -11,6 +11,10 @@ import { ILLUSTRATION } from "./agents/descriptors";
 import { buildActivityCards, saveSuggestedActivities } from "./agents/generate";
 import type { AgentReport } from "./agents/types";
 import { assertImagesAllowed, createActivityImage } from "./images/save";
+import { activityRow } from "./activity-engine";
+import { ACTIVITY_CONTEXTS } from "./pedagogy-rules";
+import { activityText, adjustProblems, adjustment, type ActivityText } from "./activity-adjust";
+import { writeList } from "./format";
 
 export type ActivityRequest = { objectiveId: string; lessonTopic: string; withImages: boolean };
 
@@ -26,7 +30,7 @@ export async function generateActivities(user: SessionUser, studentId: string, r
   const withImages = request.withImages && (await studentAI(studentId)).images;
   if (withImages) report?.({ agent: ILLUSTRATION, phase: "queued" });
   const cards = await buildActivityCards({ student, profile, objective, lessonTopic: request.lessonTopic }, report);
-  const created = await saveSuggestedActivities(studentId, objective.id, cards);
+  const created = await saveSuggestedActivities(studentId, objective.id, cards, request.lessonTopic);
   invalidateStudent(studentId);
   if (!withImages) return { cards, created, images: null };
 
@@ -55,7 +59,7 @@ export async function generateClassActivities(user: SessionUser, schoolId: strin
     const { profile } = student;
     const objective = student.plans[0]?.objectives[0];
     if (!profile || !objective) continue;
-    await saveSuggestedActivities(student.id, objective.id, await buildActivityCards({ student, profile, objective, lessonTopic }));
+    await saveSuggestedActivities(student.id, objective.id, await buildActivityCards({ student, profile, objective, lessonTopic }), lessonTopic);
     invalidateStudent(student.id);
     done.push(student.id);
   }
@@ -81,5 +85,94 @@ export async function removeActivityImage(user: SessionUser, studentId: string, 
   await assertOwnActivity(user, studentId, activityId);
   const removed = await prisma.activityImage.deleteMany({ where: { activityId } });
   if (removed.count) await recordChange(user, studentId, AUDIT_ACTION.deleted, "Imagem de apoio da atividade");
+  invalidateStudent(studentId);
+}
+
+const decidedBy = (user: SessionUser) => ({ decidedBy: user.name, decidedAt: new Date() });
+
+async function studentActivity(user: SessionUser, studentId: string, activityId: string) {
+  const prisma = await db();
+  await assertStudentTeam(user, studentId);
+  const activity = await prisma.activity.findFirst({ where: { id: activityId, studentId } });
+  if (!activity) throw new UserError("Atividade não encontrada para este estudante.", "not_found");
+  return activity;
+}
+
+/**
+ * Trocar uma sugestão: entra outra para o mesmo lugar (sala comum, AEE ou casa), com o mesmo objetivo e
+ * o mesmo conteúdo da turma, e a recusada fica como rejeitada, com o motivo. Com a IA, só o agente
+ * daquele lugar e o revisor trabalham; sem ela, as regras dão o próximo formato ou interesse ainda não sugerido.
+ */
+export async function replaceActivity(user: SessionUser, studentId: string, activityId: string, reason: string): Promise<string> {
+  const prisma = await db();
+  const activity = await studentActivity(user, studentId, activityId);
+  if (activity.status !== "sugerida") throw new UserError("Esta sugestão já foi avaliada. Atualize a página.");
+  const context = ACTIVITY_CONTEXTS.find((item) => item === activity.context);
+  const [student, objective] = await Promise.all([
+    prisma.student.findUniqueOrThrow({ where: { id: studentId }, include: { profile: true } }),
+    activity.objectiveId ? prisma.objective.findUnique({ where: { id: activity.objectiveId } }) : null,
+  ]);
+  if (!context || !student.profile || !objective) throw new UserError("Esta sugestão não tem mais o objetivo ou o perfil de que a troca precisa. Prepare novas sugestões.");
+  const suggested = await prisma.activity.findMany({ where: { studentId, objectiveId: objective.id, context }, select: { title: true } });
+  const cards = await buildActivityCards(
+    { student, profile: student.profile, objective, lessonTopic: activity.lessonTopic ?? "" },
+    undefined,
+    { context, title: activity.title, reason, suggested: suggested.map((item) => item.title) },
+  );
+  const card = cards.find((item) => item.context === context);
+  if (!card) throw new UserError("Não foi possível preparar outra sugestão agora. Tente de novo.");
+  const created = await prisma.$transaction(async (tx) => {
+    const declined = await tx.activity.updateMany({
+      where: { id: activity.id, status: "sugerida" },
+      data: { status: "rejeitada", rejectReason: reason || "Trocada por outra sugestão", ...decidedBy(user) },
+    });
+    if (!declined.count) throw new UserError("Esta sugestão já foi avaliada. Atualize a página.");
+    return tx.activity.create({ data: { studentId, objectiveId: objective.id, lessonTopic: activity.lessonTopic, ...activityRow(card) }, select: { id: true } });
+  });
+  await recordChange(user, studentId, AUDIT_ACTION.declined, `Atividade: ${activity.title} (trocada por outra sugestão)`);
+  invalidateStudent(studentId);
+  return created.id;
+}
+
+/** Ajustar antes de usar: a equipe muda o texto, a sugestão como veio fica guardada, e a atividade fica escolhida. */
+export async function adjustActivity(user: SessionUser, studentId: string, activityId: string, text: ActivityText) {
+  const prisma = await db();
+  const activity = await studentActivity(user, studentId, activityId);
+  if (activity.status !== "sugerida" && activity.status !== "aceita") throw new UserError("Só dá para ajustar uma atividade que ainda não foi aplicada.");
+  const problems = adjustProblems(text);
+  if (problems.length) throw new UserError(problems.length === 1 ? "Falta 1 ajuste para salvar:" : `Faltam ${problems.length} ajustes para salvar:`, "invalid", problems);
+  const { original } = adjustment(activity, text);
+  const adjusted = Boolean(original);
+  const edited = JSON.stringify(activityText(activity)) !== JSON.stringify(text);
+  await prisma.activity.update({
+    where: { id: activity.id },
+    data: {
+      title: text.title,
+      durationMinutes: text.durationMinutes,
+      materials: writeList(text.materials),
+      steps: writeList(text.steps),
+      responseForm: text.responseForm,
+      successCriterion: text.successCriterion,
+      planB: text.planB,
+      original,
+      adjustedBy: adjusted ? user.name : null,
+      adjustedAt: adjusted ? new Date() : null,
+      status: "aceita",
+      rejectReason: null,
+      ...(activity.status === "sugerida" ? decidedBy(user) : {}),
+    },
+  });
+  if (activity.status === "sugerida") await recordChange(user, studentId, AUDIT_ACTION.accepted, `Atividade: ${text.title}`);
+  if (edited) await recordChange(user, studentId, AUDIT_ACTION.edited, `Atividade ajustada pela equipe: ${text.title}`);
+  invalidateStudent(studentId);
+}
+
+/** Usar de novo: a atividade aplicada volta a ser escolhida, para registrar outra aula com ela. */
+export async function reuseActivity(user: SessionUser, studentId: string, activityId: string) {
+  const prisma = await db();
+  const activity = await studentActivity(user, studentId, activityId);
+  if (activity.status !== "aplicada") throw new UserError("Só uma atividade já aplicada pode ser usada de novo.");
+  await prisma.activity.update({ where: { id: activity.id }, data: { status: "aceita", ...decidedBy(user) } });
+  await recordChange(user, studentId, AUDIT_ACTION.accepted, `Atividade usada de novo: ${activity.title}`);
   invalidateStudent(studentId);
 }

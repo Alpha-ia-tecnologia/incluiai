@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECOVERY_CODE_USED_HREF, activitiesBatchHref, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
+  RECOVERY_CODE_USED_HREF, activitiesBatchHref, activityAdjustHref, activityNoticeHref, readActivityNotice, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
   readActivitiesBatch, readAssessmentSuggestion, readCaseStudy, readCensusApplied, readDiaryNotice, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
 } from "./search-params.ts";
 
@@ -67,4 +67,15 @@ test("registro corrigido ou excluído: volta ao histórico com o aviso, e o corr
   assert.deepEqual(readDiaryNotice(removed.query), { notice: "excluido", entry: null });
   assert.equal(readDiaryNotice({ aviso: "outro" }), null);
   assert.equal(readDiaryNotice({}), null);
+});
+
+test("atividade ajustada, trocada ou usada de novo: volta à lista com o aviso, na atividade certa", () => {
+  assert.equal(activityAdjustHref("e1", "a7"), "/estudantes/e1/atividades/ajustar/a7");
+  for (const notice of ["ajustada", "trocada", "de-novo"]) {
+    const back = parse(activityNoticeHref("e1", notice, "a7"));
+    assert.deepEqual([back.path, back.hash], ["/estudantes/e1/atividades", "#atividade-a7"]);
+    assert.deepEqual(readActivityNotice(back.query), { notice, activity: "a7" });
+  }
+  assert.equal(readActivityNotice({ aviso: "ajustada" }), null);
+  assert.equal(readActivityNotice({ aviso: "outro", atividade: "a7" }), null);
 });

@@ -11,38 +11,47 @@ type ActivityInput = {
   context: string;
   rules: AdaptationRule[];
   taskToleranceMinutes: number;
+  /** Trocar uma sugestão: a atividade recusada e o motivo, para o agente propor outra. */
+  replacing?: { title: string; reason: string } | null;
 };
 
-const ACTIVITY_GRAPH: ReviewedGraph<ActivityInput, ActivityContext, Record<ActivityContext, AgentCard>, null, string> = {
+const replacingText = (replacing: ActivityInput["replacing"]) =>
+  replacing ? `\n\nA equipe pediu outra sugestão no lugar de "${replacing.title}"${replacing.reason ? ` (motivo: ${replacing.reason})` : ""}. Proponha uma atividade diferente.` : "";
+
+const SINGLE_REVIEW = "\n\nDesta vez há uma atividade só, no lugar de uma sugestão recusada: avalie só ela (a regra de formatos diferentes entre as três não se aplica).";
+
+const activityGraph = (parts: readonly ActivityContext[]): ReviewedGraph<ActivityInput, ActivityContext, Record<ActivityContext, AgentCard>, null, string> => ({
   pipeline: ACTIVITY_PIPELINE,
-  parts: ACTIVITY_CONTEXTS,
+  parts,
   write: async (context, { input, revision }, model) => {
     const card = await model({
       agent: ACTIVITY_PIPELINE.writers[context], system: ACTIVITY_AGENT_SYSTEM[context], schema: AgentCardSchema, effort: "medium",
-      prompt: `${input.context}\n\nRegras de adaptação obrigatórias:\n${adaptationRulesText(input.rules)}${revision}\n\nCrie a atividade.`,
+      prompt: `${input.context}\n\nRegras de adaptação obrigatórias:\n${adaptationRulesText(input.rules)}${replacingText(input.replacing)}${revision}\n\nCrie a atividade.`,
     });
     return { draft: card, summary: revision ? `Refez "${card.title}" com as correções do revisor.` : `Propôs "${card.title}".` };
   },
   review: async ({ input, drafts }, model) => {
     const review = await model({
       agent: ACTIVITY_PIPELINE.reviewer, system: ACTIVITY_REVIEWER_SYSTEM, schema: ActivityReviewSchema, effort: "medium",
-      prompt: `${input.context}\n\nRegras de adaptação obrigatórias:\n${adaptationRulesText(input.rules)}\n\nAtividades a revisar:\n${JSON.stringify(drafts)}`,
+      prompt: `${input.context}\n\nRegras de adaptação obrigatórias:\n${adaptationRulesText(input.rules)}${parts.length === 1 ? SINGLE_REVIEW : ""}\n\nAtividades a revisar:\n${JSON.stringify(drafts)}`,
     });
-    return Object.fromEntries(ACTIVITY_CONTEXTS.map((context) => {
+    return Object.fromEntries(parts.map((context) => {
       const verdict = review.avaliacoes.find((item) => item.context === context);
       return [context, verdict && !verdict.aprovado ? verdict.problemas : []];
     }));
   },
   check: (context, card, { input }) => checkActivity({ ...card, context }, input.taskToleranceMinutes),
   partLabel: (context) => ACTIVITY_PIPELINE.writers[context],
-  approved: "Aprovou as três atividades.",
+  approved: parts.length === 1 ? "Aprovou a atividade." : "Aprovou as três atividades.",
   finish: () => "Aplicou as regras de adaptação a cada atividade e deixou as sugestões pendentes de decisão do professor.",
-};
+});
 
-export async function runActivityAgents(input: ActivityInput, model: AgentModel) {
-  const result = await runReviewedGraph(ACTIVITY_GRAPH, input, model);
+/** As três atividades; com `only`, só a de um lugar (trocar uma sugestão). */
+export async function runActivityAgents(input: ActivityInput, model: AgentModel, { only }: { only?: ActivityContext } = {}) {
+  const parts = only ? [only] : ACTIVITY_CONTEXTS;
+  const result = await runReviewedGraph(activityGraph(parts), input, model);
   const adaptations = studentAdaptations(input.rules).map((rule) => ({ text: rule.then, rule: rule.id }));
-  const cards: ActivityCard[] = ACTIVITY_CONTEXTS.filter((context) => result.drafts[context]).map((context) => {
+  const cards: ActivityCard[] = parts.filter((context) => result.drafts[context]).map((context) => {
     const card = result.drafts[context]!;
     return {
       title: card.title.trim(),
@@ -62,6 +71,6 @@ export async function runActivityAgents(input: ActivityInput, model: AgentModel)
       source: "ia",
     };
   });
-  if (cards.length !== 3) throw new Error("Os agentes não completaram as três atividades.");
+  if (cards.length !== parts.length) throw new Error(only ? "O agente não completou a atividade." : "Os agentes não completaram as três atividades.");
   return { cards, trace: result.trace };
 }

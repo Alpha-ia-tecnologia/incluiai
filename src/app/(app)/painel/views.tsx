@@ -212,6 +212,60 @@ export function LessonsView({ data, periodText }: { data: Dashboard; periodText:
   );
 }
 
+type SourceRow = Dashboard["activities"]["sources"][number];
+
+const adhesionCell = (source: SourceRow) =>
+  source.adhesion === null ? <span className="text-ink-soft">—</span> : <StatusPill tone={source.adhesion >= 70 ? "good" : source.adhesion >= 40 ? "mid" : "alert"}>{source.adhesion}%</StatusPill>;
+// Ajustar não é bom nem ruim: o número fica sem cor de situação.
+const adjustedCell = (source: SourceRow) =>
+  source.adjustedShare === null ? <span className="text-ink-soft">—</span> : <>{source.adjustedShare}%<span className="sr-only"> ({source.adjusted} de {source.used} usadas)</span></>;
+
+/** Origem e adesão: tabela quando o cartão tem largura para as cinco colunas; senão, um bloco por origem. */
+function SourceTable({ sources }: { sources: SourceRow[] }) {
+  return (
+    <div className="@container">
+      <table className="hidden w-full text-sm @sm:table">
+        <caption className="sr-only">Atividades por origem e adesão</caption>
+        <thead>
+          <tr className="text-sm text-ink-soft">
+            <th scope="col" className="pb-2.5 text-left font-normal">Origem</th>
+            <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Criadas</th>
+            <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Avaliadas</th>
+            <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Adesão</th>
+            <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Ajustadas</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line border-t border-line">
+          {sources.map((source) => (
+            <tr key={source.source}>
+              <th scope="row" className="py-3 pr-2 text-left font-normal">{source.label}</th>
+              <td className="py-3 pl-2 text-right tabular-nums">{source.total}</td>
+              <td className="py-3 pl-2 text-right tabular-nums">{source.decided}</td>
+              <td className="py-3 pl-2 text-right">{adhesionCell(source)}</td>
+              <td className="py-3 pl-2 text-right tabular-nums">{adjustedCell(source)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul aria-label="Atividades por origem e adesão" className="divide-y divide-line border-t border-line @sm:hidden">
+        {sources.map((source) => (
+          <li key={source.source} className="py-3">
+            <p className="text-sm font-medium text-ink">{source.label}</p>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+              {([["Criadas", source.total], ["Avaliadas", source.decided], ["Adesão", adhesionCell(source)], ["Ajustadas", adjustedCell(source)]] as const).map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-sm text-ink-soft">{label}</dt>
+                  <dd className="text-sm font-medium tabular-nums text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanDua }: { data: Dashboard; dua: Dua; periodText: string; canConfigureAi: boolean; canPlanDua: boolean }) {
   const { activities: act, ai, resources: res, scope } = data;
   const statusSegments = withSegmentColors(act.byStatus);
@@ -239,30 +293,8 @@ export function ActivitiesView({ data, dua, periodText, canConfigureAi, canPlanD
             <BarList rows={act.byContext} empty="Nenhuma atividade criada no período." />
           </div>
           <div className="dash-card min-w-0">
-            <CardHeader title="Origem e adesão" help="Adesão: atividades aceitas ou aplicadas entre as avaliadas." />
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <caption className="sr-only">Atividades por origem e adesão</caption>
-                <thead>
-                  <tr className="text-sm text-ink-soft">
-                    <th scope="col" className="pb-2.5 text-left font-normal">Origem</th>
-                    <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Criadas</th>
-                    <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Avaliadas</th>
-                    <th scope="col" className="pb-2.5 pl-2 text-right font-normal">Adesão</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line border-t border-line">
-                  {act.sources.map((source) => (
-                    <tr key={source.source}>
-                      <th scope="row" className="py-3 pr-2 text-left font-normal">{source.label}</th>
-                      <td className="py-3 pl-2 text-right tabular-nums">{source.total}</td>
-                      <td className="py-3 pl-2 text-right tabular-nums">{source.decided}</td>
-                      <td className="py-3 pl-2 text-right">{source.adhesion === null ? <span className="text-ink-soft">—</span> : <StatusPill tone={source.adhesion >= 70 ? "good" : source.adhesion >= 40 ? "mid" : "alert"}>{source.adhesion}%</StatusPill>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <CardHeader title="Origem e adesão" help="Adesão: atividades aceitas ou aplicadas entre as avaliadas. Ajustadas: das sugestões usadas, quantas a equipe mudou antes de usar." />
+            <SourceTable sources={act.sources} />
             {act.rejectReasons.length ? (
               <>
                 <h4 className="mb-3 mt-6 text-sm font-medium text-ink">Por que as sugestões são rejeitadas</h4>
