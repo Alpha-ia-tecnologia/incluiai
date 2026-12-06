@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HandHelping, Layers, Lightbulb, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { orNotFound, requireStudentPage } from "@/lib/page-context";
@@ -19,6 +20,8 @@ import { Assurances, HowToRead, Steps } from "@/components/explain";
 import { ActivityViews } from "../activity-views";
 
 const resultTerm = (result: ApplicationResult) => CRITERION_STATUS[RESULT_STATUS[result]];
+
+export const metadata: Metadata = { title: "Planejar com DUA" };
 
 export default async function StudentDuaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

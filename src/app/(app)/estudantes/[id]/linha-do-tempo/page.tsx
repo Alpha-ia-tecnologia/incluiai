@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import type { Metadata } from "next";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { brYmd, formatDate, formatMonth, monthKey } from "@/lib/dates";
@@ -47,6 +48,8 @@ function groupByMonth(entries: ReadonlyArray<Entry>) {
   }
   return groups;
 }
+
+export const metadata: Metadata = { title: "Evolução" };
 
 export default async function TimelinePage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

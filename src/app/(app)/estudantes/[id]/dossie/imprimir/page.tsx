@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireStudentPage } from "@/lib/page-context";
 import { loadEvidence } from "@/lib/dossier";
@@ -6,6 +7,8 @@ import { PrintButton } from "@/components/print-button";
 import { EvidenceList } from "@/components/dossier/evidence-list";
 import { FEDERAL_SOURCE_LINE } from "@/lib/federal-guidance";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Impressão do dossiê" };
 
 export default async function PrintDossierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { db } from "@/lib/prisma";
@@ -7,6 +8,8 @@ import { can } from "@/lib/roles";
 import { requestNominalAccess } from "@/actions/access";
 import { Card, PageHeader } from "@/components/ui";
 import { NominalAccessForm } from "@/components/nominal-access-form";
+
+export const metadata: Metadata = { title: "Abrir a ficha com nome" };
 
 export default async function NominalAccessPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
@@ -6,6 +7,8 @@ import { landingFor, studentScopeWhere } from "@/lib/policy";
 import { can } from "@/lib/roles";
 import { PageHero, Card } from "@/components/ui";
 import { ArrowRight } from "lucide-react";
+
+export const metadata: Metadata = { title: "Portal da família" };
 
 export default async function FamilyPortalIndex() {
   const prisma = await db();

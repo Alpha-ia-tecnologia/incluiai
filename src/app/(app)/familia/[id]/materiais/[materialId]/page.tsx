@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { requireFamilyPortal } from "@/lib/page-context";
@@ -7,6 +8,8 @@ import { PrintButton } from "@/components/print-button";
 import { parseJson } from "@/lib/format";
 import { withoutCodes, withoutCodesDeep } from "@/lib/without-codes";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Material de apoio para casa" };
 
 export default async function FamilyMaterialPage({ params }: { params: Promise<{ id: string; materialId: string }> }) {
   const prisma = await db();

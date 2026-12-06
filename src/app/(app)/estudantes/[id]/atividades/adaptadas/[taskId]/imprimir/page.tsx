@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
@@ -7,6 +8,8 @@ import { readList } from "@/lib/format";
 import { PrintButton } from "@/components/print-button";
 import { AdaptedView } from "@/components/adapted/adapted-view";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Impressão da atividade adaptada" };
 
 export default async function PrintAdaptedTaskPage({ params }: { params: Promise<{ id: string; taskId: string }> }) {
   const prisma = await db();

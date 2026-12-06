@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { History, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 import { getCurrentUser, twoFactorRequired } from "@/lib/auth";
@@ -13,6 +14,8 @@ import { ActionForm } from "@/components/action-form";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Conta de acesso" };
 
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, user] = await Promise.all([params, getCurrentUser()]);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
@@ -27,6 +28,8 @@ function Warnings({ item }: { item: PlanItem }) {
 function Undo({ importId, personKey }: { importId: string; personKey: string }) {
   return <ActionForm action={undoCensusDecision.bind(null, importId, personKey)}><button type="submit" className={BUTTON_CLS.quiet}><Undo2 size={16} aria-hidden /> Desfazer a decisão</button></ActionForm>;
 }
+
+export const metadata: Metadata = { title: "Prévia do Censo" };
 
 export default async function CensusImportPage({ params }: { params: Promise<{ importId: string }> }) {
   const user = await getCurrentUser();

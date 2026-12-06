@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { recordJourneyMark } from "@/lib/user-journey";
 import { redirect } from "next/navigation";
@@ -31,6 +32,8 @@ function calendarHref(mes: string, tema?: string) {
   if (tema) params.set("tema", tema);
   return `/calendario?${params}`;
 }
+
+export const metadata: Metadata = { title: "Calendário inclusivo" };
 
 export default async function CalendarPage({
   searchParams,

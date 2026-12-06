@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, CalendarX, Eye, Scale, Users } from "lucide-react";
 import { planningContext } from "@/lib/page-context";
@@ -13,6 +14,8 @@ import { ApplicationCard } from "@/components/dua/applications/application-card"
 import { ShareRing, StackedBar, withSegmentColors } from "@/components/viz/charts";
 import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
 import { Assurances, HowToRead, Steps } from "@/components/explain";
+
+export const metadata: Metadata = { title: "Aplicação e evidências" };
 
 export default async function ApplicationsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

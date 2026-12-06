@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { planningContext } from "@/lib/page-context";
+import type { Metadata } from "next";
+import { NOT_FOUND_TITLE, titleWithin } from "@/lib/page-title";
+import { planningContext, planningForTitle } from "@/lib/page-context";
 import { SHARING } from "@/lib/dua/domain";
 import { labelOf, toneOf } from "@/lib/scale";
 import { formatDate } from "@/lib/dates";
@@ -7,6 +9,12 @@ import { Badge } from "@/components/ui";
 import { PlanningTabs } from "@/components/dua/planning-tabs";
 import { ReviewBadge } from "@/components/dua/badges";
 import { BackLink } from "@/components/back-link";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const found = await planningForTitle((await params).id);
+  if (!found) return {};
+  return { title: "missing" in found ? NOT_FOUND_TITLE : titleWithin(found.name) };
+}
 
 export default async function PlanningLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;

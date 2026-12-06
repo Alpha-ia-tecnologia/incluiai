@@ -3,11 +3,16 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
+import type { Metadata } from "next";
 import { PILLS, pillBySlug, readingMinutes } from "@/lib/learning-pills";
 import { Badge, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { ReadAloud } from "@/components/read-aloud";
 import { linkCls } from "@/components/form-styles";
 import { BackLink } from "@/components/back-link";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  return { title: pillBySlug((await params).slug)?.title ?? "Formação em pílulas" };
+}
 
 export default async function PillPage({ params }: { params: Promise<{ slug: string }> }) {
   const user = await getCurrentUser();

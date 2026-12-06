@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { FilePen, FileUp, Wand2 } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
@@ -9,6 +10,8 @@ import { ConsentNote } from "@/components/consent-note";
 import { AdaptForm } from "@/components/adapted/adapt-form";
 import { Steps } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Adaptar atividade" };
 
 export default async function AdaptTaskPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

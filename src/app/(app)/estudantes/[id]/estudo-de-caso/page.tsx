@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, CheckCircle2, ChevronDown, CircleCheck, ClipboardList, Pencil, Save, Sprout } from "lucide-react";
@@ -51,6 +52,8 @@ function Answer({ field, value }: { field: CaseStudyField; value: string }) {
   }
   return <dd className="min-w-0 whitespace-pre-line break-words text-sm leading-relaxed text-ink">{value}</dd>;
 }
+
+export const metadata: Metadata = { title: "Estudo de caso" };
 
 export default async function CaseStudyPage({
   params,

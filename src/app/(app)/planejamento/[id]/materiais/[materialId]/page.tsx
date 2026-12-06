@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { orNotFound, planningContext } from "@/lib/page-context";
 import { getMaterial } from "@/lib/dua/materials";
@@ -5,6 +6,8 @@ import { DRAFT_NOTICE } from "@/lib/dua/domain";
 import { PrintButton } from "@/components/print-button";
 import { MaterialMetaList, materialMeta } from "@/components/dua/materials/material-meta";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Material" };
 
 export default async function MaterialPrintPage({ params }: { params: Promise<{ id: string; materialId: string }> }) {
   const { id, materialId } = await params;

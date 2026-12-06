@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import type { Metadata } from "next";
 import { ConsentNote } from "@/components/consent-note";
 import { db } from "@/lib/prisma";
 import { createPlan, createObjective, markObjectiveStatus, reviewPlan, closePlan, updatePlanDocuments } from "@/actions/plan";
@@ -47,6 +48,8 @@ const DEADLINE_BADGE: Record<ReviewDeadline["state"], { kind: "doing" | "soon" |
   hoje: { kind: "soon", text: "Revisão hoje" },
   vencida: { kind: "late", text: "Revisão vencida" },
 };
+
+export const metadata: Metadata = { title: "Plano" };
 
 export default async function PlanPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { KeyRound, LogIn, LogOut, ShieldAlert, ShieldCheck, ShieldOff, Smartphone, UserLock } from "lucide-react";
 import { db } from "@/lib/prisma";
@@ -17,6 +18,8 @@ import { TwoFactorSetup } from "@/components/two-factor-setup";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances, Steps } from "@/components/explain";
 import { readRecoveryCodeUsed, type SearchParams } from "@/lib/search-params";
+
+export const metadata: Metadata = { title: "Segurança da conta" };
 
 export default async function AccountSecurityPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const prisma = await db();

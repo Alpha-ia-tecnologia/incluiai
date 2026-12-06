@@ -1,6 +1,8 @@
 ﻿import Link from "next/link";
 import type { ReactNode } from "react";
-import { studentContext } from "@/lib/page-context";
+import type { Metadata } from "next";
+import { NOT_FOUND_TITLE, titleWithin } from "@/lib/page-title";
+import { studentContext, studentForTitle } from "@/lib/page-context";
 import { ageFrom, formatTime } from "@/lib/dates";
 import { STAGES, SHIFTS } from "@/lib/scale";
 import { can as allowed } from "@/lib/roles";
@@ -13,6 +15,13 @@ import { StudentHead } from "@/components/student-head";
 import { HEAD_PART } from "@/components/student-head-parts";
 import { loadRecordHead } from "./head-signature";
 import { NextStepActions } from "./next-step-actions";
+
+// As telas da ficha levam o nome do estudante no título: "Plano · Dante Oliveira · IncluiEdu".
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const found = await studentForTitle((await params).id);
+  if (!found) return {};
+  return { title: "missing" in found ? NOT_FOUND_TITLE : titleWithin(found.name) };
+}
 
 export default async function StudentLayout({
   children,

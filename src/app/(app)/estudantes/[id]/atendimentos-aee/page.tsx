@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireStudentPage } from "@/lib/page-context";
 import { listAeeSessions } from "@/lib/aee-sessions";
 import { AEE_SESSION_STATUS, AEE_SESSION_STATUSES, labelOf, toneOf } from "@/lib/scale";
@@ -9,6 +10,8 @@ import { DataBoard, DataCard, RingTile } from "@/components/viz/cards";
 import { percentOf, sessionsByMonth } from "@/lib/series";
 import { Assurances, HowToRead } from "@/components/explain";
 import { MessageSquareText, NotebookPen } from "lucide-react";
+
+export const metadata: Metadata = { title: "Atendimentos AEE" };
 
 export default async function AeeSessionsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

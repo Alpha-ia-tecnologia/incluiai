@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleCheck, FileText, Layers, ListChecks, Printer, ShieldCheck } from "lucide-react";
 import { planningContext } from "@/lib/page-context";
@@ -13,6 +14,8 @@ import { MaterialMetaList, materialMeta } from "@/components/dua/materials/mater
 import { Assurances, Steps } from "@/components/explain";
 
 const shorten = (value: string, max = 80) => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
+
+export const metadata: Metadata = { title: "Materiais" };
 
 export default async function MaterialsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

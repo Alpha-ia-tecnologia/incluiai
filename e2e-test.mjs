@@ -533,6 +533,59 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("títulos por tela e menu da pessoa", async () => {
+    const { ctx, page, errors } = await newSession();
+    await page.setViewport({ width: 1280, height: 900 });
+    await login(page, "professor_aee");
+    // Cada tela tem o seu título; nas da ficha, com o nome do estudante.
+    const titles = {};
+    for (const path of ["/", "/estudantes", "/estudantes?acao=registrar", `${danteHref}/ppi`, `${danteHref}/estudo-de-caso/laudos`]) {
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+      titles[path] = await page.title();
+    }
+    check("títulos: Início, Estudantes e a escolha de quem registrar têm títulos próprios", titles["/"] === "Início · IncluiEdu" && titles["/estudantes"] === "Estudantes · IncluiEdu" && titles["/estudantes?acao=registrar"] === "Registrar aula · IncluiEdu", JSON.stringify(titles));
+    // Ficha que não existe: a página é o "não encontramos", e o título diz isso em qualquer aba.
+    await page.goto(`${BASE}/estudantes/naoexiste/ppi`, { waitUntil: "networkidle2" });
+    titles.missing = await page.title();
+    check("títulos: ficha que não existe tem título de página não encontrada", titles.missing === "Página não encontrada · IncluiEdu", titles.missing);
+    check("títulos: as telas da ficha levam o nome do estudante", titles[`${danteHref}/ppi`] === `Plano · ${DANTE} · IncluiEdu` && titles[`${danteHref}/estudo-de-caso/laudos`] === `Laudos e relatórios de saúde · ${DANTE} · IncluiEdu`, JSON.stringify(titles));
+    // Na troca de tela sem recarregar, o anunciador do Next lê o título novo para o leitor de tela.
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
+    await page.click('nav a[href="/estudantes"]');
+    const announced = await until(page, () => document.querySelector("next-route-announcer")?.shadowRoot?.querySelector("#__next-route-announcer__")?.textContent === "Estudantes · IncluiEdu", { timeout: 10000 });
+    check("títulos: o leitor de tela ouve a troca de tela", announced, await page.evaluate(() => `${document.title} | ${document.querySelector("next-route-announcer")?.shadowRoot?.textContent ?? "sem anunciador"}`));
+    // Na ficha, trocar de aba troca o título e mantém o nome do estudante.
+    await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
+    await page.click(`nav[aria-label="Seções do estudante"] a[href="${danteHref}/estudo-de-caso"]`);
+    const tabAnnounced = await until(page, (name) => document.querySelector("next-route-announcer")?.shadowRoot?.querySelector("#__next-route-announcer__")?.textContent === `Estudo de caso · ${name} · IncluiEdu`, { timeout: 10000 }, DANTE);
+    check("títulos: trocar de aba na ficha é anunciado com o nome do estudante", tabAnnounced, await page.evaluate(() => document.title));
+    // Menu da pessoa: fecha com Esc (o foco volta ao botão), com clique fora e ao escolher um item.
+    // Cada passo começa com o menu fechado e confere que ele abriu.
+    const menuOpen = () => page.$eval("details.user-menu", (menu) => menu.open);
+    const openMenu = async () => {
+      await page.$eval("details.user-menu", (menu) => { menu.open = false; });
+      await page.click("details.user-menu > summary");
+      return menuOpen();
+    };
+    const opened = await openMenu();
+    await page.keyboard.press("Escape");
+    const escaped = !(await menuOpen()) && (await page.evaluate(() => document.activeElement?.matches("details.user-menu > summary") ?? false));
+    check("menu da pessoa: Esc fecha e devolve o foco ao botão", opened && escaped, JSON.stringify({ opened, escaped }));
+    const openedAgain = await openMenu();
+    await page.click("main h1");
+    check("menu da pessoa: clicar fora fecha", openedAgain && !(await menuOpen()));
+    // O tamanho do texto é de alternar: o menu fica aberto para comparar.
+    const openedForSize = await openMenu();
+    await page.click('details.user-menu button[aria-pressed="true"]');
+    check("menu da pessoa: o tamanho do texto deixa o menu aberto", openedForSize && (await menuOpen()));
+    const openedToChoose = await openMenu();
+    await page.click('details.user-menu a[href="/conta/seguranca"]');
+    await until(page, () => location.pathname === "/conta/seguranca");
+    check("menu da pessoa: escolher um item fecha o menu", openedToChoose && !(await menuOpen()) && new URL(page.url()).pathname === "/conta/seguranca", page.url());
+    check("títulos e menu: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("atividade, registro e material", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

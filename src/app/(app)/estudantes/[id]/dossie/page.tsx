@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Printer, Scale, Users } from "lucide-react";
@@ -10,6 +11,8 @@ import { EvidenceList } from "@/components/dossier/evidence-list";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { Assurances, HowToRead } from "@/components/explain";
 import { FederalGuidance } from "@/components/federal-guidance";
+
+export const metadata: Metadata = { title: "Dossiê" };
 
 export default async function DossierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

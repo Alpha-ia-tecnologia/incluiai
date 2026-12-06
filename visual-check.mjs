@@ -40,6 +40,7 @@ async function firstMatching(page, path, pattern) {
 
 let problems = 0;
 const checked = new Set();
+const titled = new Map();
 async function check(wide, narrow, label, path, expectedStatus = 200) {
   checked.add(path.split("?")[0]);
   const response = await wide.page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
@@ -90,6 +91,18 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
     return [...byId].map(([id, nodes]) => `${id}(${nodes.length}) ${nodes[0].target.join(" ")}`);
   }, TAGS);
   const h1 = await wide.page.evaluate(() => document.querySelectorAll("h1").length);
+  // Título da aba: cada tela tem o seu (o leitor de tela anuncia a troca por ele), com o nome
+  // do estudante nas telas da ficha; o login e o 404 ficam com o título da marca.
+  const { title, student } = await wide.page.evaluate(() => ({ title: document.title.trim(), student: document.querySelector(".student-head-name")?.textContent.trim() ?? "" }));
+  // O endereço final: um endereço antigo que redireciona tem o título da tela aonde leva.
+  const pathname = new URL(wide.page.url()).pathname;
+  const owner = label.split("_")[0];
+  const twin = titled.get(`${owner}|${title}`);
+  const titling = expectedStatus !== 200 || label === "login" ? []
+    : [...(/^IncluiEdu\b/.test(title) ? [`sem título próprio ("${title}")`] : []),
+      ...(twin && twin !== pathname ? [`título repetido de ${twin} ("${title}")`] : []),
+      ...(student && !title.includes(student) ? [`sem o nome do estudante ("${title}")`] : [])];
+  if (!twin) titled.set(`${owner}|${title}`, pathname);
   // Tipografia: 12 px é só de selo e gráfico (frase, rótulo e título ficam em 14 px ou mais;
   // a carteirinha tem o tamanho do cartão impresso) e o placeholder tem contraste de texto.
   const typography = await wide.page.evaluate(() => {
@@ -119,9 +132,9 @@ async function check(wide, narrow, label, path, expectedStatus = 200) {
   const errors = [...wide.errors, ...narrow.errors];
   wide.errors.length = 0;
   narrow.errors.length = 0;
-  const bad = violations.length || typography.length || repeats.length || cuts.length || overflow || (status >= 400 && status !== expectedStatus) || errors.length || h1 !== 1;
+  const bad = violations.length || typography.length || repeats.length || cuts.length || titling.length || overflow || (status >= 400 && status !== expectedStatus) || errors.length || h1 !== 1;
   if (bad) problems += 1;
-  console.log(`${bad ? "✗" : "✓"} ${label} [${status}] h1=${h1}${violations.length ? ` axe: ${violations.join(" | ")}` : ""}${typography.length ? ` tipografia: ${typography.join(" | ")}` : ""}${repeats.length ? ` repetição: ${repeats.join(" | ")}` : ""}${cuts.length ? ` corte: ${cuts.join(" | ")}` : ""}${overflow ? ` 320px: ${overflow}` : ""}${errors.length ? ` erros: ${errors.join(" | ")}` : ""}`);
+  console.log(`${bad ? "✗" : "✓"} ${label} [${status}] h1=${h1}${violations.length ? ` axe: ${violations.join(" | ")}` : ""}${typography.length ? ` tipografia: ${typography.join(" | ")}` : ""}${repeats.length ? ` repetição: ${repeats.join(" | ")}` : ""}${cuts.length ? ` corte: ${cuts.join(" | ")}` : ""}${titling.length ? ` título: ${titling.join(" | ")}` : ""}${overflow ? ` 320px: ${overflow}` : ""}${errors.length ? ` erros: ${errors.join(" | ")}` : ""}`);
 }
 
 async function signedIn(role) {

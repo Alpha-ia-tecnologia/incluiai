@@ -8,7 +8,7 @@ import { firstName, readList } from "@/lib/format";
 import { suggestedLevel, themeFromInterests } from "@/lib/games/themes";
 import { GamesHub, type HubStudent } from "@/components/games/games-hub";
 
-export const metadata: Metadata = { title: "Jogos educativos · IncluiEdu" };
+export const metadata: Metadata = { title: "Jogos educativos" };
 
 export default async function GamesPage({ searchParams }: { searchParams: Promise<{ estudante?: string }> }) {
   const prisma = await db();

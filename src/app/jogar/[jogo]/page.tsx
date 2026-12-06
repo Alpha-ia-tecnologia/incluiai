@@ -10,7 +10,10 @@ import { gameById, isFullScreenId, isLevel } from "@/lib/games/registry";
 import { fullScreenSession, isThemeKey, suggestedLevel, themeFromInterests } from "@/lib/games/themes";
 import { GamePlayer } from "@/components/games/game-player";
 
-export const metadata: Metadata = { title: "Jogo · IncluiEdu" };
+export async function generateMetadata({ params }: { params: Promise<{ jogo: string }> }): Promise<Metadata> {
+  const { jogo } = await params;
+  return { title: isFullScreenId(jogo) ? gameById(jogo).title : "Jogo" };
+}
 
 type Query = { estudante?: string; nivel?: string; tema?: string; rotina?: string; modo?: string; partida?: string };
 

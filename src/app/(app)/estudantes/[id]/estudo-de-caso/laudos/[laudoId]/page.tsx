@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, ExternalLink, RotateCcw, Sprout, Trash2, X } from "lucide-react";
 import { db } from "@/lib/prisma";
@@ -44,6 +45,8 @@ function SuggestionRow({ row }: { row: ReviewRow }) {
     </fieldset>
   );
 }
+
+export const metadata: Metadata = { title: "Leitura do laudo" };
 
 export default async function HealthReportPage({
   params,

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { History, LockKeyhole, RefreshCw, ShieldAlert, Trash2, Users } from "lucide-react";
 import { Assurances } from "@/components/explain";
 import { requireStudentPage } from "@/lib/page-context";
@@ -12,6 +13,8 @@ import { StudentCardView } from "@/components/student-card-view";
 import { CardPhotoForm } from "@/components/student-card-forms";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { firstName as firstNameOf } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Carteirinha" };
 
 export default async function StudentCardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

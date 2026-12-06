@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { recordJourneyMark } from "@/lib/user-journey";
@@ -30,6 +31,8 @@ const VIEW_ICONS: Record<PanelView, LucideIcon> = {
   familia: AREA_ICONS.familia,
   equipe: AREA_ICONS.pessoas,
 };
+
+export const metadata: Metadata = { title: "Painel" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ periodo?: string; escola?: string; vista?: string }> }) {
   const filters = await searchParams;

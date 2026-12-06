@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, ChevronDown, CircleCheck, FileText, HandHeart, Home, NotebookPen, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
@@ -37,6 +38,8 @@ const WEEK_ICON: Record<WeekItem["kind"], LucideIcon> = {
 };
 
 const NOTES_SHOWN = 3;
+
+export const metadata: Metadata = { title: "Acompanhamento" };
 
 export default async function FamilyStudentPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

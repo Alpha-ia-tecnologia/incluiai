@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
@@ -54,6 +55,8 @@ function Strip({ items, children }: { items: { icon: typeof STATUS_ICONS.done; v
     </section>
   );
 }
+
+export const metadata: Metadata = { title: "Dossiê de evidências" };
 
 export default async function SchoolDossierPage({ searchParams }: { searchParams: Promise<{ filtro?: string | string[] }> }) {
   const user = await getCurrentUser();

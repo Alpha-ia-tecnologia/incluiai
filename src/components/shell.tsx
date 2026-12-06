@@ -21,6 +21,7 @@ import { NoticeBell } from "./notice-bell";
 import { ShellBars } from "./shell-bars";
 import { FocusStart } from "./focus-start";
 import { Breadcrumbs } from "./breadcrumbs";
+import { MenuDetails } from "./menu-details";
 import { QuickSearch, type QuickAction } from "./quick-search";
 import { RailToggle } from "./rail-toggle";
 import { menuDangerCls, menuItemCls } from "./form-styles";
@@ -103,7 +104,7 @@ export function Shell({ user, notices = { unread: 0, latest: null }, brand = nul
             />
             <div id={ASSISTANT_SLOT_ID} className="assistant-slot" />
             <NoticeBell unread={notices.unread} latest={notices.latest} />
-            <details className="user-menu relative z-30">
+            <MenuDetails className="user-menu relative z-30">
               <summary className="user-menu-trigger list-none [&::-webkit-details-marker]:hidden">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-semibold text-on-navy">{initials}</span>
                 <span className="shell-user-name min-w-0 text-left leading-tight">
@@ -125,7 +126,7 @@ export function Shell({ user, notices = { unread: 0, latest: null }, brand = nul
                 <hr />
                 <form action={logout}><button type="submit" className={menuDangerCls}><LogoutIcon size={16} aria-hidden /> Sair da plataforma</button></form>
               </div>
-            </details>
+            </MenuDetails>
           </div>
         </header>
         <main id={CONTENT_ID} tabIndex={-1} className="min-w-0 outline-none">{children}</main>

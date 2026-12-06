@@ -1,4 +1,5 @@
 ﻿import { db } from "@/lib/prisma";
+import type { Metadata } from "next";
 import { requireStudentPage } from "@/lib/page-context";
 import { upsertProfile } from "@/actions/profile";
 import { firstName, parseJson, readList, splitItems } from "@/lib/format";
@@ -27,6 +28,8 @@ function SupportSelect({ name, label, defaultValue }: { name: string; label: str
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Como aprende" };
 
 export default async function ProfilePage({
   params,

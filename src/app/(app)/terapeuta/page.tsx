@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { studentConsent } from "@/lib/consent";
@@ -27,6 +28,8 @@ import { monthlyCounts } from "@/lib/series";
 import { Timeline } from "@/components/viz/timeline";
 import { param, type SearchParams } from "@/lib/search-params";
 
+
+export const metadata: Metadata = { title: "Orientações para a escola" };
 
 export default async function TherapistPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const prisma = await db();

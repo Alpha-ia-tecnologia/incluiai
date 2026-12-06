@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Printer, RefreshCw, Trash2 } from "lucide-react";
@@ -11,6 +12,8 @@ import { OpinionEditor } from "@/components/reports/report-forms";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { ActionForm } from "@/components/action-form";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Relatório do período" };
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string; reportId: string }> }) {
   const prisma = await db();

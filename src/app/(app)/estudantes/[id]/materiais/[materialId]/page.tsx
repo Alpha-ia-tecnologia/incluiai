@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { studentAI } from "@/lib/agents/capabilities";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
@@ -6,6 +7,8 @@ import { MaterialView } from "@/components/materials/material-view";
 import { CreatedNotice } from "@/components/created-notice";
 import { readMaterialCreated, type SearchParams } from "@/lib/search-params";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Material de apoio" };
 
 export default async function MaterialPage({ params, searchParams }: { params: Promise<{ id: string; materialId: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();

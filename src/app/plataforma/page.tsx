@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
@@ -8,6 +9,8 @@ import { STATUS_LABELS, STATUS_TONES, type MunicipalityStatus } from "@/lib/tena
 import { formatDate } from "@/lib/dates";
 import { Badge, EmptyState, PageHero } from "@/components/ui";
 import { linkCls, BUTTON_CLS } from "@/components/form-styles";
+
+export const metadata: Metadata = { title: "Municípios" };
 
 export default async function MunicipalitiesPage() {
   await requirePlatformUser();

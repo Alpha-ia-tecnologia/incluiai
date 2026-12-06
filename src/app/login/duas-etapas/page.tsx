@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { getCurrentUser, getPendingLogin } from "@/lib/auth";
@@ -8,6 +9,8 @@ import { ActionForm } from "@/components/action-form";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { LoginStepFrame } from "@/components/login-step-frame";
 import { isPlatformRole } from "@/lib/roles";
+
+export const metadata: Metadata = { title: "Verificação em duas etapas" };
 
 export default async function SecondStepPage() {
   if (await getCurrentUser()) redirect("/");

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ChevronDown, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { studentConsent } from "@/lib/consent";
@@ -19,6 +20,8 @@ import { Card, PageHeader, SectionTitle } from "@/components/ui";
 import { BackLink } from "@/components/back-link";
 
 const ACCESS_SHOWN = 8;
+
+export const metadata: Metadata = { title: "Privacidade e acessos" };
 
 export default async function FamilyPrivacyPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

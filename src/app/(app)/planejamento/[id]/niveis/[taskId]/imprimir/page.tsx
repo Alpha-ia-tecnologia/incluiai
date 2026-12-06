@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { planningContext } from "@/lib/page-context";
@@ -5,6 +6,8 @@ import { taskContent } from "@/lib/adapted-tasks";
 import { PrintButton } from "@/components/print-button";
 import { AdaptedView } from "@/components/adapted/adapted-view";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Impressão da atividade em níveis" };
 
 export default async function PrintLevelPage({ params }: { params: Promise<{ id: string; taskId: string }> }) {
   const prisma = await db();

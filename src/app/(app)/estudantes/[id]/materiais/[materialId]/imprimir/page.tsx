@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { PrintButton } from "@/components/print-button";
 import { MaterialView } from "@/components/materials/material-view";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Impressão do material" };
 
 export default async function PrintMaterialPage({ params }: { params: Promise<{ id: string; materialId: string }> }) {
   const prisma = await db();

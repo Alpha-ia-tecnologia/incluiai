@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { X } from "lucide-react";
@@ -30,6 +31,8 @@ function accountLink(account: AccountRow) {
   if (account.schoolName) return account.schoolName;
   return accountSchool(account.role) === "opcional" ? "Toda a rede" : "—";
 }
+
+export const metadata: Metadata = { title: "Pessoas e acessos" };
 
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);

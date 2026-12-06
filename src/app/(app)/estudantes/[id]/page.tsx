@@ -1,4 +1,5 @@
 ﻿import { BnccTag } from "@/components/bncc-tag";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/prisma";
 import { SUMMARY_SECTION } from "@/lib/audit";
@@ -11,7 +12,8 @@ import { countItems } from "@/lib/series";
 import { stepsFor } from "@/lib/support-steps";
 import { trendMessage } from "@/lib/support-trend";
 import { lessonLogHref } from "@/lib/lesson-log";
-import { requireStudentPage } from "@/lib/page-context";
+import { requireStudentPage, studentForTitle } from "@/lib/page-context";
+import { NOT_FOUND_TITLE } from "@/lib/page-title";
 import { actionHere, tabOf } from "@/lib/student-journey";
 import { loadRecordHead } from "./head-signature";
 import { parseCaseStudy } from "@/lib/case-study";
@@ -37,6 +39,12 @@ const ALERT_ACTIONS: Record<AlertKind, { label: string; href: (id: string) => st
   tendencia: { label: "Ver evolução", href: (id) => `/estudantes/${id}/linha-do-tempo`, icon: PART_ICONS.evolucao },
   queda_participacao: { label: "Ver registros", href: (id) => `/estudantes/${id}/diario`, icon: PART_ICONS.registro },
 };
+
+// O Resumo é a página do mesmo nível do layout da ficha, onde o modelo de título não vale.
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const found = await studentForTitle((await params).id);
+  return { title: !found ? "Resumo" : "missing" in found ? NOT_FOUND_TITLE : `Resumo · ${found.name}` };
+}
 
 export default async function StudentOverview({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

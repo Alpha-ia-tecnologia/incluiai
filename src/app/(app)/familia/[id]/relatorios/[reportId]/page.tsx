@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { requireFamilyPortal } from "@/lib/page-context";
@@ -10,6 +11,8 @@ import { firstName } from "@/lib/format";
 import { BackLink } from "@/components/back-link";
 
 const REPORT_ID = "relatorio-familia";
+
+export const metadata: Metadata = { title: "Relatório da escola" };
 
 export default async function FamilyReportPage({ params }: { params: Promise<{ id: string; reportId: string }> }) {
   const prisma = await db();

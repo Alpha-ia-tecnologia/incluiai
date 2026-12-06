@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { answersOf } from "@/lib/assessments";
@@ -5,6 +6,8 @@ import { applyAssessment } from "@/actions/assessments";
 import { Card, PageHeader } from "@/components/ui";
 import { AssessmentForm } from "@/components/assessment/assessment-form";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Aplicar sondagem" };
 
 export default async function ApplyAssessmentPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

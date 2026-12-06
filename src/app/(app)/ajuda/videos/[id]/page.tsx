@@ -1,11 +1,17 @@
 import { notFound, redirect } from "next/navigation";
 import { Clock } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { tutorialsFor } from "@/lib/tutorials";
+import type { Metadata } from "next";
+import { listTutorials, tutorialsFor } from "@/lib/tutorials";
 import { formatDuration } from "@/lib/tutorials-core";
 import { Badge, PageHeader } from "@/components/ui";
 import { TutorialCard } from "@/components/tutorial-card";
 import { BackLink } from "@/components/back-link";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return { title: (await listTutorials()).find((tutorial) => tutorial.id === id)?.title ?? "Vídeo" };
+}
 
 export default async function TutorialPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();

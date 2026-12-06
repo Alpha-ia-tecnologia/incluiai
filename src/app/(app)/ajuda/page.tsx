@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -17,6 +18,8 @@ const teachingSteps = [
   { title: "Registro", text: "Depois da aula, em Registro, escolha a atividade ou o objetivo, informe a participação, o apoio necessário e o resultado observado. Acrescente uma observação se precisar e toque em salvar.", href: "/estudantes?acao=registrar", action: "Registrar uma aula" },
   { title: "Evolução", text: "Consulte o Resumo para ver resultados e a Evolução para rever os acontecimentos. Use o que funcionou para planejar as próximas aulas e revisar o plano com a equipe.", href: "/estudantes?acao=acompanhar", action: "Ver acompanhamento" },
 ];
+
+export const metadata: Metadata = { title: "Ajuda" };
 
 export default async function HelpPage() {
   const user = await getCurrentUser();

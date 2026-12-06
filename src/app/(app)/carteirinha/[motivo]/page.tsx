@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/ui";
@@ -12,6 +13,10 @@ const NOTICES = {
     text: "A carteirinha só abre o acompanhamento para a família e para a equipe com acesso ao estudante.",
   },
 } as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ motivo: string }> }): Promise<Metadata> {
+  return { title: NOTICES[(await params).motivo as keyof typeof NOTICES]?.title ?? "Carteirinha" };
+}
 
 export default async function CardNoticePage({ params }: { params: Promise<{ motivo: string }> }) {
   const { motivo } = await params;

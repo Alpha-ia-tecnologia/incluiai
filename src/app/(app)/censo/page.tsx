@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CalendarClock, EyeOff, FileDown, GitCompareArrows, ShieldCheck, Upload, UserLock } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -34,6 +35,8 @@ function SchoolNumbers({ school, count }: { school: CensusSchool; count: (value:
     </span>
   );
 }
+
+export const metadata: Metadata = { title: "Censo Escolar" };
 
 // Censo Escolar (Educacenso): o INEP não tem API. A escola exporta o arquivo de migração.
 export default async function CensusPage() {

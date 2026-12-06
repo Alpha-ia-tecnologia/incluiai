@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShieldCheck, UserCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -29,6 +30,8 @@ const Columns = ({ title, items }: { title: string; items: string[][] }) => (
     <ul className="flex flex-wrap gap-1.5">{items.map(([name]) => <li key={name}><code className="rounded-full bg-surface-muted px-2.5 py-1 font-mono text-xs text-ink">{name}</code></li>)}</ul>
   </div>
 );
+
+export const metadata: Metadata = { title: "Importar estudantes" };
 
 export default async function ImportStudentsPage() {
   const user = await getCurrentUser();

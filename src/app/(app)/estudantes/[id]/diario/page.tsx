@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { recentCheckIn } from "@/lib/notifications";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
@@ -18,6 +19,8 @@ import { SupportSteps, TrendChip } from "@/components/viz/support-steps";
 import { DiaryForm } from "@/components/diary-form";
 import { accountAuthorRole, defaultObjectiveId, objectiveLabels } from "@/lib/lesson-log";
 import { param } from "@/lib/search-params";
+
+export const metadata: Metadata = { title: "Registro" };
 
 export default async function DiaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ activityId?: string | string[]; objetivo?: string | string[] }> }) {
   const prisma = await db();

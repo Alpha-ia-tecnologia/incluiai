@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Pause, Play } from "lucide-react";
@@ -13,6 +14,8 @@ import { BUTTON_CLS, inputCls, labelCls, linkCls } from "@/components/form-style
 import { MunicipalityEditForm, RetryProvisioningForm } from "@/components/plataforma/municipality-edit";
 
 const dateTime = (date: Date) => date.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+
+export const metadata: Metadata = { title: "Município" };
 
 export default async function MunicipalityPage({ params }: { params: Promise<{ slug: string }> }) {
   await requirePlatformUser();

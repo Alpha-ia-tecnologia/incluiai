@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { recordJourneyMark } from "@/lib/user-journey";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
@@ -19,6 +20,8 @@ const shiftOptions = Object.entries(SHIFTS).map(([value, label]) => ({ value, la
 const formCls = "@container flex flex-1 flex-col gap-5";
 const fieldsCls = "grid items-start gap-4 @md:grid-cols-2";
 const footerCls = "mt-auto flex justify-end border-t border-line pt-4";
+
+export const metadata: Metadata = { title: "Escolas e turmas" };
 
 export default async function RegistriesPage() {
   const prisma = await db();

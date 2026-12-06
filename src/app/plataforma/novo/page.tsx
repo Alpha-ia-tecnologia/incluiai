@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Database, Globe, KeyRound } from "lucide-react";
 import { requirePlatformUser } from "@/lib/auth";
@@ -6,6 +7,8 @@ import { Card, PageHeader } from "@/components/ui";
 import { Steps } from "@/components/explain";
 import { linkCls } from "@/components/form-styles";
 import { MunicipalityForm } from "@/components/plataforma/municipality-form";
+
+export const metadata: Metadata = { title: "Novo município" };
 
 export default async function NewMunicipalityPage() {
   await requirePlatformUser();

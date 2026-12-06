@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Check, CircleHelp, Hourglass, Lock, Sparkles, Trophy } from "lucide-react";
@@ -34,6 +35,8 @@ function ChapterProgress({ chapter }: { chapter: Chapter }) {
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Minha jornada" };
 
 export default async function JourneyPage({ searchParams }: { searchParams: Promise<{ estudante?: string }> }) {
   const filters = await searchParams;

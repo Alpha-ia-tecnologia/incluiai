@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CircleCheck, FileDown, Printer, Trash2 } from "lucide-react";
@@ -16,6 +17,8 @@ import { ActionForm } from "@/components/action-form";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { ADAPTED_TASK_STATUS, toneOf } from "@/lib/scale";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Atividade adaptada" };
 
 export default async function AdaptedTaskPage({ params }: { params: Promise<{ id: string; taskId: string }> }) {
   const prisma = await db();

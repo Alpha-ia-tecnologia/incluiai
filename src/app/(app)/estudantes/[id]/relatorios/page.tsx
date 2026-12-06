@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarRange, CircleCheck, FilePen, ShieldCheck, Users, Wand2 } from "lucide-react";
 import { db } from "@/lib/prisma";
@@ -10,6 +11,8 @@ import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "@/components/
 import { NewReportForm } from "@/components/reports/report-forms";
 import { Assurances, Steps } from "@/components/explain";
 import { REPORT_STATUS, labelOf, toneOf } from "@/lib/scale";
+
+export const metadata: Metadata = { title: "Relatórios" };
 
 export default async function ReportsPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

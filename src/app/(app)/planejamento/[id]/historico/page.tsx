@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ChevronDown, EyeOff, Lock } from "lucide-react";
 import { planningContext } from "@/lib/page-context";
 import { collaboratorOptions, planningHistory } from "@/lib/dua/plannings";
@@ -29,6 +30,8 @@ const detailText = (action: string, detail: string | null) => {
   if (action === APPLICATION_STATE_CHANGED) return `Nova situação: ${labelOf(EXECUTION_STATE, detail)}`;
   return detail;
 };
+
+export const metadata: Metadata = { title: "Versões e histórico" };
 
 export default async function HistoryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

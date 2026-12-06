@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleCheck, EyeOff, FileDown, Printer, Target } from "lucide-react";
 import { db } from "@/lib/prisma";
@@ -17,6 +18,8 @@ import { ADAPTED_TASK_STATUS, labelOf, toneOf } from "@/lib/scale";
 import { levelsHref, readLevelsBatch, type SearchParams } from "@/lib/search-params";
 
 const ORDER: LevelKey[] = ["mais_apoio", "padrao", "desafio"];
+
+export const metadata: Metadata = { title: "Níveis" };
 
 export default async function LevelsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();

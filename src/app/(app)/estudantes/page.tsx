@@ -24,6 +24,7 @@ import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
 import { ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import type { Metadata } from "next";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
 
 const normalized = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").trim();
@@ -37,6 +38,13 @@ const STEP_ICONS: Record<number, (typeof PART_ICONS)[keyof typeof PART_ICONS]> =
 };
 
 type RowAction = { href: string; label: string; icon: (typeof PART_ICONS)[keyof typeof PART_ICONS] };
+
+// Vindo de uma ação do Início, a tela é a escolha do estudante para ela: o título e o caminho dizem qual.
+const ACTION_TITLES: Record<string, string> = { registrar: "Registrar aula", preparar: "Preparar atividade", acompanhar: "Consultar um estudante" };
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  return { title: ACTION_TITLES[param((await searchParams).acao)] ?? "Estudantes" };
+}
 
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const prisma = await db();
@@ -122,7 +130,6 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   ].filter((chip) => chip !== null);
   const resetHref = hrefWith({ q: "", turma: "", etapa: "", situacao: "" });
 
-  const ACTION_CRUMBS: Record<string, string> = { registrar: "Registrar aula", preparar: "Preparar atividade", acompanhar: "Consultar um estudante" };
   const title = registering ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
   const scope = schools.size === 1 ? [...schools][0] : schools.size > 1 ? `${schools.size} escolas` : "";
   // O total de estudantes aparece uma vez: no cabeçalho da lista, quando ela é a de quem acompanha.
@@ -189,7 +196,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       {action ? <BackLink href="/estudantes">Estudantes</BackLink> : null}
       <PageHeader
         title={title}
-        crumb={action ? ACTION_CRUMBS[action] : undefined}
+        crumb={action ? ACTION_TITLES[action] : undefined}
         lede={lede}
         actions={registering || action ? undefined : (
           <>

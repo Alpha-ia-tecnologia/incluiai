@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -5,6 +6,8 @@ import { can } from "@/lib/roles";
 import { PageHeader } from "@/components/ui";
 import { StudentRegistrationChat } from "@/components/student-registration-chat";
 import { createStudentAction } from "@/actions/students";
+
+export const metadata: Metadata = { title: "Cadastrar estudante" };
 
 export default async function NewStudentPage() {
   const prisma = await db();

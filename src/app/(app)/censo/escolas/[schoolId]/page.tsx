@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Check, CircleCheck, Eye, FileDown, TriangleAlert, Upload } from "lucide-react";
@@ -27,6 +28,8 @@ function Issues({ row }: { row: CoverageRow }) {
   );
 }
 const IMPORT_STATUS: Record<string, string> = { previa: "Prévia aberta", aplicada: "Aplicada", descartada: "Descartada" };
+
+export const metadata: Metadata = { title: "Censo da escola" };
 
 export default async function CensusSchoolPage({ params, searchParams }: { params: Promise<{ schoolId: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();

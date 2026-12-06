@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { recordJourneyMark } from "@/lib/user-journey";
@@ -21,6 +22,8 @@ const TYPE_COLORS: Record<string, string> = {
   video_formacao: "bg-peach-soft",
   experiencia_exitosa: "bg-brand-soft",
 };
+
+export const metadata: Metadata = { title: "Banco de recursos" };
 
 export default async function ResourcesPage({
   searchParams,

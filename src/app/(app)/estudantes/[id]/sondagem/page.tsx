@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ClipboardCheck, Lightbulb, RotateCcw, ShieldCheck, TrendingUp } from "lucide-react";
 import { Assurances, HowToRead, Steps } from "@/components/explain";
@@ -12,6 +13,8 @@ import { PillLink } from "@/components/pill-link";
 import { BnccTag } from "@/components/bncc-tag";
 import { AreaComparison } from "@/components/assessment/area-comparison";
 import { linkCls, BUTTON_CLS } from "@/components/form-styles";
+
+export const metadata: Metadata = { title: "Sondagem" };
 
 export default async function AssessmentPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

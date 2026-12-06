@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { getCurrentUser, getPendingLogin } from "@/lib/auth";
 import { setPasswordAtLogin } from "@/actions/account";
 import { LoginStepFrame } from "@/components/login-step-frame";
 import { PasswordForm } from "@/components/password-form";
+
+export const metadata: Metadata = { title: "Crie a sua senha" };
 
 export default async function NewPasswordPage() {
   if (await getCurrentUser()) redirect("/");

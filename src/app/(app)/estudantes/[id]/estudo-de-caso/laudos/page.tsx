@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, EyeOff, FileUp, ListChecks, LockKeyhole, ShieldAlert, ShieldCheck, Sparkles, Sprout, UserCheck } from "lucide-react";
 import { Assurances, Steps } from "@/components/explain";
@@ -15,6 +16,8 @@ import { firstName as firstNameOf } from "@/lib/format";
 import { BackLink } from "@/components/back-link";
 
 const sizeText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+export const metadata: Metadata = { title: "Laudos e relatórios de saúde" };
 
 export default async function HealthReportsPage({
   params,

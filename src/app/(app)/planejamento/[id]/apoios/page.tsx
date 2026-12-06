@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
@@ -26,6 +27,8 @@ async function optionsFor(user: SessionUser, studentId: string): Promise<Student
     objectives: objectives.map((objective) => ({ id: objective.id, description: objective.description, status: objective.status })),
   };
 }
+
+export const metadata: Metadata = { title: "Apoios individuais" };
 
 export default async function SupportsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);

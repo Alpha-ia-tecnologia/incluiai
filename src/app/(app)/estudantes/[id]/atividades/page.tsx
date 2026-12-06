@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import type { Metadata } from "next";
 import { ConsentNote } from "@/components/consent-note";
 import Image from "next/image";
 import type { Activity } from "@prisma/client";
@@ -161,6 +162,8 @@ function ActivityCardView({ activity, studentId, imagesOn }: { activity: Activit
     </Card>
   );
 }
+
+export const metadata: Metadata = { title: "Atividade" };
 
 export default async function ActivitiesPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

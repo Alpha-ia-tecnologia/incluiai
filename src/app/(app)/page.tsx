@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -20,6 +21,8 @@ import { MONTH_SHORT, brYmd, formatWeekdayDate, monthKey } from "@/lib/dates";
 import { param, type SearchParams } from "@/lib/search-params";
 import { AREA_ICONS, PART_ICONS } from "@/components/icons";
 import { Eye, FileLock2, Plus } from "lucide-react";
+
+export const metadata: Metadata = { title: "Início" };
 
 export default async function SchoolDashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);

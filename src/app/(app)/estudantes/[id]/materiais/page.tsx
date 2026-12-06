@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import type { Metadata } from "next";
 import { ConsentNote } from "@/components/consent-note";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
@@ -18,6 +19,8 @@ const STATUS_FILTERS: { value: Status; label: string }[] = [
   { value: "aprovado", label: "Aprovados" },
 ];
 
+
+export const metadata: Metadata = { title: "Materiais de apoio" };
 
 export default async function MaterialsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
@@ -25,6 +26,14 @@ import {
   PackageOpen, ListChecks, SlidersHorizontal, ClipboardCheck, Sprout,
 } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const user = await getCurrentUser();
+  if (!user || !can(user.role, "pedagogical")) return { title: "Recurso" };
+  const prisma = await db();
+  const resource = await prisma.resource.findUnique({ where: { id: (await params).id }, select: { title: true } });
+  return { title: resource?.title ?? "Recurso" };
+}
 
 export default async function ResourceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();

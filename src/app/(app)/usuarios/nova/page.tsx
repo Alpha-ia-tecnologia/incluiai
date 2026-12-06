@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { KeyRound, LockKeyhole, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -8,6 +9,8 @@ import { PageHeader, Card } from "@/components/ui";
 import { AccountForm } from "@/components/accounts/account-form";
 import { Steps } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Nova conta" };
 
 export default async function NewAccountPage() {
   const user = await getCurrentUser();

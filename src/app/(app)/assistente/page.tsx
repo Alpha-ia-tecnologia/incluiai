@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EyeOff, UserCheck } from "lucide-react";
 import { Assurances } from "@/components/explain";
@@ -9,6 +10,8 @@ import { AssistantChat } from "@/components/assistant/assistant-chat";
 import { PageHeader } from "@/components/ui";
 import { CONVERSATION_PARAM } from "@/lib/assistant/catalog";
 import { param, type SearchParams } from "@/lib/search-params";
+
+export const metadata: Metadata = { title: "Assistente" };
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const c = param((await searchParams)[CONVERSATION_PARAM]);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Check, ShieldCheck, UserCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,6 +8,8 @@ import { claudeSettings, deepseekSettings, openaiSettings } from "@/lib/env-conf
 import { Assurances, HowToRead } from "@/components/explain";
 import { SettingsFrame } from "@/components/settings-frame";
 import { StatusPill } from "@/components/viz/charts";
+
+export const metadata: Metadata = { title: "Serviços de IA" };
 
 export default async function AiSettingsPage() {
   const user = await getCurrentUser();

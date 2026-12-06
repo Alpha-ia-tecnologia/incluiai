@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, CircleCheck, Search, UserCheck } from "lucide-react";
@@ -25,6 +26,8 @@ const QUESTIONS = [
   "Quais apoios individuais serão necessários?",
   "Que evidências permitirão observar a aprendizagem?",
 ];
+
+export const metadata: Metadata = { title: "Planejamento com DUA" };
 
 export default async function PlanningListPage({ searchParams }: { searchParams: Promise<{ q?: string; meus?: string; reaproveitar?: string }> }) {
   const user = await getCurrentUser();

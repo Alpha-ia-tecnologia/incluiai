@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { tutorialsFor } from "@/lib/tutorials";
 import { PageHeader } from "@/components/ui";
 import { TutorialCard } from "@/components/tutorial-card";
 import { BackLink } from "@/components/back-link";
+
+export const metadata: Metadata = { title: "Vídeos" };
 
 export default async function TutorialsPage() {
   const user = await getCurrentUser();
