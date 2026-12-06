@@ -84,6 +84,7 @@ model Student {
   aeeSessions        AeeSession[]
   healthReports      HealthReport[]
   card               StudentCard?
+  formDrafts         FormDraft[]
 
   @@index([schoolId])
 }
@@ -115,6 +116,24 @@ model CaseStudy {
   concludedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+// Rascunho automático de um formulário longo (estudo de caso, sondagem, PAEE/PEI):
+// o que a pessoa escreveu e ainda não salvou, só dela. Some ao salvar ou descartar;
+// o esquecido há mais de 30 dias é apagado (src/lib/form-drafts.ts).
+model FormDraft {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  kind      String // estudo-de-caso | sondagem | plano | plano-documentos (src/lib/form-draft.ts)
+  fields    String // JSON: { [campo]: [valores] }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, studentId, kind])
+  @@index([studentId])
 }
 
 // Usuário com perfil de acesso — item 7 (necessidade de saber) e 14 (LGPD)
@@ -160,6 +179,7 @@ model User {
   studentLinks  StudentLink[]
   accountEvents AccountEvent[]
   notifications Notification[]
+  formDrafts    FormDraft[]
 }
 
 // Histórico da conta (seção 14): quem criou, alterou, redefiniu a senha,

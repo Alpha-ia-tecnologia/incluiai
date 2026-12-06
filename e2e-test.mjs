@@ -2538,6 +2538,69 @@ if (!ONLY_WAIT) {
     check("sondagem: sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();
   });
+  await section("rascunho automático: estudo de caso e sondagem em andamento", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    const raviHref = await studentHref(page, DEMO_STUDENTS.ravi.name);
+    const casePath = `${raviHref}/estudo-de-caso`;
+    const draftState = () => page.evaluate(() => document.querySelector("[data-rascunho]")?.dataset.rascunho ?? "");
+    // Digita no fim do texto que já estiver salvo (o foco num textarea põe o cursor no começo).
+    const toEnd = (box) => { box.scrollIntoView({ block: "center" }); box.focus(); box.setSelectionRange(box.value.length, box.value.length); };
+    const kept = () => until(page, () => document.querySelector("[data-rascunho]")?.dataset.rascunho === "guardado", { timeout: 15000 });
+    await page.goto(`${BASE}${casePath}`, { waitUntil: "networkidle2" });
+    const name = await page.$eval(`#${CONTENT_ID} form textarea`, (field) => field.name);
+    const field = `#${CONTENT_ID} form textarea[name="${name}"]`;
+    const typed = `Rascunho ${Date.now().toString(36)}`;
+    await page.$eval(field, toEnd);
+    await page.type(field, ` ${typed}`);
+    check("rascunho: o que se digita é guardado sozinho, sem apertar Salvar", Boolean(await kept()), await draftState());
+
+    await page.goto(`${BASE}${casePath}`, { waitUntil: "networkidle2" });
+    const back = await page.evaluate((selector) => ({ value: document.querySelector(selector)?.value ?? "", notice: document.querySelector("[data-rascunho-restaurado]")?.textContent ?? "" }), field);
+    check("rascunho: ao voltar, o texto está lá, com o aviso de que ainda não foi salvo",
+      back.value.endsWith(typed) && back.notice.includes("Você continua de onde parou") && back.notice.includes("ainda não foi salvo"), JSON.stringify(back));
+
+    const other = await newSession();
+    await login(other.page, "coordenacao");
+    await other.page.goto(`${BASE}${casePath}`, { waitUntil: "networkidle2" });
+    const seen = await other.page.evaluate((text) => document.body.innerText.includes(text) || [...document.querySelectorAll("textarea")].some((box) => box.value.includes(text)), typed);
+    check("rascunho: é só de quem escreveu (a coordenação não vê)", !seen);
+    await other.ctx.close();
+
+    await clickByText(page, "Descartar o rascunho");
+    await until(page, () => !document.querySelector("[data-rascunho-restaurado]"), { timeout: 15000 });
+    await settle(page);
+    const discarded = await page.$eval(field, (box) => box.value);
+    check("rascunho: descartar volta ao que estava salvo", !discarded.includes(typed), discarded.slice(-80));
+
+    await page.$eval(field, toEnd);
+    await page.type(field, ` ${typed}`);
+    await kept();
+    await clickByText(page, "Salvar rascunho");
+    await until(page, () => new URLSearchParams(location.search).has("salvo"), { timeout: 20000 });
+    // Ao salvar, o foco sai do campo (o navegador avisa "change"): isso não pode recriar o rascunho que o salvamento apagou.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await page.goto(`${BASE}${casePath}`, { waitUntil: "networkidle2" });
+    const saved = await page.evaluate((selector) => ({ value: document.querySelector(selector)?.value ?? "", notice: Boolean(document.querySelector("[data-rascunho-restaurado]")) }), field);
+    check("rascunho: salvar de verdade grava o texto e apaga o rascunho", saved.value.endsWith(typed) && !saved.notice, JSON.stringify(saved));
+
+    // Sondagem: o rascunho é a sondagem "em andamento", com o link para continuar.
+    await page.goto(`${BASE}${raviHref}/sondagem/aplicar`, { waitUntil: "networkidle2" });
+    const item = await page.$eval('select[name^="item-"]', (select) => select.name);
+    await page.select(`select[name="${item}"]`, "2");
+    check("sondagem: marcar um item já guarda o rascunho", Boolean(await kept()), await draftState());
+    await page.goto(`${BASE}${raviHref}/sondagem`, { waitUntil: "networkidle2" });
+    const going = await page.evaluate(() => ({ text: document.querySelector("[data-sondagem-andamento]")?.textContent ?? "", href: document.querySelector("[data-sondagem-andamento] a")?.getAttribute("href") ?? "" }));
+    check("sondagem em andamento: aparece na sondagem, com o link para continuar", going.text.includes("Sondagem em andamento") && going.href === `${raviHref}/sondagem/aplicar`, JSON.stringify(going));
+    await page.goto(`${BASE}${raviHref}/sondagem/aplicar`, { waitUntil: "networkidle2" });
+    const resumed = await page.$eval(`select[name="${item}"]`, (select) => select.value);
+    check("sondagem em andamento: continua com o que já foi marcado", resumed === "2", resumed);
+    await clickByText(page, "Descartar o rascunho");
+    await until(page, () => !document.querySelector("[data-rascunho-restaurado]"), { timeout: 15000 });
+    check("rascunho: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("avisos", async () => {
     const NOTE = `Foi ao parque com o avô (${Date.now()}).`;
     const family = await newSession();

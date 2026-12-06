@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardCheck, Lightbulb, RotateCcw, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Lightbulb, RotateCcw, ShieldCheck, TrendingUp } from "lucide-react";
 import { Assurances, HowToRead, Steps } from "@/components/explain";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { answersOf } from "@/lib/assessments";
 import { ITEMS, REASSESS_WEEKS, compareAreas, objectiveSuggestions, observed, reassessmentDue, referenceLabel, referenceYear, AREA_LABEL } from "@/lib/assessment";
 import { supportInfo } from "@/lib/scale";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDateShort, formatTime } from "@/lib/dates";
+import { loadDraft } from "@/lib/form-drafts";
+import { draftReader } from "@/lib/form-draft";
 import { Badge, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { BnccTag } from "@/components/bncc-tag";
@@ -21,17 +23,35 @@ export const metadata: Metadata = { title: "Sondagem" };
 export default async function AssessmentPage({ params }: { params: Promise<{ id: string }> }) {
   const prisma = await db();
   const { id } = await params;
-  const { can } = await requireStudentPage(id, "Sondagem");
+  const { can, user } = await requireStudentPage(id, "Sondagem");
   const team = can.edit;
-  const assessments = await prisma.assessment.findMany({ where: { studentId: id }, orderBy: { appliedAt: "asc" } });
+  const [assessments, draft] = await Promise.all([
+    prisma.assessment.findMany({ where: { studentId: id }, orderBy: { appliedAt: "asc" } }),
+    team ? loadDraft(user, id, "sondagem") : Promise.resolve(null),
+  ]);
   const baseline = assessments[0];
   const latest = assessments.at(-1);
-  const apply = team ? <Link href={`/estudantes/${id}/sondagem/aplicar`} className={BUTTON_CLS.primary}><ClipboardCheck size={16} aria-hidden /> {baseline ? "Aplicar a reavaliação" : "Aplicar a linha de base"}</Link> : undefined;
+  const applyHref = `/estudantes/${id}/sondagem/aplicar`;
+  // Começada e não salva (rascunho automático de quem aplica): o caminho é continuar, não recomeçar.
+  const marked = draft ? ITEMS.filter((item) => /^[0-5]$/.test(draftReader(draft.fields).get(`item-${item.id}`) ?? "")).length : 0;
+  const ongoing = draft ? (
+    <section data-sondagem-andamento aria-labelledby="sondagem-andamento" className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line bg-paper-raised px-5 py-4">
+      <div className="min-w-0">
+        <h3 id="sondagem-andamento" className="text-base font-semibold text-ink">Sondagem em andamento</h3>
+        <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">
+          {marked} {marked === 1 ? "item marcado" : "itens marcados"}, guardados em {formatDateShort(draft.updatedAt)} às {formatTime(draft.updatedAt)}. Ainda não foi salva.
+        </p>
+      </div>
+      <Link href={applyHref} className={`${BUTTON_CLS.primary} shrink-0`}>Continuar a sondagem <ArrowRight size={16} aria-hidden /></Link>
+    </section>
+  ) : null;
+  const apply = team && !draft ? <Link href={applyHref} className={BUTTON_CLS.primary}><ClipboardCheck size={16} aria-hidden /> {baseline ? "Aplicar a reavaliação" : "Aplicar a linha de base"}</Link> : undefined;
 
   if (!baseline || !latest) {
     return (
       <>
         <PageHeader level={2} title="Sondagem" actions={<div className="flex flex-wrap items-center gap-2"><PillLink slug="sondagem" />{apply}</div>} />
+        {ongoing}
         <Card className="max-w-3xl">
           <p className="mb-4 text-sm font-medium text-ink">Ainda não há sondagem.</p>
           <Steps
@@ -57,6 +77,7 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHeader level={2} title="Sondagem" actions={<div className="flex flex-wrap items-center gap-2"><PillLink slug="sondagem" />{apply}</div>} />
+      {ongoing}
       <div className="grid min-w-0 max-w-3xl gap-6">
         <Assurances label="O que a sondagem não faz" items={[{ icon: ShieldCheck, text: "Não classifica por diagnóstico" }]} />
         <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">

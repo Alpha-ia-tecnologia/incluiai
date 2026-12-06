@@ -20,6 +20,11 @@ import { FormSteps } from "@/components/form-steps";
 import { hintCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 import { splitItems, firstName as firstNameOf } from "@/lib/format";
 import { caseStudyHref, readCaseStudy, type SearchParams } from "@/lib/search-params";
+import { loadDraft } from "@/lib/form-drafts";
+import { draftReader } from "@/lib/form-draft";
+import { discardFormDraft, saveFormDraft } from "@/actions/form-draft";
+import { DraftAutosave } from "@/components/draft-autosave";
+import { DraftRestored } from "@/components/draft-restored";
 
 function FieldInput({ field, value }: { field: CaseStudyField; value: string }) {
   const label = field.requiredToConclude ? `${field.label} *` : field.label;
@@ -65,7 +70,7 @@ export default async function CaseStudyPage({
 }) {
   const prisma = await db();
   const { id } = await params;
-  const { student, can } = await requireStudentPage(id, "Estudo de caso");
+  const { student, can, user } = await requireStudentPage(id, "Estudo de caso");
   const { editing, saved, concluded: justConcluded, missingAee } = readCaseStudy(await searchParams);
   const clinical = can.clinical;
   const [caseStudy, activePlan, healthReports] = await Promise.all([    prisma.caseStudy.findUnique({ where: { studentId: id } }),
@@ -83,6 +88,8 @@ export default async function CaseStudyPage({
   const canEdit = can.edit;
   const firstName = firstNameOf(student.name);
   const reportsNote = clinical && canEdit ? <HealthReportsNote studentId={id} reports={healthReports} /> : null;
+  // O rascunho automático de quem está editando (só dela): o formulário volta com ele.
+  const draft = canEdit ? await loadDraft(user, id, "estudo-de-caso") : null;
 
   if (concluded && (!editing || !canEdit)) {
     const filled = (field: CaseStudyField) => Boolean(content[field.key]?.trim());
@@ -123,6 +130,12 @@ export default async function CaseStudyPage({
         />
 
         {justConcluded ? <CreatedNotice>Estudo de caso salvo e concluído.</CreatedNotice> : null}
+        {draft ? (
+          <div data-rascunho-pendente className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-sky-soft/60 px-4 py-3 text-sm text-ink print:hidden">
+            <p className="min-w-0 flex-1 basis-60 leading-relaxed">Você tem alterações neste estudo que ainda não foram salvas.</p>
+            <Link href={caseStudyHref(id, { editing: true })} className={BUTTON_CLS.secondary}>Continuar a edição</Link>
+          </div>
+        ) : null}
 
         <Card className="mb-6 flex items-start gap-6 border-brand/30 bg-brand-soft/50">
           <div className="min-w-0 flex-1">
@@ -181,7 +194,9 @@ export default async function CaseStudyPage({
 
   if (!canEdit) redirect(`/estudantes/${id}`);
   const save = saveCaseStudyAction.bind(null, id);
-  const fieldValue = (field: CaseStudyField) => content[field.key] ?? (field.key === "participantes" ? AEE_TEACHER : "");
+  const fromDraft = draft ? draftReader(draft.fields) : null;
+  const fieldValue = (field: CaseStudyField) => (fromDraft ? fromDraft.get(field.key) ?? "" : content[field.key] ?? (field.key === "participantes" ? AEE_TEACHER : ""));
+  const path = caseStudyHref(id, { editing: concluded });
   const answered = (fields: CaseStudyField[]) => fields.filter((field) => content[field.key]?.trim()).length;
   const everyField = sections.flatMap((section) => section.fields);
   const essentialGroups = ESSENTIAL_GROUPS.map((group) => ({ ...group, fields: group.keys.map((key) => everyField.find((field) => field.key === key)).filter((field): field is CaseStudyField => Boolean(field)) }));
@@ -207,6 +222,13 @@ export default async function CaseStudyPage({
         </p>
       ) : null}
       {reportsNote}
+      {draft ? (
+        <DraftRestored
+          savedAt={draft.updatedAt}
+          newer={caseStudy ? { by: caseStudy.updatedBy, at: caseStudy.updatedAt } : null}
+          discard={discardFormDraft.bind(null, id, "estudo-de-caso", path)}
+        />
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[264px_minmax(0,1fr)]">
         <FormSteps
@@ -218,7 +240,8 @@ export default async function CaseStudyPage({
             ...deeperSections.map((section) => ({ href: `#secao-${section.id}`, label: section.title, filled: answered(section.fields), total: section.fields.length, optional: true })),
           ]}
         />
-        <ActionForm action={save} className="min-w-0 xl:col-start-2 xl:row-start-1">
+        {/* Descartado ou salvo, o rascunho some e o formulário recomeça do que está salvo: campos já preenchidos não leem o novo valor inicial. */}
+        <ActionForm key={draft ? "rascunho" : "salvo"} action={save} className="min-w-0 xl:col-start-2 xl:row-start-1">
           <div className="space-y-5">
             {clinicalNote}
             {!caseStudy ? (
@@ -291,6 +314,7 @@ export default async function CaseStudyPage({
 
             <p className="text-sm text-ink-soft">Para concluir, basta a parte Essencial.</p>
             <div className="save-bar flex flex-wrap items-center gap-3">
+              <DraftAutosave save={saveFormDraft.bind(null, id, "estudo-de-caso")} savedAt={draft ? draft.updatedAt.toISOString() : null} />
               {concluded ? (
                 <>
                   <PendingButton name="intent" value="concluir" className={BUTTON_CLS.primary} pendingText="Salvando as alterações…">

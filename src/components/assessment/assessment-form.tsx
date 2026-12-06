@@ -1,18 +1,25 @@
-"use client";
-
-import { useActionState } from "react";
+import type { ReactNode } from "react";
 import { Save } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
-import { Field, FormResult } from "@/components/form-kit";
+import { Field } from "@/components/form-kit";
+import { ActionForm } from "@/components/action-form";
+import { PendingButton } from "@/components/pending-button";
 import { AREAS, ITEMS, type Answers } from "@/lib/assessment";
 import { SUPPORT_LEVELS } from "@/lib/scale";
 import { inputCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 
-export function AssessmentForm({ action, previous }: { action: (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>; previous: Answers | null }) {
-  const [result, submit, pending] = useActionState(action, null);
+// No ActionForm: um aviso (menos de 5 itens, sessão terminada) não apaga o que já foi marcado.
+export function AssessmentForm({ action, previous, notes = "", fromDraft = false, autosave }: {
+  action: (previous: unknown, formData: FormData) => Promise<ActionResult>;
+  previous: Answers | null;
+  notes?: string;
+  /** As respostas vêm do rascunho automático, não da última sondagem. */
+  fromDraft?: boolean;
+  autosave?: ReactNode;
+}) {
   return (
-    <form action={submit} className="flex min-w-0 flex-col gap-6">
-      {previous ? <p className="rounded-xl bg-sky-soft/60 px-4 py-3 text-sm leading-relaxed text-ink">Os campos começam com as respostas da última sondagem. Mude o que mudou e deixe como não observado o que você não viu nesta aplicação.</p> : null}
+    <ActionForm action={action} className="flex min-w-0 flex-col gap-6">
+      {previous && !fromDraft ? <p className="rounded-xl bg-sky-soft/60 px-4 py-3 text-sm leading-relaxed text-ink">Os campos começam com as respostas da última sondagem. Mude o que mudou e deixe como não observado o que você não viu nesta aplicação.</p> : null}
       {AREAS.map((area) => (
         <fieldset key={area.key} className="grid min-w-0 gap-3 rounded-2xl border border-line p-4">
           <legend className="px-1 text-base font-medium text-ink">{area.label}</legend>
@@ -28,12 +35,12 @@ export function AssessmentForm({ action, previous }: { action: (previous: Action
         </fieldset>
       ))}
       <Field id="sondagem-notas" label="Observações (opcional)" hint="Onde e como a observação foi feita, quem participou.">
-        {(control) => <textarea {...control} name="notes" rows={3} maxLength={2000} className={textareaCls} />}
+        {(control) => <textarea {...control} name="notes" rows={3} maxLength={2000} defaultValue={notes} className={textareaCls} />}
       </Field>
-      <FormResult result={result} />
       <div className="save-bar flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> {pending ? "Salvando…" : "Salvar a sondagem"}</button>
+        {autosave}
+        <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando a sondagem…"><Save size={16} aria-hidden /> Salvar a sondagem</PendingButton>
       </div>
-    </form>
+    </ActionForm>
   );
 }
