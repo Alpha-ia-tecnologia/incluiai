@@ -8,6 +8,7 @@ import { JOURNEY_SELECT, STEP, getStudentNextStep, journeyFacts, type StudentNex
 import { SITUATION_FILTERS, STAGE_FILTERS, compareSituation, journeyStage, nextActions, studentSituation, type StudentSituation } from "@/lib/student-situation";
 import { focusObjective, stepsFor, type SupportStepsData } from "@/lib/support-steps";
 import { lessonLogHref } from "@/lib/lesson-log";
+import { classKeyOf, classSheetHref } from "@/lib/class-lessons";
 import { formatDateShort } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { generateBatchForClass } from "@/actions/activities";
@@ -22,7 +23,7 @@ import { buttonCls, inputBoxCls, menuItemCls } from "@/components/form-styles";
 import { ACTION_ICONS, AREA_ICONS, PART_ICONS } from "@/components/icons";
 import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
-import { ArrowUpDown, LayoutGrid, List, Sprout, X } from "lucide-react";
+import { ArrowRight, ArrowUpDown, LayoutGrid, List, Sprout, Users, X } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
@@ -70,6 +71,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     new Map(allStudents.map((student) => [`${student.schoolId}|${student.className}`, { key: `${student.schoolId}|${student.className}`, className: student.className, school: student.school.name }])).values()
   ).sort((a, b) => a.className.localeCompare(b.className, "pt-BR"));
   const schools = new Set(allStudents.map((student) => student.school.name));
+  // Registrar a aula da turma de uma vez: turmas com 2 estudantes ativos ou mais.
+  const activeByClass = new Map<string, number>();
+  for (const student of allStudents) if (student.status === "ativo") activeByClass.set(classKeyOf(student), (activeByClass.get(classKeyOf(student)) ?? 0) + 1);
+  const sheetClasses = can(user.role, "editRecord") ? classes.filter((item) => (activeByClass.get(item.key) ?? 0) >= 2) : [];
   const nominal = can(user.role, "seeNames");
   const searching = query.length >= 3;
   const registering = action === "registrar";
@@ -275,6 +280,29 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             </p>
           ) : null}
 
+          {registering && sheetClasses.length ? (
+            selectedClass ? (
+              sheetClasses.filter((item) => item.key === selectedClass).map((item) => (
+                <Link key={item.key} href={classSheetHref(item.key)} data-aula-turma className="group mb-3 flex min-h-16 items-center gap-3 rounded-2xl border border-brand/30 bg-brand-soft/50 px-4 py-3 hover:bg-brand-soft sm:px-5">
+                  <Users size={20} aria-hidden className="shrink-0 text-brand-strong" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium text-ink">Registrar a aula da turma</span>
+                    <span className="mt-0.5 block text-sm text-ink-soft">{item.className} · {activeByClass.get(item.key)} estudantes, de uma vez</span>
+                  </span>
+                  <ArrowRight size={18} aria-hidden className="shrink-0 text-brand-strong transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                </Link>
+              ))
+            ) : (
+              <nav aria-label="A turma inteira de uma vez" className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                <span>A turma inteira de uma vez:</span>
+                {sheetClasses.map((item) => (
+                  <Link key={item.key} href={classSheetHref(item.key)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-paper-raised px-3.5 py-2 font-medium text-brand-strong hover:border-brand/50">
+                    <Users size={14} aria-hidden /> {item.className}{schools.size > 1 ? ` — ${item.school}` : ""}
+                  </Link>
+                ))}
+              </nav>
+            )
+          ) : null}
           {listed.length && registering ? <LessonPicker students={listed.map((row) => row.student)} lastRecords={lastRecords} /> : listed.length ? (
             <>
               {showTable ? (

@@ -2187,6 +2187,76 @@ if (!ONLY_WAIT) {
     check("planilha: professor não importa", !new URL(teacher.page.url()).pathname.startsWith("/estudantes/importar"), `url=${teacher.page.url()}`);
     await teacher.ctx.close();
   });
+  // Depois da planilha: a Turma B tem o Dante e um estudante importado.
+  await section("aula da turma: uma linha por estudante, Faltou num toque", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    const lessonsOf = async (href) => {
+      await page.goto(`${BASE}${href}/diario`, { waitUntil: "networkidle2" });
+      return page.$$eval("#historico-registros .ui-card", (cards) => cards.length);
+    };
+    const danteBefore = await lessonsOf(danteHref);
+    await page.goto(`${BASE}/estudantes?acao=registrar`, { waitUntil: "networkidle2" });
+    const shortcuts = await page.$$eval('nav[aria-label="A turma inteira de uma vez"] a', (links) => links.map((link) => ({ text: link.textContent.trim(), href: link.getAttribute("href") })));
+    const turmaB = shortcuts.find((item) => item.text.startsWith("Turma B"));
+    check("aula da turma: no Registrar aula, um atalho para cada turma com 2 estudantes ou mais", Boolean(turmaB?.href.startsWith("/estudantes/registrar-turma?turma=")), JSON.stringify(shortcuts));
+    if (!turmaB) { await ctx.close(); return; }
+    const key = new URL(turmaB.href, BASE).searchParams.get("turma");
+    await page.goto(`${BASE}/estudantes?${new URLSearchParams({ acao: "registrar", turma: key })}`, { waitUntil: "networkidle2" });
+    const card = await page.$eval("[data-aula-turma]", (link) => ({ href: link.getAttribute("href"), text: link.textContent })).catch(() => null);
+    check("aula da turma: com a turma escolhida, o cartão Registrar a aula da turma", card?.href === turmaB.href && card.text.includes("Registrar a aula da turma"), JSON.stringify(card));
+
+    await page.goto(`${BASE}${turmaB.href}`, { waitUntil: "networkidle2" });
+    const rows = await page.$$eval("li[data-linha]", (items) => items.map((item) => ({ id: item.dataset.linha, name: item.querySelector("p")?.textContent.trim() ?? "", objective: item.querySelector('select[name^="objetivo-"]')?.value ?? null })));
+    const dante = rows.find((row) => row.name.includes(DANTE));
+    const others = rows.filter((row) => row !== dante);
+    await until(page, () => document.querySelectorAll('nav[aria-label="Caminho"] li').length >= 2, { timeout: 5000 });
+    const trail = await page.$$eval('nav[aria-label="Caminho"] li', (items) => items.map((item) => item.textContent.trim()));
+    check("aula da turma: o caminho é Estudantes › Aula da turma, não a ficha de um estudante", trail.join(" › ") === "Estudantes › Aula da turma", JSON.stringify(trail));
+    check("aula da turma: uma linha por estudante, com o objetivo de cada um já escolhido", rows.length >= 2 && Boolean(dante?.objective) && others.every((row) => row.objective !== null), JSON.stringify(rows));
+    if (!dante || !others.length) { await ctx.close(); return; }
+
+    // Sem responder: um aviso por estudante, que leva à linha dele.
+    await clickByText(page, "Salvar a aula da turma");
+    await until(page, () => Boolean(document.querySelector('main form [role="alert"]')), { timeout: 15000 });
+    const empty = await page.evaluate(() => ({ text: document.querySelector('main form [role="alert"]')?.textContent ?? "", links: [...document.querySelectorAll('main form [role="alert"] a')].map((link) => link.getAttribute("href")) }));
+    check("aula da turma: sem responder, um aviso por estudante, com link para a linha dele",
+      rows.every((row) => empty.links.includes(`#participacao-${row.id}-total`)) && empty.text.includes(`${DANTE_FIRST}: marque Faltou ou responda participação, apoio e resultado.`), JSON.stringify(empty));
+
+    // Dante com os 3 toques; os outros faltaram. No AEE, a falta pede o motivo.
+    await page.click(`#participacao-${dante.id}-total`);
+    await page.select(`#apoio-${dante.id}`, "2");
+    await page.click(`#resultado-${dante.id}-parcial`);
+    // A barra de salvar fica presa no rodapé: como quem usa, rola a caixa até o meio da tela antes de tocar.
+    for (const row of others) {
+      await page.$eval(`#faltou-${row.id}`, (box) => box.scrollIntoView({ block: "center" }));
+      await page.click(`#faltou-${row.id}`);
+    }
+    const absentRow = await page.evaluate((id) => ({
+      answers: getComputedStyle(document.querySelector(`#objetivo-${id}`).closest("div.grid")).display,
+      reason: Boolean(document.querySelector(`#motivo-${id}`)?.offsetParent),
+    }), others[0].id);
+    check("aula da turma: com Faltou, os 3 toques somem e aparece o motivo da falta do AEE", absentRow.answers === "none" && absentRow.reason, JSON.stringify(absentRow));
+    await clickByText(page, "Salvar a aula da turma");
+    const reasonAsked = await until(page, (id) => [...document.querySelectorAll('main form [role="alert"] a')].some((link) => link.getAttribute("href") === `#motivo-${id}`), { timeout: 15000 }, others[0].id);
+    check("aula da turma: falta do AEE sem motivo não salva e leva ao campo", Boolean(reasonAsked));
+    for (const row of others) await page.type(`#motivo-${row.id}`, "Consulta médica");
+    await clickByText(page, "Salvar a aula da turma");
+    await until(page, () => new URLSearchParams(location.search).has("salvo"), { timeout: 30000 });
+    const saved = await page.evaluate(() => ({ notice: document.querySelector('main [role="status"]')?.textContent.trim() ?? "", absent: document.querySelectorAll("[data-faltou]:checked").length }));
+    check("aula da turma: salva, diz quantas aulas e faltas, e a folha volta vazia",
+      saved.notice === `Aula da turma salva: 1 aula registrada e ${others.length} ${others.length === 1 ? "falta" : "faltas"} na frequência do AEE.` && saved.absent === 0, JSON.stringify(saved));
+
+    check("aula da turma: a aula do Dante entra no registro dele", (await lessonsOf(danteHref)) === danteBefore + 1);
+    const otherHref = `/estudantes/${others[0].id}`;
+    await page.goto(`${BASE}${otherHref}/atendimentos-aee`, { waitUntil: "networkidle2" });
+    const sessions = await page.$$eval("main li", (items) => items.map((item) => ({ day: item.querySelector("h3")?.textContent ?? "", text: item.textContent ?? "" })).filter((item) => item.day));
+    const today = sessions.find((item) => item.day === formatDate(new Date()));
+    check("aula da turma: a falta entra na frequência do AEE de quem faltou, com o motivo", Boolean(today?.text.includes("Falta") && today.text.includes("Consulta médica")), JSON.stringify(sessions.slice(0, 2)));
+    check("aula da turma: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("acessibilidade", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "familia");
