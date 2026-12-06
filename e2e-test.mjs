@@ -792,9 +792,26 @@ if (!ONLY_WAIT) {
       ["Orientações aplicáveis à escola", "Avisar transições 2 minutos antes."],
       ["Objetivos compartilhados escola-família", "Ampliar pedidos espontâneos pela prancha."],
     ]) await typeOther(page, legend, txt);
+    // O envio fica segurado até conferir a espera: botão travado para um segundo clique e "Enviando…" anunciado.
+    await page.setRequestInterception(true);
+    let held = null;
+    page.on("request", (request) => {
+      if (!held && request.method() === "POST" && request.headers()["next-action"]) {
+        held = request;
+        return;
+      }
+      request.continue();
+    });
     await clickByText(page, "Enviar para a equipe escolar");
-    await until(page, () => document.body.innerText.includes("Pareamento com miniaturas"), { timeout: 20000 });
-    check("relatório de articulação intersetorial", await page.evaluate(() => document.body.innerText.includes("Pareamento com miniaturas")));
+    const waiting = await until(page, () => {
+      const button = [...document.querySelectorAll("main button")].find((item) => item.textContent.includes("Enviar para a equipe escolar"));
+      return Boolean(button?.disabled && button.getAttribute("aria-busy") === "true" && [...document.querySelectorAll('main [role="status"]')].some((status) => status.textContent.includes("Enviando a orientação…")));
+    }, { timeout: 10000 });
+    check("terapeuta: o envio espera, com o botão travado e Enviando a orientação anunciado", waiting);
+    await held?.continue();
+    check("terapeuta: a orientação enviada é confirmada em voz", await until(page, () => [...document.querySelectorAll('main [role="status"]')].some((status) => status.textContent.includes("Orientação enviada para a equipe escolar.")), { timeout: 20000 }));
+    // Na lista das enviadas: "Pareamento com miniaturas" também é uma das opções do formulário.
+    check("relatório de articulação intersetorial", await page.evaluate(() => [...document.querySelectorAll("main dd")].some((item) => item.textContent.includes("Pareamento com miniaturas."))));
     check("terapeuta sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();
   });

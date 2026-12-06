@@ -33,6 +33,16 @@ export function readCensusApplied(query: SearchParams): { created: number; updat
 export const profileSavedHref = (studentId: string) => withQuery(`/estudantes/${studentId}/perfil`, { salvo: String(Date.now()) });
 export const readProfileSaved = (query: SearchParams) => (/^\d+$/.test(param(query.salvo)) ? param(query.salvo) : null);
 
+// Aviso do plano depois de salvar; o de um objetivo leva a página até ele.
+const PLAN_NOTICES = ["salvo", "alcancado", "revisao", "encerrado", "descartada"] as const;
+export type PlanNotice = (typeof PLAN_NOTICES)[number];
+export const planHref = (studentId: string, notice: PlanNotice, objectiveId?: string) =>
+  withQuery(`/estudantes/${studentId}/ppi`, { aviso: notice, ...(objectiveId ? { objetivo: objectiveId } : {}) }, objectiveId ? `#objetivo-${objectiveId}` : "");
+export function readPlanNotice(query: SearchParams): { notice: PlanNotice; objective: string | null } | null {
+  const notice = PLAN_NOTICES.find((item) => item === param(query.aviso));
+  return notice ? { notice, objective: param(query.objetivo) || null } : null;
+}
+
 export type CaseStudyNotice = "salvo" | "concluido" | "faltaAee";
 export const caseStudyHref = (studentId: string, { notice, editing = false, hash = "" }: { notice?: CaseStudyNotice; editing?: boolean; hash?: string } = {}) =>
   withQuery(`/estudantes/${studentId}/estudo-de-caso`, { ...(editing ? { editar: "1" } : {}), ...(notice ? { [notice]: "1" } : {}) }, hash);

@@ -21,6 +21,8 @@ import { PlanDocumentFields } from "@/components/plan-document-fields";
 import { PageHeader, Card, SectionTitle, Badge, StatusBadge, SupportPill, AIDisclaimer } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { PendingButton } from "@/components/pending-button";
+import { CreatedNotice } from "@/components/created-notice";
+import { readPlanNotice, type PlanNotice, type SearchParams } from "@/lib/search-params";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/form-kit";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
@@ -49,11 +51,23 @@ const DEADLINE_BADGE: Record<ReviewDeadline["state"], { kind: "doing" | "soon" |
   vencida: { kind: "late", text: "Revisão vencida" },
 };
 
+// O que acabou de ser feito, dito depois de salvar: o foco vai para o aviso, e o leitor de tela o lê.
+const PLAN_NOTICE_TEXT: Record<PlanNotice, string> = {
+  salvo: "Plano salvo.",
+  alcancado: "Objetivo marcado como alcançado.",
+  revisao: "Objetivo marcado para revisão.",
+  encerrado: "Plano encerrado. Ele continua em Planos anteriores.",
+  descartada: "Proposta descartada.",
+};
+
 export const metadata: Metadata = { title: "Plano" };
 
-export default async function PlanPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();
   const { id } = await params;
+  const notice = readPlanNotice(await searchParams);
+  // O aviso de um objetivo fica nele; os do plano, no alto da página.
+  const pageNotice = notice && !notice.objective ? <CreatedNotice className="mb-4 max-w-3xl">{PLAN_NOTICE_TEXT[notice.notice]}</CreatedNotice> : null;
   const { user: viewer, can } = await requireStudentPage(id, "Plano de ensino");
   const editable = can.edit;
   const plans = await prisma.plan.findMany({
@@ -115,7 +129,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 <input id="reviewDate" name="reviewDate" type="date" required className={inputCls} />
               </div>
               <div className="save-bar flex flex-wrap items-center gap-3">
-                <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar plano e definir objetivos</button>
+                <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o plano…"><Save size={16} aria-hidden /> Salvar plano e definir objetivos</PendingButton>
               </div>
             </div>
           </ActionForm>
@@ -126,6 +140,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
       return (
         <>
           <PageHeader level={2} title="Plano de ensino (PAEE e PEI)" />
+          {pageNotice}
           <FederalGuidance rules={PLAN_RULES} summary="Quem elabora o PAEE e o PEI" className="mb-6 max-w-3xl" />
           <div className="mb-6 grid max-w-3xl gap-3">
             <Steps
@@ -162,6 +177,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     return (
       <>
         <PageHeader level={2} title="Plano de ensino (PAEE e PEI)" />
+        {pageNotice}
         <FederalGuidance rules={PLAN_RULES} summary="Quem elabora o PAEE e o PEI" className="mb-6 max-w-3xl" />
         <Card className="mb-6 max-w-2xl border-brand/30 bg-brand-soft/40">
           <SectionTitle><span className="flex items-center gap-2"><Sparkles size={16} aria-hidden /> {aiOn ? "Peça uma proposta aos agentes de IA" : "Peça uma proposta automática"}</span></SectionTitle>
@@ -233,6 +249,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         lede={`Criado em ${formatDate(plan.createdAt)} · data de revisão: ${formatDate(plan.reviewDate)}`}
         actions={<div className="flex flex-wrap items-center gap-2"><PillLink slug="objetivo-bncc" />{overdue ? <StatusBadge kind="late">Revisão vencida</StatusBadge> : <Badge tone="good">Plano ativo</Badge>}</div>}
       />
+      {pageNotice}
       <FederalGuidance rules={PLAN_RULES} summary="Quem elabora o PAEE e o PEI" className="mb-6 max-w-3xl" />
 
       {editable && !hasActiveObjectives ? (
@@ -348,7 +365,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           const markReview = markObjectiveStatus.bind(null, id, obj.id, "em_revisao");
           const latest = latestSupport.get(obj.id);
           return (
-            <Card key={obj.id}>
+            <Card key={obj.id} id={`objetivo-${obj.id}`} className="scroll-mt-24">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <p className="max-w-xl text-sm leading-relaxed text-ink">{withoutSupportCodes(obj.description)}</p>
                 <Badge tone={toneOf(OBJECTIVE_STATUS, obj.status)}>{labelOf(OBJECTIVE_STATUS, obj.status)}</Badge>
@@ -376,12 +393,13 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 <p className="mt-3 text-sm text-ink-soft">Ainda sem registro de aula para este objetivo.</p>
               )}
               {editable && obj.status === "ativo" ? (
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap items-start gap-2">
                   <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}><NotebookPen size={16} aria-hidden /> Registrar aula<span className="sr-only">: {obj.action}</span></Link>
-                  <ActionForm action={markDone}><button type="submit" className={BUTTON_CLS.quiet}><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</button></ActionForm>
-                  <ActionForm action={markReview}><button type="submit" className={BUTTON_CLS.quiet}><TriangleAlert size={16} aria-hidden className="text-amber" /> Marcar para revisão</button></ActionForm>
+                  <ActionForm action={markDone}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando como alcançado…"><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</PendingButton></ActionForm>
+                  <ActionForm action={markReview}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando para revisão…"><TriangleAlert size={16} aria-hidden className="text-amber" /> Marcar para revisão</PendingButton></ActionForm>
                 </div>
               ) : null}
+              {notice?.objective === obj.id ? <CreatedNotice className="mt-4">{PLAN_NOTICE_TEXT[notice.notice]}</CreatedNotice> : null}
             </Card>
           );
         })}
@@ -425,7 +443,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         <Card>
           <SectionTitle>Definir um objetivo de aprendizagem</SectionTitle>
           <p className={`${hintCls} mb-5`}>As respostas formam a frase do objetivo. Campos com * são obrigatórios.</p>
-          <ActionForm action={addObjective} className="grid min-w-0 gap-4 sm:grid-cols-2 [&>[role=alert]]:col-span-full">
+          <ActionForm action={addObjective} success="Objetivo salvo no plano." className="grid min-w-0 gap-4 sm:grid-cols-2 [&>[role=alert]]:col-span-full [&>[role=status]]:col-span-full">
             <ObjectiveFields studentId={id} />
             <ChoiceField name="deadlineWeeks" label="Prazo para acompanhar" options={DEADLINE_WEEKS} defaultValue="6" required otherType="number" otherMin={1} otherMax={52} otherPlaceholder="Semanas" />
             <div className="min-w-0">
@@ -441,7 +459,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
               </select>
             </div>
             <div className="sm:col-span-2">
-              <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar objetivo no plano</button>
+              <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o objetivo…"><Save size={16} aria-hidden /> Salvar objetivo no plano</PendingButton>
             </div>
           </ActionForm>
         </Card>
@@ -460,7 +478,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         />
         <ActionForm action={close} className="mt-4 grid gap-4">
           <ChoiceField name="reason" label="Por que o plano está sendo encerrado? (obrigatório)" options={[...CLOSE_REASONS]} required otherPlaceholder="Descreva o motivo" />
-          <div><button type="submit" className={BUTTON_CLS.danger}><Archive size={16} aria-hidden /> Encerrar o plano</button></div>
+          <div><PendingButton className={BUTTON_CLS.danger} pendingText="Encerrando o plano…"><Archive size={16} aria-hidden /> Encerrar o plano</PendingButton></div>
         </ActionForm>
       </details> : null}
 
@@ -574,7 +592,7 @@ function ProposalReview({ studentId, studentName, proposal, analysis, trace, sou
           </PendingButton>
         </ActionForm>
         <ActionForm action={discard}>
-          <button type="submit" className={BUTTON_CLS.danger}><Trash2 size={16} aria-hidden /> Descartar proposta</button>
+          <PendingButton className={BUTTON_CLS.danger} pendingText="Descartando a proposta…"><Trash2 size={16} aria-hidden /> Descartar proposta</PendingButton>
         </ActionForm>
       </div>
     </Card>

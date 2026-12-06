@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CheckCircle2, ChevronDown, CircleCheck, ClipboardList, Pencil, Save, Sprout } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, CircleCheck, ClipboardList, Pencil, Save } from "lucide-react";
 import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { saveCaseStudyAction } from "@/actions/case-study";
@@ -15,6 +15,7 @@ import { PrintButton } from "@/components/print-button";
 import { CreatedNotice } from "@/components/created-notice";
 import { HealthReportsNote } from "@/components/health-report-note";
 import { ActionForm } from "@/components/action-form";
+import { PendingButton } from "@/components/pending-button";
 import { FormSteps } from "@/components/form-steps";
 import { hintCls, labelCls, BUTTON_CLS, textareaCls } from "@/components/form-styles";
 import { splitItems, firstName as firstNameOf } from "@/lib/format";
@@ -199,11 +200,7 @@ export default async function CaseStudyPage({
         actions={<PillLink slug="estudo-de-caso" />}
       />
 
-      {saved ? (
-        <p role="status" className="mb-5 flex items-center gap-2 rounded-2xl bg-green-soft px-4 py-3 text-sm font-medium text-green">
-          <Sprout size={18} aria-hidden className="sprout-mark" /> Rascunho salvo. Continue quando tiver novas informações.
-        </p>
-      ) : null}
+      {saved ? <CreatedNotice className="mb-5">Rascunho salvo. Continue quando tiver novas informações.</CreatedNotice> : null}
       {missingAee ? (
         <p role="alert" className="mb-5 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-medium text-amber">
           {concluded ? "Salvo. Marque" : "Salvo, mas não concluído: marque"} {AEE_TEACHER} em <a href="#secao-essencial" className="underline underline-offset-4">Quem participou</a>. É quem conduz o estudo de caso, segundo o INEP.
@@ -296,19 +293,19 @@ export default async function CaseStudyPage({
             <div className="save-bar flex flex-wrap items-center gap-3">
               {concluded ? (
                 <>
-                  <button type="submit" name="intent" value="concluir" className={BUTTON_CLS.primary}>
+                  <PendingButton name="intent" value="concluir" className={BUTTON_CLS.primary} pendingText="Salvando as alterações…">
                     <Save size={16} aria-hidden /> Salvar alterações
-                  </button>
+                  </PendingButton>
                   <Link href={`/estudantes/${id}/estudo-de-caso`} className={BUTTON_CLS.quiet}>Cancelar</Link>
                 </>
               ) : (
                 <>
-                  <button type="submit" name="intent" value="rascunho" formNoValidate className={BUTTON_CLS.secondary}>
+                  <PendingButton name="intent" value="rascunho" formNoValidate className={BUTTON_CLS.secondary} pendingText="Salvando o rascunho…">
                     <Save size={16} aria-hidden /> Salvar rascunho
-                  </button>
-                  <button type="submit" name="intent" value="concluir" className={BUTTON_CLS.primary}>
+                  </PendingButton>
+                  <PendingButton name="intent" value="concluir" className={BUTTON_CLS.primary} pendingText="Concluindo o estudo de caso…">
                     <CircleCheck size={16} aria-hidden /> Concluir estudo de caso
-                  </button>
+                  </PendingButton>
                 </>
               )}
             </div>

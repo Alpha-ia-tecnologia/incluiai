@@ -17,6 +17,7 @@ import { PageHero, Card, SectionTitle } from "@/components/ui";
 import { MultiChoiceField } from "@/components/choice-field";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { ActionForm } from "@/components/action-form";
+import { PendingButton } from "@/components/pending-button";
 import {
   ACCESSIBILITY_RESOURCE_OPTIONS, COMMUNICATION_OPTIONS, FACILITATOR_OPTIONS, POSITIONING_OPTIONS,
   SCHOOL_GUIDANCE_OPTIONS, SHARED_GOAL_OPTIONS, STRATEGIES_TO_TRY_OPTIONS,
@@ -112,7 +113,7 @@ export default async function TherapistPage({ searchParams }: { searchParams: Pr
       <Card className="mb-8 max-w-3xl scroll-mt-24" id="novo-relatorio">
         <SectionTitle>Nova orientação para a escola</SectionTitle>
         <p className="mb-5 text-sm leading-relaxed text-ink-soft">Os itens com * são obrigatórios.</p>
-        <ActionForm action={create} className="grid gap-6">
+        <ActionForm action={create} success="Orientação enviada para a equipe escolar." className="grid gap-6">
           <MultiChoiceField name="communication" label="Formas de comunicação mais eficazes *" options={COMMUNICATION_OPTIONS} required />
           <MultiChoiceField name="accessResources" label="Recursos de acessibilidade utilizados *" options={ACCESSIBILITY_RESOURCE_OPTIONS} required />
           <MultiChoiceField name="positioning" label="Necessidades de posicionamento / mobilidade" options={POSITIONING_OPTIONS} />
@@ -121,9 +122,9 @@ export default async function TherapistPage({ searchParams }: { searchParams: Pr
           <MultiChoiceField name="schoolGuidance" label="Orientações aplicáveis à escola *" options={SCHOOL_GUIDANCE_OPTIONS} required />
           <MultiChoiceField name="sharedGoals" label="Objetivos compartilhados escola-família *" options={SHARED_GOAL_OPTIONS} required />
           <div>
-            <button type="submit" className={BUTTON_CLS.primary}>
+            <PendingButton className={BUTTON_CLS.primary} pendingText="Enviando a orientação…">
               <Send size={16} aria-hidden /> Enviar para a equipe escolar
-            </button>
+            </PendingButton>
           </div>
         </ActionForm>
       </Card>

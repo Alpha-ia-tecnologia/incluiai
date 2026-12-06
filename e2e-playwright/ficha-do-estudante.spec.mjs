@@ -5,6 +5,7 @@ import { TRAIL_STEPS } from "../src/lib/student-journey.ts";
 import { CONTENT_ID } from "../src/lib/landmarks.ts";
 import { printSelector } from "../src/components/resources/print-marks.ts";
 import { activityPrintMaterials } from "../src/lib/resource-print-materials.ts";
+import { expectWaiting, holdActions } from "./hold-actions.mjs";
 
 test.describe.configure({ mode: "serial" });
 
@@ -178,7 +179,7 @@ test.describe("ficha do estudante", () => {
     await expect(content(page)).toContainText("Censo Escolar: com registro de referência (Estudo de caso)");
   });
 
-  test("plano: os campos do Censo abrem o formulário, e a falta do tipo de AEE só avisa", async ({ page }) => {
+  test("plano: os campos do Censo abrem o formulário, a falta do tipo de AEE só avisa, e salvar espera e confirma", async ({ page }) => {
     await page.goto(`${studentPath}/ppi`);
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: /Salvar plano e definir objetivos/ }) });
     // O formulário manual pode estar recolhido quando os agentes de IA estão ligados.
@@ -196,12 +197,69 @@ test.describe("ficha do estudante", () => {
     await form.getByRole("group", { name: /O que o estudante já consegue fazer/ }).getByText("Identifica cores e formas", { exact: true }).click();
     const review = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     await form.getByLabel(/Quando a equipe vai revisar este plano/).fill(review);
-    await form.getByRole("button", { name: /Salvar plano e definir objetivos/ }).click();
+    const save = form.getByRole("button", { name: /Salvar plano e definir objetivos/ });
+    const held = await holdActions(page);
+    await save.click();
+    await expectWaiting(page, save, "Salvando o plano…");
+    await save.click({ force: true });
+    expect(held.sent()).toBe(1);
+    held.release();
 
+    await page.waitForURL(/ppi\?aviso=salvo/);
+    await expect(content(page).getByRole("status").filter({ hasText: "Plano salvo." })).toBeFocused();
     await expect(page.locator("#pei")).toBeVisible();
     await expect(page.locator("#pei")).toContainText("Para conferir: sem os atendimentos do AEE no plano");
     await page.goto(studentPath);
     await expect(content(page)).toContainText("com registro de referência (Estudo de caso, PAEE, PEI)");
+  });
+
+  test("objetivo: salvar espera e confirma; marcado como alcançado, o aviso fica no próprio objetivo", async ({ page }) => {
+    await page.goto(`${studentPath}/ppi`);
+    const form = page.locator("#novo-objetivo form");
+    for (const label of [/O que o estudante vai fazer/, /Com qual apoio ou condição/, /Como saberemos que conseguiu/]) {
+      await form.getByLabel(label).selectOption({ index: 1 });
+    }
+    const save = form.getByRole("button", { name: "Salvar objetivo no plano" });
+    const held = await holdActions(page);
+    await save.click();
+    await expectWaiting(page, save, "Salvando o objetivo…");
+    held.release();
+    await expect(form.getByRole("status").filter({ hasText: "Objetivo salvo no plano." })).toBeVisible();
+
+    const done = content(page).getByRole("button", { name: "Marcar como alcançado" });
+    await expect(done).toHaveCount(1);
+    const heldMark = await holdActions(page);
+    await done.click();
+    await expectWaiting(page, done, "Marcando como alcançado…");
+    heldMark.release();
+    await page.waitForURL(/aviso=alcancado&objetivo=[^&#]+#objetivo-/);
+    const objective = page.locator(`#objetivo-${new URL(page.url()).searchParams.get("objetivo")}`);
+    await expect(objective.getByRole("status")).toHaveText("Objetivo marcado como alcançado.");
+    await expect(objective.getByRole("status")).toBeFocused();
+  });
+
+  test("plano: encerrar espera e avisa que o plano foi para o histórico; descartar a proposta também avisa", async ({ page }) => {
+    await page.goto(`${studentPath}/ppi`);
+    await page.getByText("Encerrar este plano", { exact: true }).click();
+    const closeForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Encerrar o plano" }) });
+    await closeForm.getByLabel(/Por que o plano está sendo encerrado/).selectOption({ index: 1 });
+    const close = closeForm.getByRole("button", { name: "Encerrar o plano" });
+    const held = await holdActions(page);
+    await close.click();
+    await expectWaiting(page, close, "Encerrando o plano…");
+    held.release();
+    await page.waitForURL(/ppi\?aviso=encerrado/);
+    await expect(content(page).getByRole("status").filter({ hasText: "Plano encerrado." })).toBeFocused();
+
+    await content(page).getByRole("button", { name: /Preparar proposta de plano/ }).click();
+    const discard = content(page).getByRole("button", { name: "Descartar proposta" });
+    await expect(discard).toBeVisible();
+    const heldDiscard = await holdActions(page);
+    await discard.click();
+    await expectWaiting(page, discard, "Descartando a proposta…");
+    heldDiscard.release();
+    await page.waitForURL(/ppi\?aviso=descartada/);
+    await expect(content(page).getByRole("status").filter({ hasText: "Proposta descartada." })).toBeFocused();
   });
 
   test("Como aprende: salvar confirma o perfil, sem erro falso", async ({ page }) => {

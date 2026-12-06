@@ -7,6 +7,7 @@ import { can } from "@/lib/roles";
 import { fixedSchoolId, schoolScopeWhere } from "@/lib/policy";
 import { createSchool, createClass, deleteClass } from "@/actions/admin";
 import { ActionForm } from "@/components/action-form";
+import { PendingButton } from "@/components/pending-button";
 import { SHIFTS } from "@/lib/scale";
 import { PageHeader, Card, SectionTitle, EmptyState, IconButton } from "@/components/ui";
 import { ACTION_ICONS, AREA_ICONS } from "@/components/icons";
@@ -19,7 +20,7 @@ import { buttonCls, inputCls, labelCls, BUTTON_CLS } from "@/components/form-sty
 const shiftOptions = Object.entries(SHIFTS).map(([value, label]) => ({ value, label }));
 const formCls = "@container flex flex-1 flex-col gap-5";
 const fieldsCls = "grid items-start gap-4 @md:grid-cols-2";
-const footerCls = "mt-auto flex justify-end border-t border-line pt-4";
+const footerCls = "mt-auto flex flex-wrap items-center justify-end gap-x-3 border-t border-line pt-4";
 
 export const metadata: Metadata = { title: "Escolas e turmas" };
 
@@ -98,7 +99,7 @@ export default async function RegistriesPage() {
       <div className={`mt-8 grid gap-5 ${ownSchool ? "max-w-3xl" : "lg:grid-cols-2"}`}>
         {ownSchool ? null : <Card id="nova-escola" className="flex min-w-0 scroll-mt-24 flex-col">
           <SectionTitle><span className="flex items-center gap-2"><SchoolIcon size={16} aria-hidden /> Nova escola</span></SectionTitle>
-          <ActionForm action={createSchool} className={formCls}>
+          <ActionForm action={createSchool} success="Escola salva." className={formCls}>
             <div className={fieldsCls}>
               <div className="min-w-0">
                 <label htmlFor="school-name" className={labelCls}>Nome *</label>
@@ -107,14 +108,14 @@ export default async function RegistriesPage() {
               <ChoiceField name="region" label="Região / território *" options={regionOptions} required otherPlaceholder="Ex.: Distrito Industrial" />
             </div>
             <div className={footerCls}>
-              <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar escola</button>
+              <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando a escola…"><Save size={16} aria-hidden /> Salvar escola</PendingButton>
             </div>
           </ActionForm>
         </Card>}
 
         <Card id="nova-turma" className="flex min-w-0 scroll-mt-24 flex-col">
           <SectionTitle><span className="flex items-center gap-2"><Users size={16} aria-hidden /> Nova turma</span></SectionTitle>
-          <ActionForm action={createClass} className={formCls}>
+          <ActionForm action={createClass} success="Turma salva." className={formCls}>
             <div className={fieldsCls}>
               <div className="min-w-0">
                 <label htmlFor="class-school" className={labelCls}>Escola *</label>
@@ -127,7 +128,7 @@ export default async function RegistriesPage() {
               <ChoiceField name="shift" label="Turno *" options={shiftOptions} defaultValue="manha" required otherPlaceholder="Ex.: Noite" />
             </div>
             <div className={footerCls}>
-              <button type="submit" className={BUTTON_CLS.primary}><Save size={16} aria-hidden /> Salvar turma</button>
+              <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando a turma…"><Save size={16} aria-hidden /> Salvar turma</PendingButton>
             </div>
           </ActionForm>
         </Card>

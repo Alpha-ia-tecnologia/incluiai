@@ -11,6 +11,7 @@ import { PillLink } from "@/components/pill-link";
 import { ProfileChat } from "@/components/profile-chat";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
 import { ActionForm } from "@/components/action-form";
+import { PendingButton } from "@/components/pending-button";
 import { parseCaseStudy } from "@/lib/case-study";
 import { ListChecks, MessageSquareText, Save } from "lucide-react";
 import { inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
@@ -216,9 +217,9 @@ export default async function ProfilePage({
           </Card>
 
           <div className="save-bar flex flex-wrap items-center gap-3">
-            <button type="submit" className={BUTTON_CLS.primary}>
+            <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o perfil…">
               <Save size={16} aria-hidden /> Salvar informações
-            </button>
+            </PendingButton>
           </div>
         </div>
       </ActionForm>

@@ -8,6 +8,7 @@ import { runAction, runFormAction } from "@/lib/server-action";
 import { proposePlan } from "@/lib/plan-proposal";
 import { createStudentPlan, discardPlanProposal } from "@/lib/records";
 import { planDocumentsFromForm } from "@/lib/plan-documents";
+import { planHref } from "@/lib/search-params";
 
 export async function generatePlanDraft(studentId: string): Promise<ActionResult> {
   return runAction(async (user) => {
@@ -26,10 +27,13 @@ export async function activatePlanDraft(studentId: string, _previous: unknown, f
       documents: planDocumentsFromForm((name) => formData.get(name)),
       proposalObjectives: data.objetivo.map(Number),
     });
-    redirect(`/estudantes/${studentId}/ppi`);
+    redirect(planHref(studentId, "salvo"));
   });
 }
 
 export async function discardPlanDraft(studentId: string): Promise<ActionResult> {
-  return runAction((user) => discardPlanProposal(user, studentId));
+  return runAction(async (user) => {
+    await discardPlanProposal(user, studentId);
+    redirect(planHref(studentId, "descartada"));
+  });
 }

@@ -1,17 +1,21 @@
 ﻿"use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod/v4";
 import type { ActionResult } from "@/lib/action-result";
 import { formField } from "@/lib/form-data";
 import { runAction, runFormAction } from "@/lib/server-action";
 import { addPlanObjective, closeStudentPlan, createStudentPlan, reviewStudentPlan, savePlanDocuments, setObjectiveStatus } from "@/lib/records";
 import { planDocumentsFromForm } from "@/lib/plan-documents";
+import { planHref } from "@/lib/search-params";
 
 const newPlanForm = z.object({ initialSituation: formField.text(), reviewDate: formField.text(10) });
 
 export async function createPlan(studentId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runFormAction(formData, newPlanForm, (user, data) =>
-    createStudentPlan(user, studentId, { ...data, documents: planDocumentsFromForm((name) => formData.get(name)) }));
+  return runFormAction(formData, newPlanForm, async (user, data) => {
+    await createStudentPlan(user, studentId, { ...data, documents: planDocumentsFromForm((name) => formData.get(name)) });
+    redirect(planHref(studentId, "salvo"));
+  });
 }
 
 const objectiveForm = z.object({
@@ -37,6 +41,7 @@ export async function createObjective(studentId: string, planId: string, _previo
 export async function markObjectiveStatus(studentId: string, objectiveId: string, status: string): Promise<ActionResult> {
   return runAction(async (user) => {
     await setObjectiveStatus(user, studentId, objectiveId, status);
+    redirect(planHref(studentId, status === "alcancado" ? "alcancado" : "revisao", objectiveId));
   });
 }
 
@@ -53,5 +58,8 @@ export async function updatePlanDocuments(studentId: string, planId: string, _pr
 const closeForm = z.object({ reason: formField.text() });
 
 export async function closePlan(studentId: string, planId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runFormAction(formData, closeForm, (user, data) => closeStudentPlan(user, studentId, planId, data.reason));
+  return runFormAction(formData, closeForm, async (user, data) => {
+    await closeStudentPlan(user, studentId, planId, data.reason);
+    redirect(planHref(studentId, "encerrado"));
+  });
 }

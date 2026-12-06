@@ -23,13 +23,18 @@ function WaitCard({ keyboardFocus, children }: { keyboardFocus: RefObject<boolea
   return <div ref={ref} className="basis-full">{children}</div>;
 }
 
-export function PendingButton({ children, pendingText, className = "", disabled = false, wait, imagesField }: {
+// Com mais de um botão no formulário (name e value, como "Salvar rascunho" e "Concluir"), todos travam durante
+// o envio, mas só o que foi apertado gira e diz o que está fazendo; o aviso vai depois de todos.
+export function PendingButton({ children, pendingText, className = "", disabled = false, wait, imagesField, name, value, formNoValidate }: {
   children: ReactNode;
   pendingText: string;
   className?: string;
   disabled?: boolean;
   wait?: InlineScene;
   imagesField?: string;
+  name?: string;
+  value?: string;
+  formNoValidate?: boolean;
 }) {
   // Dentro de um ActionForm o envio vai pelo onSubmit, que o useFormStatus não enxerga.
   const status = useFormStatus();
@@ -40,13 +45,14 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   const buttonRef = useRef<HTMLButtonElement>(null);
   const focusInCard = useRef(false);
   const withImages = imagesField ? data?.get(imagesField) === "on" : false;
+  const pressed = pending && (!name || data?.get(name) === value);
   const announce = useCallback((text: string) => {
     if (statusRef.current && text) statusRef.current.textContent = text;
   }, []);
   useEffect(() => {
     if (!wait || !statusRef.current) return;
-    statusRef.current.textContent = pending ? `${pendingText} ${inlineCaption(wait, 0, withImages).time}` : "";
-  }, [pending, pendingText, wait, withImages]);
+    statusRef.current.textContent = pressed ? `${pendingText} ${inlineCaption(wait, 0, withImages).time}` : "";
+  }, [pressed, pendingText, wait, withImages]);
   useEffect(() => {
     if (pending || !focusInCard.current) return;
     focusInCard.current = false;
@@ -56,22 +62,22 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   }, [pending]);
   return (
     <>
-      <button ref={buttonRef} type="submit" disabled={pending || disabled} aria-busy={pending} className={`${className} disabled:cursor-wait disabled:opacity-70${pending && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
-        {pending && !wait ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
+      <button ref={buttonRef} type="submit" name={name} value={value} formNoValidate={formNoValidate} disabled={pending || disabled} aria-busy={pressed} className={`${className} disabled:cursor-wait disabled:opacity-70${pressed && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
+        {pressed && !wait ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
         {children}
       </button>
       {wait ? (
         <>
           <p ref={statusRef} role="status" aria-live="polite" className="sr-only" data-testid="pending-status" />
-          {pending ? (
+          {pressed ? (
             <WaitCard keyboardFocus={focusInCard}>
               <InlineWait scene={wait} withImages={withImages} announce={announce} />
             </WaitCard>
           ) : null}
         </>
       ) : (
-        <p role="status" aria-live="polite" className={pending ? "mt-2 text-sm text-ink-soft" : "sr-only"} data-testid="pending-status">
-          {pending ? pendingText : ""}
+        <p role="status" aria-live="polite" className={pressed ? `mt-2 text-sm text-ink-soft${name ? " order-last" : ""}` : "sr-only"} data-testid="pending-status">
+          {pressed ? pendingText : ""}
         </p>
       )}
     </>

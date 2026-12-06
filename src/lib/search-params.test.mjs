@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECOVERY_CODE_USED_HREF, activitiesBatchHref, caseStudyHref, censusAppliedHref, healthReportsHref, levelsHref, materialCreatedHref, param, profileSavedHref,
-  readActivitiesBatch, readCaseStudy, readCensusApplied, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readProfileSaved, readRecoveryCodeUsed,
+  RECOVERY_CODE_USED_HREF, activitiesBatchHref, caseStudyHref, censusAppliedHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
+  readActivitiesBatch, readCaseStudy, readCensusApplied, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
 } from "./search-params.ts";
 
 const parse = (href) => {
@@ -28,6 +28,12 @@ test("o endereço que a ação monta é o que a página lê", () => {
   assert.equal(readHealthReportNotice(parse(healthReportsHref("e1", "r1", "revisado")).query, "revisado"), true);
   assert.equal(parse(healthReportsHref("e1")).path, "/estudantes/e1/estudo-de-caso/laudos");
   assert.equal(readRecoveryCodeUsed(parse(RECOVERY_CODE_USED_HREF).query), true);
+  assert.deepEqual(parse(planHref("e1", "salvo")), { path: "/estudantes/e1/ppi", hash: "", query: { aviso: "salvo" } });
+  assert.deepEqual(readPlanNotice(parse(planHref("e1", "salvo")).query), { notice: "salvo", objective: null });
+  // O aviso de um objetivo leva a página até ele.
+  const marked = parse(planHref("e1", "alcancado", "o9"));
+  assert.equal(marked.hash, "#objetivo-o9");
+  assert.deepEqual(readPlanNotice(marked.query), { notice: "alcancado", objective: "o9" });
 });
 
 test("parâmetro repetido vale o primeiro; valor fora do formato não vira aviso", () => {
@@ -40,4 +46,6 @@ test("parâmetro repetido vale o primeiro; valor fora do formato não vira aviso
   assert.equal(readProfileSaved({ salvo: "<script>" }), null);
   assert.deepEqual(readCaseStudy({}), { editing: false, saved: false, concluded: false, missingAee: false });
   assert.equal(readRecoveryCodeUsed({ aviso: ["recuperacao", "x"] }), true);
+  assert.equal(readPlanNotice({ aviso: "outro" }), null);
+  assert.equal(readPlanNotice({}), null);
 });
