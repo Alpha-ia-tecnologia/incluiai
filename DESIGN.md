@@ -468,7 +468,7 @@ Um ícone por conceito em toda a plataforma (lucide-react), num dicionário só,
 - **Abas da ficha:** texto 14 px com o ícone da parte (o ícone some quando a grade aperta), 44 px de altura (48 px na grade, onde o rótulo pode ir em duas linhas); ativa em Azul Ação Firme, em peso 500, com um traço de 3 px em azul embaixo; nas abas da trilha, uma marca de situação de 14 px (feito verde, próximo passo azul, revisão vencida e registro atrasado coral) que o leitor de tela ouve como descrição da aba; numa seção do Mais, o próprio Mais fica marcado.
 - **Abas de página** (vistas do Painel, `.page-tabs`): o mesmo desenho sublinhado das abas da ficha, com ícone, sobre uma linha `line`; quebram linha e nunca rolam de lado.
 - **Seções das Configurações:** lista à esquerda, itens de 44 px com ícone; a atual em branco com borda fina.
-- **Carregando:** barra azul de 3 px no topo a cada clique.
+- **Carregando:** barra azul de 3 px no topo a cada troca de tela e a cada envio; aos 3 s, pílula branca no topo com "a conexão está lenta"; aos 20 s, "Tentar de novo".
 - **Teclado:** "Pular para o conteúdo" é o primeiro Tab de toda tela, também logo depois de entrar.
 
 ### Degraus de apoio (Signature Component)

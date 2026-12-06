@@ -1,35 +1,38 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { LoaderCircle } from "lucide-react";
+import { LOADING_TEXT, type LoadingState } from "@/lib/loading-watch";
+import { loadingWatch } from "@/components/loading-store";
 
-// Fica de fora do Suspense: um loading.tsx acima de páginas com
-// formulário de ação (que revalida o layout) às vezes deixava a atualização
-// presa em "Preparando…", então as telas de carregamento ficam só nas listas.
+const QUIET: LoadingState = { phase: "quieto" };
+
+// Fica de fora do Suspense: um loading.tsx acima de páginas com formulário de ação (que revalida o layout)
+// às vezes deixava a atualização presa em "Preparando…", então os esqueletos ficam só nas telas de leitura.
+/** Barra azul no topo enquanto a tela não chega ou o envio não volta; aos 3 s, diz que a conexão está lenta. */
 export function NavigationProgress() {
-  const here = `${usePathname()}?${useSearchParams().toString()}`;
-  const [leaving, setLeaving] = useState<string | null>(null);
-  const active = leaving === here;
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const here = search ? `${pathname}?${search}` : pathname;
+  const state = useSyncExternalStore(loadingWatch.subscribe, loadingWatch.getSnapshot, () => QUIET);
 
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element | null)?.closest?.("a");
-      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
-      const url = new URL(link.href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      setLeaving(`${window.location.pathname}?${window.location.search.slice(1)}`);
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, []);
+    loadingWatch.located(here);
+  }, [here]);
 
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setTimeout(() => setLeaving(null), 12000);
-    return () => window.clearTimeout(timer);
-  }, [active]);
-
-  return <div aria-hidden="true" className="nav-progress print:hidden" data-active={active ? "true" : undefined} />;
+  const late = state.phase === "lento" || state.phase === "parado";
+  return (
+    <>
+      <div aria-hidden="true" className="nav-progress print:hidden" data-active={state.phase !== "quieto" ? "true" : undefined} />
+      <div data-carregando role="status" aria-live="polite" className="loading-note print:hidden" data-visivel={late ? "true" : undefined}>
+        {state.phase === "lento" ? (
+          <><LoaderCircle size={16} aria-hidden className="shrink-0 motion-safe:animate-spin" /> {LOADING_TEXT[state.kind]}</>
+        ) : state.phase === "parado" && state.retry ? (
+          // Endereço por inteiro (sem o roteador do Next), para abrir mesmo que a troca de rota tenha travado.
+          <>{LOADING_TEXT.parado} <a href={state.retry} className="-my-1.5 inline-flex min-h-11 items-center font-medium text-brand-strong underline underline-offset-2">{LOADING_TEXT.retry}</a></>
+        ) : null}
+      </div>
+    </>
+  );
 }

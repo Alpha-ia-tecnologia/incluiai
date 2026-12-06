@@ -182,10 +182,23 @@ névoa, o painel aberto do Assistente e a barra de salvar presa no rodapé.
 - **Lista de seleção:** o `<select>` nativo ganha a seta e o espaço da
   plataforma por uma regra global; basta usar `inputCls`.
 - **Carregando:**
-  - **Barra azul no topo** (`src/components/navigation-progress.tsx`): aparece
-    a cada clique em qualquer tela.
+  - **Barra azul no topo** (`src/components/navigation-progress.tsx`; regras em
+    `src/lib/loading-watch.ts`):
+    - acende a cada troca de tela (link, filtro, busca, redirecionamento:
+      `onRouterTransitionStart` em `src/instrumentation-client.ts`) e a cada
+      envio de formulário (a ação do servidor que sai logo depois do envio);
+    - fica até a tela chegar (o endereço muda e o esqueleto sai) ou a resposta
+      voltar; voltar e avançar do navegador ficam de fora;
+    - aos 3 s, uma pílula branca no topo diz "Carregando… a conexão está lenta."
+      (ou "Enviando…"); aos 20 s, numa troca de tela, "A página está demorando
+      para abrir. Tentar de novo" (abre o endereço por inteiro);
+    - o botão com a cena de espera da IA (`PendingButton` com `wait`) não acende
+      a barra: ali a demora é do trabalho, não da conexão.
   - **Esqueleto no formato da tela** (`src/components/skeleton.tsx`, via
-    `loading.tsx`): só no Painel, nos Recursos, no Calendário e no Assistente.
+    `loading.tsx`): no Painel, nos Recursos, no Calendário, no Assistente, no
+    Dossiê, na lista de contas (grupo `usuarios/(lista)`, para não cobrir as
+    telas de conta) e na Evolução do estudante. Cada esqueleto segura a barra
+    (`LoadingHold`) enquanto está na tela.
   - **Cuidado:** não ponha `loading.tsx` acima de páginas com formulário de ação
     de servidor (`<form action={…}>` que revalida ou redireciona). No Next 16.2,
     a atualização depois da ação às vezes não chega à tela e o botão fica preso

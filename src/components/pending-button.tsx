@@ -6,6 +6,7 @@ import { LoaderCircle } from "lucide-react";
 import { ActionFormStatus } from "@/components/action-form";
 import { InlineWait, type InlineScene } from "@/components/garden-wait/garden-wait";
 import { inlineCaption } from "@/lib/assistant/garden-scenes";
+import { OWN_WAIT_ATTRIBUTE } from "@/components/loading-store";
 
 // O App Router usa o React que vem com o Next (next/dist/compiled/react-dom), em que atualizações de estado
 // dentro de um <form> pendente não reiniciam o useFormStatus.
@@ -62,7 +63,7 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   }, [pending]);
   return (
     <>
-      <button ref={buttonRef} type="submit" name={name} value={value} formNoValidate={formNoValidate} disabled={pending || disabled} aria-busy={pressed} className={`${className} disabled:cursor-wait disabled:opacity-70${pressed && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
+      <button ref={buttonRef} type="submit" name={name} value={value} formNoValidate={formNoValidate} disabled={pending || disabled} aria-busy={pressed} {...(wait ? { [OWN_WAIT_ATTRIBUTE]: "" } : {})} className={`${className} disabled:cursor-wait disabled:opacity-70${pressed && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
         {pressed && !wait ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
         {children}
       </button>

@@ -488,6 +488,13 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
 .nav-progress { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 3px; pointer-events: none; background: var(--brand); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: opacity 200ms ease; }
 .nav-progress[data-active="true"] { opacity: 1; animation: nav-progress 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards; }
 @keyframes nav-progress { from { transform: scaleX(0.06); } to { transform: scaleX(0.92); } }
+/* Aos 3 s sem a tela chegar: o aviso de conexão lenta, logo abaixo da barra. Fica no documento vazio
+   (a região viva já existe quando o texto chega) e só aparece com o texto. */
+.loading-note { position: fixed; top: 12px; left: 16px; right: 16px; z-index: 60; display: flex; width: fit-content; max-width: 36rem; margin-inline: auto; flex-wrap: wrap; align-items: center; column-gap: 8px; border-radius: 22px; padding: 0; font-size: 0.875rem; line-height: 1.4; color: var(--ink); transform: translateY(-6px); opacity: 0; pointer-events: none; }
+.loading-note[data-visivel="true"] { border: 1px solid var(--line); background: var(--paper-raised); padding: 6px 16px; box-shadow: 0 10px 24px -12px rgb(11 53 80 / 0.35); transform: none; opacity: 1; pointer-events: auto; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .loading-note { transition: opacity 200ms var(--ease-alpha), transform 200ms var(--ease-alpha); }
+}
 /* Carregando: o formato da tela que vai abrir, em cinza. */
 @layer components {
   .skeleton-line { display: block; height: 12px; border-radius: 999px; background: var(--signal-track); }
