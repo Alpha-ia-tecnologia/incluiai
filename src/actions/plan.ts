@@ -5,9 +5,10 @@ import { z } from "zod/v4";
 import type { ActionResult } from "@/lib/action-result";
 import { formField } from "@/lib/form-data";
 import { runAction, runFormAction } from "@/lib/server-action";
-import { addPlanObjective, closeStudentPlan, createStudentPlan, reviewStudentPlan, savePlanDocuments, setObjectiveStatus } from "@/lib/records";
+import { addPlanObjective, adjustPlanObjective, closeStudentPlan, createStudentPlan, reviewStudentPlan, savePlanDocuments, setObjectiveStatus } from "@/lib/records";
 import { planDocumentsFromForm } from "@/lib/plan-documents";
 import { planHref } from "@/lib/search-params";
+import { OBJECTIVE_FOLLOWERS } from "@/lib/scale";
 
 const newPlanForm = z.object({ initialSituation: formField.text(), reviewDate: formField.text(10) });
 
@@ -27,6 +28,7 @@ const objectiveForm = z.object({
   targetSupport: z.coerce.number().int().min(0).max(5).optional(),
   dimension: formField.text(40),
   bnccCode: formField.text(20),
+  followedBy: formField.choice(OBJECTIVE_FOLLOWERS, "Escolha quem acompanha o objetivo."),
 });
 
 export async function createObjective(studentId: string, planId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
@@ -44,7 +46,22 @@ export async function createObjective(studentId: string, planId: string, _previo
 export async function markObjectiveStatus(studentId: string, objectiveId: string, status: string): Promise<ActionResult> {
   return runAction(async (user) => {
     await setObjectiveStatus(user, studentId, objectiveId, status);
-    redirect(planHref(studentId, status === "alcancado" ? "alcancado" : "revisao", objectiveId));
+    redirect(planHref(studentId, status === "alcancado" ? "alcancado" : status === "ativo" ? "reativado" : "revisao", objectiveId));
+  });
+}
+
+const adjustForm = objectiveForm.omit({ deadlineWeeks: true }).extend({ dueDay: formField.text(10) });
+
+/** Ajustar o objetivo; vindo da revisão ("Ajustar e voltar a trabalhar"), ele volta a ser trabalhado. */
+export async function adjustObjective(studentId: string, objectiveId: string, reactivate: boolean, _previous: unknown, formData: FormData): Promise<ActionResult> {
+  return runFormAction(formData, adjustForm, async (user, data) => {
+    await adjustPlanObjective(user, studentId, objectiveId, {
+      ...data,
+      dimension: data.dimension || "comunicacao",
+      targetSupport: data.targetSupport ?? Math.max(0, data.currentSupport - 1),
+      reactivate,
+    });
+    redirect(planHref(studentId, "ajustado", objectiveId));
   });
 }
 

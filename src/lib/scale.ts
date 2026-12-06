@@ -114,6 +114,14 @@ export const OBJECTIVE_STATUS: Record<string, Term> = {
   em_revisao: { label: "Em revisão", tone: "mid" },
 };
 
+// Quem acompanha o objetivo do plano: o AEE, a sala comum ou os dois.
+export const OBJECTIVE_FOLLOWERS = ["aee", "sala_comum", "ambos"] as const;
+export const OBJECTIVE_FOLLOWER: Record<string, Term> = {
+  aee: { label: "AEE", tone: "teal" },
+  sala_comum: { label: "Sala comum", tone: "sky" },
+  ambos: { label: "AEE e sala comum", tone: "neutral" },
+};
+
 export const CONTEXTS: Record<string, Term & { long?: string }> = {
   sala_comum: { label: "Sala comum", tone: "sky" },
   aee: { label: "AEE", long: "Atendimento educacional especializado (AEE)", tone: "teal" },

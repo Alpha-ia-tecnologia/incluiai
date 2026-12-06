@@ -12,7 +12,8 @@ import { AUDIT_ACTION, auditEntry, recordChange } from "./audit";
 import { invalidateStudent } from "./invalidate";
 import { studentConsent } from "./consent";
 import { UserError } from "./user-error";
-import { OBJECTIVE_STATUS, type AeeSessionStatus } from "./scale";
+import { OBJECTIVE_FOLLOWERS, OBJECTIVE_STATUS, type AeeSessionStatus } from "./scale";
+import { dueFromWeeks, objectiveDueProblem, weeksUntil } from "./objective-deadline";
 import { LESSON_EDIT_DAYS, asksAttendance, canChangeLesson, lessonDate, lessonProblems, missedLesson, missingAnswers, type SavedLesson } from "./lesson-log";
 import { saveAeeSession } from "./aee-sessions";
 import { stepsFor } from "./support-steps";
@@ -262,9 +263,13 @@ type ObjectiveInput = {
   targetSupport: number;
   dimension: string;
   bnccCode?: string | null;
+  /** Quem acompanha: AEE, sala comum ou os dois (padrão). */
+  followedBy?: string;
 };
 
-const objectiveRow = (studentName: string, objective: ObjectiveInput) => ({
+const followedByOf = (value: string | undefined) => (OBJECTIVE_FOLLOWERS as readonly string[]).includes(value ?? "") ? value! : "ambos";
+
+const objectiveRow = (studentName: string, objective: ObjectiveInput, now: Date = new Date()) => ({
   action: objective.action,
   condition: objective.condition,
   criterion: objective.criterion,
@@ -274,6 +279,8 @@ const objectiveRow = (studentName: string, objective: ObjectiveInput) => ({
   dimension: objective.dimension,
   currentSupport: objective.currentSupport,
   targetSupport: objective.targetSupport,
+  followedBy: followedByOf(objective.followedBy),
+  dueAt: dueFromWeeks(objective.deadlineWeeks, now),
 });
 
 type NewPlan = {
@@ -344,6 +351,31 @@ export async function addPlanObjective(user: SessionUser, studentId: string, pla
   await recordChange(user, studentId, AUDIT_ACTION.created, "Objetivo do plano de ensino");
   invalidateStudent(studentId);
   return created.id;
+}
+
+/**
+ * Ajustar um objetivo do plano ativo: a frase, quem acompanha, até quando e os degraus de apoio.
+ * Com `reactivate`, o objetivo em revisão (ou alcançado) volta a ser trabalhado.
+ */
+export async function adjustPlanObjective(user: SessionUser, studentId: string, objectiveId: string, input: Omit<ObjectiveInput, "deadlineWeeks"> & { dueDay: string; reactivate: boolean }, now: Date = new Date()) {
+  const prisma = await db();
+  const student = await assertStudentTeam(user, studentId);
+  const objective = await prisma.objective.findFirst({ where: { id: objectiveId, plan: { studentId, status: "ativo" } } });
+  if (!objective) throw new UserError("Objetivo não encontrado no plano ativo deste estudante.", "not_found");
+  if (!input.action || !input.condition || !input.criterion) throw new UserError("Ação, condição e critério são obrigatórios para um objetivo observável.");
+  if (input.bnccCode && !validBnccCode(input.bnccCode)) throw new UserError("Código da BNCC não encontrado. Escolha a habilidade pela busca.");
+  const dueAt = dayFromInput(input.dueDay) ?? new Date(Number.NaN);
+  const dueProblem = objectiveDueProblem(dueAt, now);
+  if (dueProblem) throw new UserError(dueProblem, "invalid", [{ field: "dueDay", message: dueProblem }]);
+  const deadlineWeeks = weeksUntil(objective.createdAt, dueAt);
+  const status = input.reactivate ? "ativo" : objective.status;
+  await prisma.objective.update({
+    where: { id: objective.id },
+    data: { ...objectiveRow(student.name, { ...input, deadlineWeeks }, now), dueAt, status },
+  });
+  await recordChange(user, studentId, AUDIT_ACTION.edited, `Objetivo ajustado: ${input.action}`);
+  if (status !== objective.status) await recordChange(user, studentId, AUDIT_ACTION.changed, `Objetivo: ${OBJECTIVE_STATUS[status].label.toLowerCase()}`);
+  invalidateStudent(studentId);
 }
 
 // Planos anteriores à orientação do INEP não tinham autoria nem todo o conteúdo mínimo.

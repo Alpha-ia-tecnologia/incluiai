@@ -775,6 +775,78 @@ if (!ONLY_WAIT) {
     await coord.ctx.close();
   });
 
+  await section("plano: objetivo vivo (ajustar, voltar a trabalhar, quem e até quando)", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
+    const cardOf = (id) => page.evaluate((objectiveId) => {
+      const card = document.getElementById(`objetivo-${objectiveId}`);
+      if (!card) return null;
+      const buttons = [...card.querySelectorAll("a, button")].map((item) => item.textContent.replace(/\s+/g, " ").trim());
+      return { text: card.textContent, buttons, deadline: card.querySelector("[data-prazo]")?.textContent.trim() ?? "" };
+    }, id);
+    const objectiveId = await page.evaluate(() => [...document.querySelectorAll('[id^="objetivo-"]')].find((card) => card.textContent.includes("Ativo") && [...card.querySelectorAll("a")].some((link) => link.textContent.includes("Ajustar")))?.id.slice("objetivo-".length) ?? "");
+    check("objetivo vivo: o cartão ativo mostra quem acompanha, até quando e Ajustar", Boolean(objectiveId));
+    if (!objectiveId) { await ctx.close(); return; }
+    const before = await cardOf(objectiveId);
+    check("objetivo vivo: quem acompanha e o prazo no cartão", before.text.includes("Acompanha:") && /^(até \d{2}\/\d{2}|vence|venceu)/.test(before.deadline), JSON.stringify({ deadline: before.deadline }));
+    const createForm = await page.evaluate(() => {
+      const fieldset = [...document.querySelectorAll("#novo-objetivo fieldset")].find((item) => item.querySelector("legend")?.textContent.includes("Quem acompanha"));
+      return fieldset?.querySelector("input:checked")?.closest("label")?.textContent.trim() ?? "";
+    });
+    check("novo objetivo: pergunta quem acompanha, com AEE e sala comum marcado", createForm === "AEE e sala comum", createForm);
+
+    // Ajustar: o formulário abre preenchido; sem a data-limite, o aviso leva ao campo.
+    await page.click(`#objetivo-${objectiveId} a[href$="/ppi/objetivo/${objectiveId}"]`);
+    await page.waitForSelector("#dueDay");
+    const original = await page.$eval('input[type="hidden"][name="criterion"]', (input) => input.value);
+    const dueLimits = await page.$eval("#dueDay", (input) => ({ value: input.value, min: input.min }));
+    const today = brDay();
+    check("ajustar objetivo: abre com o critério e a data-limite de hoje, sem aceitar data passada", Boolean(original) && Boolean(dueLimits.value) && dueLimits.min === addDays(today, 1), JSON.stringify({ original, ...dueLimits }));
+    await page.$eval("#dueDay", (input) => { input.value = ""; });
+    await clickByText(page, "Salvar o ajuste");
+    await until(page, () => Boolean(document.querySelector('main [role="alert"] a[href="#dueDay"]')), { timeout: 15000 });
+    check("ajustar objetivo: sem a data-limite, o aviso volta ligado ao campo", (await textOf(page)).includes("Escolha até quando trabalhar o objetivo."));
+    await chooseOther(page, "Como saberemos que conseguiu", "4 de 5 tentativas na roda de conversa");
+    await page.click('label:has(#acompanha-aee)');
+    await page.$eval("#dueDay", (input, value) => { input.value = value; }, addDays(today, 10));
+    await clickByText(page, "Salvar o ajuste");
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "ajustado", { timeout: 20000 });
+    const adjusted = await cardOf(objectiveId);
+    check("ajustar objetivo: a frase muda, e o cartão diz quem acompanha e que vence em 10 dias",
+      adjusted.text.includes("Objetivo ajustado.") && adjusted.text.includes("4 de 5 tentativas na roda de conversa") && adjusted.text.includes("Acompanha: AEE") && !adjusted.text.includes("AEE e sala comum") && adjusted.deadline === "vence em 10 dias",
+      JSON.stringify({ deadline: adjusted.deadline }));
+
+    // Em revisão: o objetivo tem saída (ajustar e voltar, ou voltar como está).
+    await page.evaluate((id) => [...document.querySelectorAll(`#objetivo-${id} button`)].find((button) => button.textContent.includes("Marcar para revisão"))?.click(), objectiveId);
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "revisao", { timeout: 20000 });
+    const review = await cardOf(objectiveId);
+    check("em revisão: oferece ajustar e voltar, ou voltar a trabalhar, e não registra aula",
+      review.text.includes("Em revisão") && review.buttons.some((item) => item.startsWith("Ajustar e voltar a trabalhar")) && review.buttons.some((item) => item.startsWith("Voltar a trabalhar")) && !review.buttons.some((item) => item.startsWith("Registrar aula")) && review.deadline === "",
+      JSON.stringify(review.buttons));
+    await page.evaluate((id) => [...document.querySelectorAll(`#objetivo-${id} button`)].find((button) => button.textContent.trim().startsWith("Voltar a trabalhar"))?.click(), objectiveId);
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "reativado", { timeout: 20000 });
+    const back = await cardOf(objectiveId);
+    check("voltar a trabalhar: o objetivo fica ativo de novo, com Registrar aula", back.text.includes("Objetivo ativo de novo.") && back.text.includes("Ativo") && back.buttons.some((item) => item.startsWith("Registrar aula")), JSON.stringify(back.buttons));
+
+    // Ajustar e voltar a trabalhar: o critério volta ao de antes, e o objetivo sai da revisão.
+    await page.evaluate((id) => [...document.querySelectorAll(`#objetivo-${id} button`)].find((button) => button.textContent.includes("Marcar para revisão"))?.click(), objectiveId);
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "revisao", { timeout: 20000 });
+    await page.click(`#objetivo-${objectiveId} a[href*="/ppi/objetivo/${objectiveId}?voltar=1"]`);
+    await page.waitForSelector("#dueDay");
+    await chooseOther(page, "Como saberemos que conseguiu", original);
+    await page.click('label:has(#acompanha-ambos)');
+    await page.$eval("#dueDay", (input, value) => { input.value = value; }, addDays(today, 42));
+    await clickByText(page, "Salvar e voltar a trabalhar");
+    await until(page, () => new URLSearchParams(location.search).get("aviso") === "ajustado", { timeout: 20000 });
+    const restored = await cardOf(objectiveId);
+    check("ajustar e voltar a trabalhar: ativo, com o critério de antes e até a nova data",
+      restored.text.includes("Ativo") && !restored.text.includes("Em revisão") && restored.text.includes(original) && restored.text.includes("Acompanha: AEE e sala comum") && restored.deadline === `até ${isoToBr(addDays(today, 42)).slice(0, 5)}`,
+      JSON.stringify({ deadline: restored.deadline }));
+    check("objetivo vivo: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("registro de aula: objetivo em foco, papel da conta e erros juntos", async () => {
     const { ctx, page, errors } = await newSession();
     await login(page, "professor_aee");

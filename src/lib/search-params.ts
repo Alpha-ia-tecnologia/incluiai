@@ -34,10 +34,13 @@ export const profileSavedHref = (studentId: string) => withQuery(`/estudantes/${
 export const readProfileSaved = (query: SearchParams) => (/^\d+$/.test(param(query.salvo)) ? param(query.salvo) : null);
 
 // Aviso do plano depois de salvar; o de um objetivo leva a página até ele.
-const PLAN_NOTICES = ["salvo", "objetivo", "alcancado", "revisao", "encerrado", "descartada"] as const;
+const PLAN_NOTICES = ["salvo", "objetivo", "alcancado", "revisao", "encerrado", "descartada", "ajustado", "reativado"] as const;
 export type PlanNotice = (typeof PLAN_NOTICES)[number];
 export const planHref = (studentId: string, notice: PlanNotice, objectiveId?: string) =>
   withQuery(`/estudantes/${studentId}/ppi`, { aviso: notice, ...(objectiveId ? { objetivo: objectiveId } : {}) }, objectiveId ? `#objetivo-${objectiveId}` : "");
+/** Ajustar um objetivo; em revisão, `reactivate` faz o ajuste já voltar o objetivo ao trabalho. */
+export const objectiveAdjustHref = (studentId: string, objectiveId: string, { reactivate = false }: { reactivate?: boolean } = {}) =>
+  withQuery(`/estudantes/${studentId}/ppi/objetivo/${objectiveId}`, reactivate ? { voltar: "1" } : {});
 export function readPlanNotice(query: SearchParams): { notice: PlanNotice; objective: string | null } | null {
   const notice = PLAN_NOTICES.find((item) => item === param(query.aviso));
   return notice ? { notice, objective: param(query.objetivo) || null } : null;

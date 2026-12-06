@@ -234,8 +234,10 @@ test.describe("ficha do estudante", () => {
     heldMark.release();
     await page.waitForURL(/aviso=alcancado&objetivo=[^&#]+#objetivo-/);
     const objective = page.locator(`#objetivo-${new URL(page.url()).searchParams.get("objetivo")}`);
-    await expect(objective.getByRole("status")).toHaveText("Objetivo marcado como alcançado.");
-    await expect(objective.getByRole("status")).toBeFocused();
+    // O objetivo alcançado também tem "Voltar a trabalhar", com o anúncio do próprio envio: o aviso é o que tem o texto.
+    const notice = objective.getByRole("status").filter({ hasText: "Objetivo marcado como alcançado." });
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toBeFocused();
   });
 
   test("plano: encerrar espera e avisa que o plano foi para o histórico; descartar a proposta também avisa", async ({ page }) => {

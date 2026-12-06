@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECOVERY_CODE_USED_HREF, activitiesBatchHref, activityAdjustHref, activityNoticeHref, readActivityNotice, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
+  RECOVERY_CODE_USED_HREF, objectiveAdjustHref, activitiesBatchHref, activityAdjustHref, activityNoticeHref, readActivityNotice, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
   readActivitiesBatch, readAssessmentSuggestion, readCaseStudy, readCensusApplied, readDiaryNotice, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
 } from "./search-params.ts";
 
@@ -35,6 +35,10 @@ test("o endereço que a ação monta é o que a página lê", () => {
   assert.equal(marked.hash, "#objetivo-o9");
   assert.deepEqual(readPlanNotice(marked.query), { notice: "alcancado", objective: "o9" });
   assert.deepEqual(readPlanNotice(parse(planHref("e1", "objetivo", "o2")).query), { notice: "objetivo", objective: "o2" });
+  // Objetivo vivo: ajustar (e, em revisão, voltar a trabalhar junto) e voltar a trabalhar como está.
+  assert.equal(objectiveAdjustHref("e1", "o2"), "/estudantes/e1/ppi/objetivo/o2");
+  assert.equal(objectiveAdjustHref("e1", "o2", { reactivate: true }), "/estudantes/e1/ppi/objetivo/o2?voltar=1");
+  for (const notice of ["ajustado", "reativado"]) assert.deepEqual(readPlanNotice(parse(planHref("e1", notice, "o2")).query), { notice, objective: "o2" });
   // A sugestão da sondagem abre o formulário de objetivo do plano.
   const suggestion = parse(assessmentObjectiveHref("e1", "ma-01"));
   assert.deepEqual([suggestion.path, suggestion.hash], ["/estudantes/e1/ppi", "#novo-objetivo"]);

@@ -488,6 +488,8 @@ model Objective {
   currentSupport Int // 0-5
   targetSupport  Int // 0-5
   status         String   @default("ativo") // ativo | alcancado | em_revisao
+  followedBy     String   @default("ambos") // quem acompanha: aee | sala_comum | ambos
+  dueAt          DateTime? // data-limite; nos objetivos de antes dela, o início mais as semanas do prazo
   createdAt      DateTime @default(now())
 
   activities   Activity[]

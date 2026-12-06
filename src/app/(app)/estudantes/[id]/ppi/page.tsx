@@ -5,7 +5,10 @@ import { db } from "@/lib/prisma";
 import { createPlan, createObjective, markObjectiveStatus, reviewPlan, closePlan, updatePlanDocuments } from "@/actions/plan";
 import { activatePlanDraft, discardPlanDraft, generatePlanDraft } from "@/actions/plan-ai";
 import { addDays, brDay, formatDate, isPastDay } from "@/lib/dates";
-import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_STATUS, labelOf, toneOf } from "@/lib/scale";
+import { SUPPORT_LEVELS, DIMENSIONS, OBJECTIVE_FOLLOWER, OBJECTIVE_STATUS, labelOf, toneOf } from "@/lib/scale";
+import { objectiveDeadline } from "@/lib/objective-deadline";
+import { FollowedByField } from "@/components/followed-by-field";
+import { ACTION_ICONS } from "@/components/icons";
 import { buildObjectiveDescription } from "@/lib/objective";
 import { withoutSupportCodes } from "@/lib/without-codes";
 import { studentAI } from "@/lib/agents/capabilities";
@@ -22,7 +25,7 @@ import { PageHeader, Card, SectionTitle, Badge, StatusBadge, SupportPill, AIDisc
 import { PillLink } from "@/components/pill-link";
 import { PendingButton } from "@/components/pending-button";
 import { CreatedNotice } from "@/components/created-notice";
-import { readAssessmentSuggestion, readPlanNotice, type PlanNotice, type SearchParams } from "@/lib/search-params";
+import { objectiveAdjustHref, readAssessmentSuggestion, readPlanNotice, type PlanNotice, type SearchParams } from "@/lib/search-params";
 import { objectiveFromItem } from "@/lib/assessment";
 import { answersOf } from "@/lib/assessments";
 import { ActionForm } from "@/components/action-form";
@@ -61,6 +64,8 @@ const PLAN_NOTICE_TEXT: Record<PlanNotice, string> = {
   revisao: "Objetivo marcado para revisão.",
   encerrado: "Plano encerrado. Ele continua em Planos anteriores.",
   descartada: "Proposta descartada.",
+  ajustado: "Objetivo ajustado.",
+  reativado: "Objetivo ativo de novo.",
 };
 
 export const metadata: Metadata = { title: "Plano" };
@@ -371,16 +376,23 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         {plan.objectives.map((obj) => {
           const markDone = markObjectiveStatus.bind(null, id, obj.id, "alcancado");
           const markReview = markObjectiveStatus.bind(null, id, obj.id, "em_revisao");
+          const markActive = markObjectiveStatus.bind(null, id, obj.id, "ativo");
           const latest = latestSupport.get(obj.id);
           const tip = tips.get(obj.id);
+          const due = obj.status === "ativo" ? objectiveDeadline(obj, today) : null;
           return (
             <Card key={obj.id} id={`objetivo-${obj.id}`} className="scroll-mt-24">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <p className="max-w-xl text-sm leading-relaxed text-ink">{withoutSupportCodes(obj.description)}</p>
-                <Badge tone={toneOf(OBJECTIVE_STATUS, obj.status)}>{labelOf(OBJECTIVE_STATUS, obj.status)}</Badge>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge tone={toneOf(OBJECTIVE_STATUS, obj.status)}>{labelOf(OBJECTIVE_STATUS, obj.status)}</Badge>
+                  {/* Até quando, só enquanto o objetivo é trabalhado: perto em âmbar, vencido em coral. */}
+                  {due ? <span data-prazo><StatusBadge kind={DEADLINE_BADGE[due.state].kind}>{due.label}</StatusBadge></span> : null}
+                </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
                 <Badge>{DIMENSIONS[obj.dimension] ?? obj.dimension}</Badge>
+                <Badge tone={toneOf(OBJECTIVE_FOLLOWER, obj.followedBy)}>Acompanha: {labelOf(OBJECTIVE_FOLLOWER, obj.followedBy)}</Badge>
                 {obj.bnccCode ? <BnccTag code={obj.bnccCode} detail /> : null}
                 {latest ? null : (
                   <>
@@ -410,8 +422,25 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               {editable && obj.status === "ativo" ? (
                 <div className="mt-4 flex flex-wrap items-start gap-2">
                   <Link href={lessonLogHref(id, obj.id)} className={BUTTON_CLS.secondary}><NotebookPen size={16} aria-hidden /> Registrar aula<span className="sr-only">: {obj.action}</span></Link>
+                  <Link href={objectiveAdjustHref(id, obj.id)} className={BUTTON_CLS.quiet}><ACTION_ICONS.editar size={16} aria-hidden /> Ajustar<span className="sr-only"> o objetivo: {obj.action}</span></Link>
                   <ActionForm action={markDone}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando como alcançado…"><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</PendingButton></ActionForm>
                   <ActionForm action={markReview}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando para revisão…"><TriangleAlert size={16} aria-hidden className="text-amber" /> Marcar para revisão</PendingButton></ActionForm>
+                </div>
+              ) : null}
+              {/* Em revisão ou alcançado não é beco sem saída: ajustar e voltar, ou voltar como está. */}
+              {editable && obj.status === "em_revisao" ? (
+                <div className="mt-4 rounded-xl bg-paper p-4">
+                  <p className="mb-3 text-sm leading-relaxed text-ink">Ajuste o objetivo e volte a trabalhar com ele, ou volte como está.</p>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <Link href={objectiveAdjustHref(id, obj.id, { reactivate: true })} className={BUTTON_CLS.secondary}><ACTION_ICONS.editar size={16} aria-hidden /> Ajustar e voltar a trabalhar<span className="sr-only">: {obj.action}</span></Link>
+                    <ActionForm action={markActive}><PendingButton className={BUTTON_CLS.quiet} pendingText="Voltando a trabalhar…"><ACTION_ICONS.desfazer size={16} aria-hidden /> Voltar a trabalhar<span className="sr-only"> com o objetivo: {obj.action}</span></PendingButton></ActionForm>
+                    <ActionForm action={markDone}><PendingButton className={BUTTON_CLS.quiet} pendingText="Marcando como alcançado…"><CircleCheck size={16} aria-hidden className="text-green" /> Marcar como alcançado</PendingButton></ActionForm>
+                  </div>
+                </div>
+              ) : null}
+              {editable && obj.status === "alcancado" ? (
+                <div className="mt-4">
+                  <ActionForm action={markActive}><PendingButton className={BUTTON_CLS.quiet} pendingText="Voltando a trabalhar…"><ACTION_ICONS.desfazer size={16} aria-hidden /> Voltar a trabalhar<span className="sr-only"> com o objetivo: {obj.action}</span></PendingButton></ActionForm>
                 </div>
               ) : null}
               {notice?.objective === obj.id ? <CreatedNotice className="mt-4">{PLAN_NOTICE_TEXT[notice.notice]}</CreatedNotice> : null}
@@ -479,6 +508,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 {SUPPORT_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}
               </select>
             </div>
+            <FollowedByField className="sm:col-span-2" />
             <div className="sm:col-span-2">
               <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando o objetivo…"><Save size={16} aria-hidden /> Salvar objetivo no plano</PendingButton>
             </div>

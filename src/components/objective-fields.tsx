@@ -10,8 +10,9 @@ const dimensionOptions = Object.entries(DIMENSIONS).map(([value, label]) => ({ v
 const allActions = [...new Set(Object.values(ACTION_SUGGESTIONS).flat())];
 const SENTENCE = ["action", "condition", "criterion"] as const;
 
-// `defaults`: a sugestão da sondagem, com área, ação e habilidade da BNCC; a ação que não está na lista vem em "Outro".
-export function ObjectiveFields({ studentId, defaults }: { studentId: string; defaults?: { dimension: string; action: string; bnccCode: string } }) {
+// `defaults`: a sugestão da sondagem (área, ação e habilidade da BNCC) ou, ao ajustar, o objetivo inteiro;
+// o texto que não está na lista vem em "Outro".
+export function ObjectiveFields({ studentId, defaults }: { studentId: string; defaults?: { dimension: string; action: string; bnccCode: string; condition?: string; criterion?: string } }) {
   const [dimension, setDimension] = useState(defaults?.dimension ?? "comunicacao");
   const box = useRef<HTMLDivElement>(null);
   const actions = ACTION_SUGGESTIONS[dimension] ?? allActions;
@@ -38,8 +39,8 @@ export function ObjectiveFields({ studentId, defaults }: { studentId: string; de
           defaultValue={defaults?.bnccCode ? [defaults.bnccCode] : undefined}
         />
       </div>
-      <ChoiceField name="condition" label="Com qual apoio ou condição? *" options={CONDITION_SUGGESTIONS} required otherPlaceholder="Ex.: com apoio de um colega" />
-      <ChoiceField name="criterion" label="Como saberemos que conseguiu? *" options={CRITERION_SUGGESTIONS} required otherPlaceholder="Ex.: 3 de 4 tentativas" />
+      <ChoiceField name="condition" label="Com qual apoio ou condição? *" options={CONDITION_SUGGESTIONS} defaultValue={defaults?.condition} required otherPlaceholder="Ex.: com apoio de um colega" />
+      <ChoiceField name="criterion" label="Como saberemos que conseguiu? *" options={CRITERION_SUGGESTIONS} defaultValue={defaults?.criterion} required otherPlaceholder="Ex.: 3 de 4 tentativas" />
     </>
   );
 }
