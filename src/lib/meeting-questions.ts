@@ -5,6 +5,8 @@ const ALERT_QUESTION: Record<StudentAlert["kind"], string> = {
   sem_registro: "O que explica a ausência de registros recentes? Como retomar o acompanhamento?",
   tendencia: "O que mudou na rotina ou no contexto nas últimas aulas?",
   queda_participacao: "A queda de participação é situacional? Vale revisar o nível de apoio ou o interesse âncora?",
+  faltas_seguidas: "O que está impedindo o estudante de vir ao AEE? A família já foi ouvida sobre as faltas?",
+  sem_atendimento: "O horário do AEE ainda serve à família e à escola? Como retomar os atendimentos?",
 };
 
 export function meetingQuestions(input: {

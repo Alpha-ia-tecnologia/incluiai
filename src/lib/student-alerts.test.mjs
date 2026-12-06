@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALERTS, RECORD_GAP_DAYS, alertsFor } from "./student-alerts.ts";
+import { AEE_GAP_DAYS, ABSENCE_STREAK, ALERTS, RECORD_GAP_DAYS, alertsFor } from "./student-alerts.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -74,7 +74,44 @@ test("os avisos têm rótulo e vêm na ordem da tabela", () => {
     plans: [plan({ reviewDate: day(-2) })],
     entries: [entry(-40, "recusou"), entry(-39, "recusou"), entry(-38), entry(-30, "recusou")],
     trends: [{ objectiveId: "o1", trend: "atencao" }],
+    hasAee: true,
+    aeeSessions: [-30, -25, -18].map((offset) => ({ date: day(offset), status: "falta" })),
   });
   assert.deepEqual(all.map((alert) => alert.kind), Object.keys(ALERTS));
   for (const alert of all) assert.ok(ALERTS[alert.kind].label && ALERTS[alert.kind].tone === "alert");
+});
+
+const session = (offset, status = "realizado") => ({ date: day(offset), status });
+const aee = (sessions, fields = {}) => ({ plans: [plan()], entries: [entry(-2)], hasAee: true, aeeSessions: sessions, ...fields });
+
+test("AEE: três faltas seguidas viram aviso; cancelamento não conta nem interrompe a sequência", () => {
+  assert.equal(ABSENCE_STREAK, 3);
+  assert.deepEqual(kinds(aee([session(-9), session(-7, "falta"), session(-4, "falta")])), []);
+  const alerts = alertsFor({ now: NOW, ...aee([session(-12), session(-9, "falta"), session(-7, "cancelamento"), session(-4, "falta"), session(-2, "falta")]) });
+  assert.deepEqual(alerts.map((alert) => alert.kind), ["faltas_seguidas"]);
+  assert.equal(alerts[0].message, "Faltou às 3 últimas aulas do AEE.");
+  assert.equal(alerts[0].since.getTime(), day(-2).getTime());
+  assert.equal(ALERTS.faltas_seguidas.label, "3 faltas seguidas no AEE");
+});
+
+test("AEE: sem atendimento há 14 dias, contado da última aula realizada (falta e cancelamento não contam)", () => {
+  assert.equal(AEE_GAP_DAYS, 14);
+  assert.deepEqual(kinds(aee([session(-(AEE_GAP_DAYS - 1))])), []);
+  const [gap] = alertsFor({ now: NOW, ...aee([session(-20), session(-10, "cancelamento")]) });
+  assert.equal(gap.kind, "sem_atendimento");
+  assert.equal(gap.message, "Sem atendimento no AEE há 20 dias.");
+  assert.equal(gap.since.getTime(), day(-20).getTime());
+  assert.equal(ALERTS.sem_atendimento.label, `Sem atendimento no AEE há ${AEE_GAP_DAYS} dias ou mais`);
+});
+
+test("AEE: só faltas desde o início da frequência contam como sem atendimento", () => {
+  const alerts = alertsFor({ now: NOW, ...aee([session(-30, "falta"), session(-25, "falta"), session(-18, "falta")]) });
+  assert.deepEqual(alerts.map((alert) => alert.kind).sort(), ["faltas_seguidas", "sem_atendimento"]);
+  assert.equal(alerts.find((alert) => alert.kind === "sem_atendimento").message, "Sem atendimento no AEE há 30 dias.");
+});
+
+test("AEE: sem frequência registrada, ou estudante fora do AEE, não há aviso de atendimento", () => {
+  assert.deepEqual(kinds(aee([])), []);
+  assert.deepEqual(kinds(aee([session(-40, "falta"), session(-35, "falta"), session(-30, "falta")], { hasAee: false })), []);
+  assert.deepEqual(kinds({ plans: [plan()], entries: [entry(-2)] }), []);
 });

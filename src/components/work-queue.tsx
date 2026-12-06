@@ -9,6 +9,9 @@ import { AREA_ICONS, PART_ICONS } from "@/components/icons";
 // O que cada linha resolve: o botão à direita diz a ação, a linha inteira é o link.
 const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
   sem_registro: { label: "Registrar aula", icon: PART_ICONS.registro },
+  aee: { label: "Ver frequência", icon: PART_ICONS.atendimentos },
+  sondagem: { label: "Aplicar sondagem", icon: PART_ICONS.sondagem },
+  perfil: { label: "Revisar perfil", icon: PART_ICONS.comoAprende },
   revisao: { label: "Revisar plano", icon: PART_ICONS.plano },
   proposta: { label: "Revisar proposta", icon: PART_ICONS.plano },
   estudo: { label: "Continuar", icon: PART_ICONS.estudoDeCaso },

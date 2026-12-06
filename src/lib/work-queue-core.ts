@@ -3,11 +3,13 @@ import { plural } from "./format.ts";
 import { RECORD_GAP_DAYS, type StudentAlert } from "./student-alerts.ts";
 
 export const REVIEW_HORIZON_DAYS = 30;
+/** "Como aprende" sem revisão há este tanto de dias entra nas pendências. */
+export const PROFILE_REVIEW_DAYS = 90;
 export const QUEUE_VISIBLE = 6;
 
 export type QueueKind =
   | "aula" | "conquista" | "semana" | "orientacao" | "sugestao" | "proposta" | "novo"
-  | "revisao" | "sem_registro" | "evolucao" | "estudo";
+  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil";
 
 export type QueueItem = {
   key: string;
@@ -33,6 +35,10 @@ export type QueueStudent = {
   caseStudy: { status: string; updatedAt: Date } | null;
   hasPlan: boolean;
   hasRecord: boolean;
+  /** Quando a próxima sondagem deve ser aplicada (a última mais 12 semanas); sem sondagem, nada. */
+  reassessDue: Date | null;
+  /** Última revisão do perfil (Como aprende); sem perfil, nada. */
+  profileReviewedAt: Date | null;
 };
 
 type Dated = { studentId: string; date: Date };
@@ -71,6 +77,11 @@ const isNewStudent = (student: QueueStudent, since: Date) => student.createdAt >
 const isReviewDue = (student: QueueStudent, now: Date): student is QueueStudent & { reviewDate: Date } =>
   student.reviewDate !== null && daysBetween(brDay(now), brDay(student.reviewDate)) <= REVIEW_HORIZON_DAYS;
 const hasAlert = (student: QueueStudent, ...kinds: StudentAlert["kind"][]) => student.alerts.some((alert) => kinds.includes(alert.kind));
+const ATTENDANCE: ReadonlyArray<StudentAlert["kind"]> = ["faltas_seguidas", "sem_atendimento"];
+const isReassessDue = (student: QueueStudent, now: Date): student is QueueStudent & { reassessDue: Date } =>
+  student.reassessDue !== null && daysBetween(brDay(now), brDay(student.reassessDue)) <= 0;
+const isProfileOld = (student: QueueStudent, now: Date): student is QueueStudent & { profileReviewedAt: Date } =>
+  student.profileReviewedAt !== null && daysBetween(brDay(student.profileReviewedAt), brDay(now)) >= PROFILE_REVIEW_DAYS;
 
 export function buildQueue(facts: QueueFacts, options: { now: Date; nominal: boolean }): Queue {
   return options.nominal ? nominalQueue(facts, options.now) : networkQueue(facts, options.now);
@@ -127,6 +138,17 @@ function nominalQueue(facts: QueueFacts, now: Date): Queue {
     if (evolution) {
       push(due, item({ key: `evolucao-${id}`, kind: "evolucao", title: "Evolução pede atenção", detail: evolution.message, href: `/estudantes/${id}/linha-do-tempo`, date: evolution.since, crossed: true }, id));
     }
+    const attendance = student.alerts.filter((alert) => ATTENDANCE.includes(alert.kind));
+    if (attendance.length) {
+      const since = attendance.reduce((first, alert) => (alert.since < first ? alert.since : first), attendance[0].since);
+      push(due, item({ key: `aee-${id}`, kind: "aee", title: "Frequência no AEE pede atenção", detail: attendance.map((alert) => alert.message).join(" "), href: `/estudantes/${id}/atendimentos-aee`, date: since, crossed: true }, id));
+    }
+    if (isReassessDue(student, now)) {
+      push(due, item({ key: `sondagem-${id}`, kind: "sondagem", title: "Sondagem vencida", detail: `prevista para ${formatDateShort(student.reassessDue)}`, href: `/estudantes/${id}/sondagem`, date: student.reassessDue, crossed: true }, id));
+    }
+    if (isProfileOld(student, now)) {
+      push(due, item({ key: `perfil-${id}`, kind: "perfil", title: "Perfil sem revisão", detail: `revisto em ${formatDateShort(student.profileReviewedAt)}`, href: `/estudantes/${id}/perfil`, date: student.profileReviewedAt }, id));
+    }
     if (student.caseStudy?.status === "rascunho") {
       push(due, item({ key: `estudo-${id}`, kind: "estudo", title: "Estudo de caso em rascunho", detail: `editado em ${formatDateShort(student.caseStudy.updatedAt)}`, href: `/estudantes/${id}/estudo-de-caso`, date: student.caseStudy.updatedAt }, id));
     }
@@ -155,6 +177,7 @@ function networkQueue(facts: QueueFacts, now: Date): Queue {
       ...counted("revisoes-vencidas", "revisao", count((student) => hasAlert(student, "plano_vencido")), ["Plano com revisão vencida", "Planos com revisão vencida"], true),
       ...counted("sem-registro", "sem_registro", count((student) => hasAlert(student, "sem_registro")), [`Estudante sem registro há ${RECORD_GAP_DAYS} dias ou mais`, `Estudantes sem registro há ${RECORD_GAP_DAYS} dias ou mais`], true),
       ...counted("evolucao", "evolucao", count((student) => hasAlert(student, "tendencia", "queda_participacao")), ["Estudante com a evolução pedindo atenção", "Estudantes com a evolução pedindo atenção"], true),
+      ...counted("aee", "aee", count((student) => hasAlert(student, ...ATTENDANCE)), ["Estudante com a frequência no AEE pedindo atenção", "Estudantes com a frequência no AEE pedindo atenção"], true),
       ...counted("revisoes", "revisao", count((student) => isReviewDue(student, now) && !hasAlert(student, "plano_vencido")), [`Revisão de plano nos próximos ${REVIEW_HORIZON_DAYS} dias`, `Revisões de plano nos próximos ${REVIEW_HORIZON_DAYS} dias`]),
     ],
   };
@@ -166,8 +189,8 @@ function networkQueue(facts: QueueFacts, now: Date): Queue {
 const DECISIONS: ReadonlyArray<QueueKind> = ["sugestao", "proposta"];
 
 export const QUEUE_FILTERS = [
-  { key: "registro", label: "Registro", kinds: ["sem_registro"] },
-  { key: "plano", label: "Plano", kinds: ["revisao", "proposta", "estudo", "evolucao"] },
+  { key: "registro", label: "Registro", kinds: ["sem_registro", "aee"] },
+  { key: "plano", label: "Plano", kinds: ["revisao", "proposta", "estudo", "evolucao", "sondagem", "perfil"] },
   { key: "atividade", label: "Atividade", kinds: ["sugestao"] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; kinds: ReadonlyArray<QueueKind> }>;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number]["key"];
@@ -184,7 +207,9 @@ export function queueBadge(item: QueueItem, fresh: boolean): QueueBadge | null {
   if (item.count !== null) return null;
   const when = item.when ?? "";
   if (item.kind === "revisao") return item.crossed ? { kind: "late", label: `Venceu ${when}` } : { kind: "soon", label: `Vence ${when}` };
-  if (item.kind === "sem_registro") return { kind: "late", label: capitalized(when) };
+  if (item.kind === "sem_registro" || item.kind === "aee") return { kind: "late", label: capitalized(when) };
+  if (item.kind === "sondagem") return { kind: "late", label: `Venceu ${when}` };
+  if (item.kind === "perfil") return { kind: "todo", label: `Revisto ${when}` };
   if (item.kind === "evolucao") return { kind: "warn", label: capitalized(when) };
   if (item.kind === "estudo") return { kind: "doing", label: "Em andamento" };
   if (DECISIONS.includes(item.kind)) return fresh ? { kind: "info", label: "Nova" } : { kind: "todo", label: capitalized(when) };

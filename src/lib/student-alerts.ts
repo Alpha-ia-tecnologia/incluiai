@@ -3,10 +3,13 @@ import { plural } from "./format.ts";
 import type { Term, Trend } from "./scale.ts";
 
 export const RECORD_GAP_DAYS = 14;
+/** AEE: dias sem aula realizada e faltas seguidas que pedem atenção (o estudante pode estar deixando de vir). */
+export const AEE_GAP_DAYS = 14;
+export const ABSENCE_STREAK = 3;
 const REFUSAL_WINDOW = 6;
 const REFUSAL_MIN_RECORDS = 4;
 
-export type AlertKind = "plano_vencido" | "sem_registro" | "tendencia" | "queda_participacao";
+export type AlertKind = "plano_vencido" | "sem_registro" | "tendencia" | "queda_participacao" | "faltas_seguidas" | "sem_atendimento";
 
 export interface StudentAlert {
   kind: AlertKind;
@@ -19,12 +22,15 @@ export const ALERTS: Record<AlertKind, Term> = {
   sem_registro: { label: `Sem registro de aula há ${RECORD_GAP_DAYS} dias ou mais`, short: `Sem registro há ${RECORD_GAP_DAYS}+ dias`, tone: "alert" },
   tendencia: { label: "Evolução pede atenção", short: "Evolução", tone: "alert" },
   queda_participacao: { label: "Queda de participação", tone: "alert" },
+  faltas_seguidas: { label: `${ABSENCE_STREAK} faltas seguidas no AEE`, short: `${ABSENCE_STREAK} faltas seguidas`, tone: "alert" },
+  sem_atendimento: { label: `Sem atendimento no AEE há ${AEE_GAP_DAYS} dias ou mais`, short: `Sem AEE há ${AEE_GAP_DAYS}+ dias`, tone: "alert" },
 };
 
 export const PLAN_MISSING: Term = { label: "Sem plano individual ativo", short: "Sem plano", tone: "neutral" };
 
 type PlanLike = { status: string; reviewDate: Date; createdAt: Date; objectives: ReadonlyArray<{ status: string }> };
 type EntryLike = { date: Date; participation: string; objectiveId?: string | null };
+type SessionLike = { date: Date; status: string };
 export type ObjectiveTrend = { objectiveId: string; trend: Trend };
 
 const daysSince = (date: Date, now: Date) => daysBetween(brDay(date), brDay(now));
@@ -34,6 +40,9 @@ export function alertsFor(input: {
   plans: ReadonlyArray<PlanLike>;
   entries: ReadonlyArray<EntryLike>;
   trends?: ReadonlyArray<ObjectiveTrend>;
+  /** Frequência do AEE (realizado, falta, cancelamento); só vale para quem está no AEE. */
+  hasAee?: boolean;
+  aeeSessions?: ReadonlyArray<SessionLike>;
   now?: Date;
 }): StudentAlert[] {
   const now = input.now ?? new Date();
@@ -64,5 +73,25 @@ export function alertsFor(input: {
     alerts.push({ kind: "queda_participacao", message: `Recusou ${refusals} das ${recent.length} últimas aulas.`, since: lastEntry.date });
   }
 
+  alerts.push(...attendanceAlerts(input.hasAee ? input.aeeSessions ?? [] : [], now));
+  return alerts;
+}
+
+// Frequência do AEE: só depois que ela começou a ser registrada. Cancelamento (a aula não houve)
+// não conta como falta nem interrompe a sequência.
+function attendanceAlerts(input: ReadonlyArray<SessionLike>, now: Date): StudentAlert[] {
+  if (!input.length) return [];
+  const sessions = [...input].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const alerts: StudentAlert[] = [];
+  const held = sessions.filter((session) => session.status !== "cancelamento");
+  let streak = 0;
+  for (let index = held.length - 1; index >= 0 && held[index].status === "falta"; index--) streak++;
+  if (streak >= ABSENCE_STREAK) {
+    alerts.push({ kind: "faltas_seguidas", message: `Faltou às ${streak} últimas aulas do AEE.`, since: held[held.length - 1].date });
+  }
+  const lastHeld = held.findLast((session) => session.status === "realizado");
+  const clock = lastHeld?.date ?? sessions[0].date;
+  const gap = daysSince(clock, now);
+  if (gap >= AEE_GAP_DAYS) alerts.push({ kind: "sem_atendimento", message: `Sem atendimento no AEE há ${gap} dias.`, since: clock });
   return alerts;
 }

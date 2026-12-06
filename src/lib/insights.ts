@@ -18,7 +18,14 @@ export function objectiveTrend(objective: Objective, entries: DiaryEntry[]): Obj
 
 export { ALERTS, PLAN_MISSING, type StudentAlert } from "./student-alerts";
 
-export function studentAlerts(input: { plans: (Plan & { objectives: Objective[] })[]; entries: DiaryEntry[]; now?: Date }): StudentAlert[] {
+export function studentAlerts(input: {
+  plans: (Plan & { objectives: Objective[] })[];
+  entries: DiaryEntry[];
+  /** Frequência do AEE: faltas seguidas e dias sem atendimento. */
+  hasAee?: boolean;
+  aeeSessions?: ReadonlyArray<{ date: Date; status: string }>;
+  now?: Date;
+}): StudentAlert[] {
   const plan = input.plans.find((item) => item.status === "ativo");
   const trends = (plan?.objectives ?? []).filter((objective) => objective.status === "ativo").map((objective) => ({ objectiveId: objective.id, trend: objectiveTrend(objective, input.entries).trend }));
   return alertsFor({ ...input, trends });

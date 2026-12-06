@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REVIEW_HORIZON_DAYS, buildQueue, homeQueue, parseQueueFilter, queueSince, whenWords } from "./work-queue-core.ts";
+import { PROFILE_REVIEW_DAYS, REVIEW_HORIZON_DAYS, buildQueue, homeQueue, parseQueueFilter, queueSince, whenWords } from "./work-queue-core.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
-const student = (id, fields = {}) => ({ id, name: id, createdAt: day(-90), alerts: [], reviewDate: day(90), caseStudy: { status: "concluido", updatedAt: day(-80) }, hasPlan: true, hasRecord: true, ...fields });
+const student = (id, fields = {}) => ({ id, name: id, createdAt: day(-90), alerts: [], reviewDate: day(90), caseStudy: { status: "concluido", updatedAt: day(-80) }, hasPlan: true, hasRecord: true, reassessDue: null, profileReviewedAt: day(-30), ...fields });
 const facts = (fields = {}) => ({ students: [], records: [], familyNotes: [], checkIns: [], guidance: [], suggestions: [], planDrafts: [], ...fields });
 const queue = (input, nominal = true) => buildQueue(facts(input), { now: NOW, nominal });
 const kinds = (items) => items.map((item) => `${item.kind}:${item.subject ?? item.count}`);
@@ -151,4 +151,51 @@ test("início sem nomes: a linha mostra o número, sem etiqueta de situação", 
   const home = homeQueue(queue({ students: [student("Ravi", { reviewDate: day(-2), alerts: [{ kind: "plano_vencido", since: day(-2), message: "" }] })] }, false));
   assert.equal(home.pending[0].count, 1);
   assert.equal(home.pending[0].badge, null);
+});
+
+test("AEE: faltas seguidas e falta de atendimento viram um item, com a frase do aviso, no filtro Registro", () => {
+  const absences = { kind: "faltas_seguidas", message: "Faltou às 3 últimas aulas do AEE.", since: day(-2) };
+  const gap = { kind: "sem_atendimento", message: "Sem atendimento no AEE há 20 dias.", since: day(-20) };
+  const { due } = queue({ students: [student("Dante", { alerts: [absences, gap] }), student("Ravi")] });
+  assert.deepEqual(kinds(due), ["aee:Dante"]);
+  assert.equal(due[0].title, "Frequência no AEE pede atenção");
+  assert.equal(due[0].detail, "Faltou às 3 últimas aulas do AEE. Sem atendimento no AEE há 20 dias.");
+  assert.equal(due[0].href, "/estudantes/Dante/atendimentos-aee");
+  assert.equal(due[0].crossed, true);
+  const home = homeQueue(queue({ students: [student("Dante", { alerts: [absences] })] }), "registro");
+  assert.deepEqual(home.pending.map((row) => [row.kind, row.badge.kind]), [["aee", "late"]]);
+});
+
+test("sondagem vencida e perfil sem revisão há 90 dias entram nas pendências, no filtro Plano", () => {
+  assert.equal(PROFILE_REVIEW_DAYS, 90);
+  const { due } = queue({
+    students: [
+      student("Dante", { reassessDue: day(-5) }),
+      student("Ravi", { reassessDue: day(10) }),
+      student("Lívia", { profileReviewedAt: day(-(PROFILE_REVIEW_DAYS + 30)) }),
+      student("Ana", { profileReviewedAt: day(-(PROFILE_REVIEW_DAYS - 1)) }),
+      student("Bia", { profileReviewedAt: null }),
+    ],
+  });
+  assert.deepEqual(kinds(due).sort(), ["perfil:Lívia", "sondagem:Dante"]);
+  const assessment = due.find((item) => item.kind === "sondagem");
+  assert.equal(assessment.title, "Sondagem vencida");
+  assert.equal(assessment.href, "/estudantes/Dante/sondagem");
+  assert.equal(assessment.crossed, true);
+  const profile = due.find((item) => item.kind === "perfil");
+  assert.equal(profile.title, "Perfil sem revisão");
+  assert.equal(profile.href, "/estudantes/Lívia/perfil");
+  assert.equal(profile.crossed, false);
+  const home = homeQueue(queue({ students: [student("Dante", { reassessDue: day(-5) }), student("Lívia", { profileReviewedAt: day(-120) })] }), "plano");
+  assert.deepEqual(home.pending.map((row) => [row.kind, row.badge.kind, row.badge.label]), [["sondagem", "late", "Venceu há 5 dias"], ["perfil", "todo", "Revisto há 4 meses"]]);
+});
+
+test("sem nomes (Secretaria): faltas e falta de atendimento no AEE contadas, ligadas ao Painel", () => {
+  const absences = { kind: "faltas_seguidas", message: "", since: day(-2) };
+  const { due } = queue({ students: [student("A", { alerts: [absences] }), student("B", { alerts: [{ kind: "sem_atendimento", message: "", since: day(-20) }] }), student("C", { alerts: [absences] })] }, false);
+  const row = due.find((item) => item.key === "aee");
+  assert.equal(row.count, 3);
+  assert.equal(row.title, "Estudantes com a frequência no AEE pedindo atenção");
+  assert.equal(row.href, "/painel#atencao");
+  assert.equal(row.crossed, true);
 });

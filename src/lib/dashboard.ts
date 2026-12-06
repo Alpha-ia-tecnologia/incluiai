@@ -136,6 +136,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
         reports: { where: { status: "validado" }, select: { validatedAt: true } },
         assessments: { orderBy: { appliedAt: "asc" }, select: { appliedAt: true, answers: true } },
         diaryEntries: { orderBy: { date: "asc" } },
+        aeeSessions: { orderBy: { date: "desc" }, take: 20, select: { date: true, status: true } },
         activities: { select: { status: true, source: true, context: true, createdAt: true, rejectReason: true, adjustedAt: true } },
         familyNotes: { select: { date: true } },
         intersectorReports: { select: { createdAt: true } },
@@ -182,7 +183,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
   const studentsWithRecord = count((student) => student.diaryEntries.some((entry) => inPeriod(entry.date)));
   const participation = countBy(periodEntries, (entry) => entry.participation);
 
-  const alertsByStudent = students.map((student) => ({ student, alerts: studentAlerts({ plans: student.plans, entries: student.diaryEntries, now }) }));
+  const alertsByStudent = students.map((student) => ({ student, alerts: studentAlerts({ plans: student.plans, entries: student.diaryEntries, hasAee: student.hasAEE, aeeSessions: student.aeeSessions, now }) }));
   const reviewLimit = new Date(now.getTime() + REVIEW_HORIZON_DAYS * DAY_MS);
 
   const facts = students.map((student) => journeyFacts(student));

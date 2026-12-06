@@ -2662,6 +2662,44 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("alertas: três faltas seguidas no AEE viram pendência e aviso", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    const raviHref = await studentHref(page, DEMO_STUDENTS.ravi.name);
+    const attendanceHref = `${raviHref}/atendimentos-aee`;
+    // Hoje, ontem e anteontem: os três dias mais recentes, um atendimento por dia.
+    for (const back of [2, 1, 0]) {
+      await page.goto(`${BASE}${raviHref}/diario`, { waitUntil: "networkidle2" });
+      if (back === 1) await page.click("label:has(#dia-ontem)");
+      if (back === 2) {
+        await page.click("label:has(#dia-outro)");
+        await appears(page, "#lessonDay", 5000);
+        await page.$eval("#lessonDay", (input, value) => { input.value = value; input.dispatchEvent(new Event("change", { bubbles: true })); }, addDays(brDay(), -2));
+      }
+      await page.click("label:has(#atendimento-falta)");
+      await appears(page, "#attendanceReason", 5000);
+      await page.type("#attendanceReason", "A família avisou que o estudante não viria.");
+      await clickByText(page, "Registrar a falta");
+      if (!(await until(page, () => document.querySelector("#registro-salvo")?.textContent === "Falta registrada", { timeout: 20000 }))) check(`alertas: falta de ${back} dia(s) atrás registrada`, false);
+    }
+
+    await page.goto(`${BASE}/?pendencias=registro`, { waitUntil: "networkidle2" });
+    const row = await page.evaluate((href) => [...document.querySelectorAll('a[data-queue-kind="aee"]')].find((link) => link.getAttribute("href") === href)?.textContent ?? "", attendanceHref);
+    check("início: três faltas seguidas no AEE viram pendência no filtro Registro, com a frase do aviso",
+      row.includes("Frequência no AEE pede atenção") && /Faltou às \d+ últimas aulas do AEE\./.test(row), row.slice(0, 200));
+
+    await page.goto(`${BASE}${raviHref}`, { waitUntil: "networkidle2" });
+    const summary = await page.evaluate((href) => ({ text: document.querySelector("main")?.innerText ?? "", link: Boolean(document.querySelector(`main a[href="${href}"]`)) }), attendanceHref);
+    check("resumo: o aviso das faltas leva à frequência do AEE", /Faltou às \d+ últimas aulas do AEE\./.test(summary.text) && summary.link, summary.text.slice(0, 200));
+
+    await page.goto(`${BASE}/painel`, { waitUntil: "networkidle2" });
+    const flagged = await page.evaluate(() => [...document.querySelectorAll("#atencao li")].map((item) => item.textContent));
+    check("painel: as faltas seguidas no AEE põem o estudante entre os que precisam de ajuda",
+      flagged.some((text) => text.includes(RAVI_FIRST) && text.includes("3 faltas seguidas")), JSON.stringify(flagged).slice(0, 300));
+    check("alertas: sem erros de cliente", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
   await section("avisos", async () => {
     const NOTE = `Foi ao parque com o avô (${Date.now()}).`;
     const family = await newSession();

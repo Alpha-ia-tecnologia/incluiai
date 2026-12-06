@@ -38,6 +38,8 @@ const ALERT_ACTIONS: Record<AlertKind, { label: string; href: (id: string) => st
   plano_vencido: { label: "Revisar plano", href: (id) => `/estudantes/${id}/ppi`, icon: PART_ICONS.plano },
   tendencia: { label: "Ver evolução", href: (id) => `/estudantes/${id}/linha-do-tempo`, icon: PART_ICONS.evolucao },
   queda_participacao: { label: "Ver registros", href: (id) => `/estudantes/${id}/diario`, icon: PART_ICONS.registro },
+  faltas_seguidas: { label: "Ver frequência", href: (id) => `/estudantes/${id}/atendimentos-aee`, icon: PART_ICONS.atendimentos },
+  sem_atendimento: { label: "Ver frequência", href: (id) => `/estudantes/${id}/atendimentos-aee`, icon: PART_ICONS.atendimentos },
 };
 
 // O Resumo é a página do mesmo nível do layout da ficha, onde o modelo de título não vale.
@@ -56,6 +58,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
       profile: true,
       plans: { include: { objectives: true }, orderBy: { createdAt: "desc" } },
       diaryEntries: { orderBy: { date: "asc" } },
+      aeeSessions: { orderBy: { date: "desc" }, take: 20, select: { date: true, status: true } },
       familyNotes: { orderBy: { date: "desc" }, take: 3 },
       intersectorReports: { orderBy: { createdAt: "desc" }, take: 1 },
       caseStudy: { select: { status: true, content: true } },
@@ -76,7 +79,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
 
   const activePlan = student.plans.find((p) => p.status === "ativo");
   const objectives = activePlan?.objectives.filter((o) => o.status === "ativo") ?? [];
-  const alerts = studentAlerts({ plans: student.plans, entries: student.diaryEntries })
+  const alerts = studentAlerts({ plans: student.plans, entries: student.diaryEntries, hasAee: student.hasAEE, aeeSessions: student.aeeSessions })
     .filter((alert) => alert.kind !== "sem_registro" || Boolean(activePlan) || student.diaryEntries.length > 0);
   const census = censusReference(caseStudy, Boolean(activePlan));
   const worked = strategiesThatWorked(student.diaryEntries);
