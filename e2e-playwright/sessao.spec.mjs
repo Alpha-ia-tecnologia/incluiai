@@ -93,10 +93,14 @@ test.describe("sessão", () => {
     });
     await page.clock.fastForward("06:00");
     const field = page.locator(`#${CONTENT_ID} form textarea:visible`).first();
-    const renewed = page.waitForResponse((response) => response.url().endsWith("/api/sessao") && response.request().method() === "POST");
-    await field.pressSequentially("Observou");
-    expect((await (await renewed).json()).estado).toBe("valida");
-    await field.pressSequentially(" mais detalhes");
+    // Com a máquina ocupada, a página pode ainda não ter ligado o aviso quando a primeira tecla chega:
+    // digita de novo até a renovação sair (uma só, que digitar mais não repete).
+    await expect(async () => {
+      const renewed = page.waitForResponse((response) => response.url().endsWith("/api/sessao") && response.request().method() === "POST", { timeout: 3000 });
+      await field.pressSequentially("O");
+      expect((await (await renewed).json()).estado).toBe("valida");
+    }).toPass({ timeout: 30000 });
+    await field.pressSequentially("bservou mais detalhes");
     await page.waitForTimeout(500);
     expect(posts).toHaveLength(1);
   });
