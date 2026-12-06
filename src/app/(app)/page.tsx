@@ -12,7 +12,7 @@ import { landingFor } from "@/lib/policy";
 import { can, isLinkedRole } from "@/lib/roles";
 import { loadWorkQueue } from "@/lib/work-queue";
 import { homeQueue, parseQueueFilter } from "@/lib/work-queue-core";
-import { loadJourney } from "@/lib/user-journey";
+import { loadJourney, recordJourneyMark } from "@/lib/user-journey";
 import { JourneyFirstSteps, JourneyWelcome } from "@/components/journey-ui";
 import { firstName } from "@/lib/format";
 import { CALENDAR_THEMES, relativeLabel, upcomingEvents } from "@/lib/commemorative-dates";
@@ -31,6 +31,8 @@ export default async function SchoolDashboard({ searchParams }: { searchParams: 
   }
   if (landingFor(user) !== "/") redirect(landingFor(user));
   const prisma = await db();
+  // A primeira visita ao Início marca o primeiro dia: as boas-vindas ficam só nele.
+  await recordJourneyMark(user.id, "inicio");
   const [journey, { queue, students }, school] = await Promise.all([
     loadJourney(user),
     loadWorkQueue(user),
@@ -44,7 +46,7 @@ export default async function SchoolDashboard({ searchParams }: { searchParams: 
   const nominal = can(user.role, "seeNames");
   const filter = parseQueueFilter(param(query.pendencias));
   const home = homeQueue(queue, filter);
-  const welcoming = !journey.welcomed;
+  const welcoming = journey.welcoming;
   const actions = managing ? (
     <>
       <ButtonLink href="/estudantes?acao=acompanhar" variant="quiet" icon={AREA_ICONS.estudantes}>Consultar um estudante</ButtonLink>

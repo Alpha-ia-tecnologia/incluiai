@@ -77,7 +77,7 @@ export default async function TherapistPage({ searchParams }: { searchParams: Pr
         title="Orientações para a escola"
         lede="Você vê só o perfil funcional e as orientações que enviou. Os registros clínicos ficam no sistema de saúde."
       />
-      {journey.welcomed ? <JourneyProgress journey={journey} layout="strip" /> : <JourneyWelcome journey={journey} />}
+      {journey.welcoming ? <JourneyWelcome journey={journey} /> : <JourneyProgress journey={journey} layout="strip" />}
       {switcher}
 
       <section aria-label="Suas orientações" className="mb-6">

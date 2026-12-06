@@ -30,27 +30,29 @@ export function JourneyBar({ journey }: { journey: Journey }) {
   );
 }
 
+// Só no primeiro dia (showsWelcome). No celular, curtas: sem o parágrafo (a barra de capítulos e o
+// "Próximo" já dizem o caminho) e com menos espaço, para as Pendências ficarem na primeira tela.
 export function JourneyWelcome({ journey, hero = false }: { journey: Journey; hero?: boolean }) {
   const next = journey.current;
   const total = journey.chapters.length;
   return (
-    <section aria-labelledby="boas-vindas-titulo" className={`mb-7 overflow-hidden rounded-3xl p-5 sm:p-7 print:hidden ${hero ? "surface-navy" : "border border-line bg-paper-raised"}`}>
+    <section aria-labelledby="boas-vindas-titulo" className={`mb-5 overflow-hidden rounded-3xl p-5 sm:mb-7 sm:p-7 print:hidden ${hero ? "surface-navy" : "border border-line bg-paper-raised"}`}>
       <div className="flex items-start gap-5">
         <div className="min-w-0 flex-1">
           <h2 id="boas-vindas-titulo" className="font-display text-2xl font-medium leading-tight tracking-tight sm:text-3xl text-surface-ink">{journey.welcome.headline}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-surface-ink-soft sm:text-base">{journey.welcome.text}</p>
+          <p className="mt-2 hidden max-w-2xl text-sm leading-relaxed text-surface-ink-soft sm:block sm:text-base">{journey.welcome.text}</p>
           {total ? (
-            <div className="mt-5 max-w-md">
+            <div className="mt-4 max-w-md sm:mt-5">
               <div className="flex gap-1" aria-hidden>
                 {journey.chapters.map((chapter) => (
                   <span key={chapter.key} className={`h-1.5 flex-1 rounded-full ${chapter.done ? "bg-action" : chapter === next ? "bg-action/45" : "bg-surface-line"}`} />
                 ))}
               </div>
               <p className="mt-2 text-sm text-surface-ink-soft">{journey.completed} de {total} capítulos concluídos</p>
-              {next ? <p className="mt-3 text-base font-medium leading-snug text-surface-ink">Próximo: {next.title}</p> : null}
+              {next ? <p className="mt-2 text-base font-medium leading-snug text-surface-ink sm:mt-3">Próximo: {next.title}</p> : null}
             </div>
           ) : null}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
             {total ? (
               <ActionForm action={startJourney.bind(null, next?.action.href ?? "/jornada")}>
                 <PendingButton className="task-action" pendingText="Abrindo o capítulo...">{next ? next.action.label : "Ver minha jornada"} <ArrowRight size={16} aria-hidden /></PendingButton>

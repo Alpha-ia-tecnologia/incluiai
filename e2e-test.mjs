@@ -159,6 +159,39 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("boas-vindas: só no primeiro dia, curtas no celular", async () => {
+    // O banco dos testes é novo: hoje é o primeiro dia de todo mundo, e as boas-vindas aparecem.
+    // Do dia seguinte em diante elas somem sozinhas (a regra está em journey-welcome.test.mjs).
+    const phone = { width: 390, height: 844, isMobile: true, hasTouch: true };
+    const measure = (page) => page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+      const welcome = box('[aria-labelledby="boas-vindas-titulo"]');
+      return { welcome: welcome ? Math.round(welcome.height) : null, filter: box('nav[aria-label="Filtrar pendências"]')?.bottom ?? null, bar: box('nav[aria-label="Navegação no celular"]')?.top ?? null };
+    });
+    const teacher = await newSession();
+    await teacher.page.setViewport(phone);
+    await login(teacher.page, "professor_sala");
+    await teacher.page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
+    await settle(teacher.page);
+    const home = await measure(teacher.page);
+    check("boas-vindas: aparecem no primeiro dia (Início)", home.welcome !== null, JSON.stringify(home));
+    check("boas-vindas no celular: até 300 px (Início)", home.welcome !== null && home.welcome <= 300, JSON.stringify(home));
+    check("boas-vindas no celular: as Pendências e o filtro ficam acima da barra de baixo", home.filter !== null && home.bar !== null && home.filter <= home.bar, JSON.stringify(home));
+    check("boas-vindas (Início): sem erros de cliente", teacher.errors.length === 0, teacher.errors.join("; "));
+    await teacher.ctx.close();
+
+    const therapist = await newSession();
+    await therapist.page.setViewport(phone);
+    await login(therapist.page, "terapeuta");
+    await therapist.page.goto(`${BASE}/terapeuta`, { waitUntil: "networkidle2" });
+    await settle(therapist.page);
+    const own = await measure(therapist.page);
+    check("boas-vindas: aparecem no primeiro dia (terapeuta)", own.welcome !== null, JSON.stringify(own));
+    check("boas-vindas no celular: até 300 px (terapeuta)", own.welcome !== null && own.welcome <= 300, JSON.stringify(own));
+    check("boas-vindas (terapeuta): sem erros de cliente", therapist.errors.length === 0, therapist.errors.join("; "));
+    await therapist.ctx.close();
+  });
+
   await section("painel: visão geral em três perguntas e abas que trocam de vista", async () => {
     const { ctx, page, errors } = await newSession();
     await page.setViewport({ width: 1280, height: 900 });

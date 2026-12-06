@@ -14,8 +14,9 @@ import { withoutSupportCodes } from "./without-codes";
 import { upcomingEvents } from "./commemorative-dates";
 import type { CharacterVariant } from "./characters";
 import type { TrendReason } from "./support-trend";
+import { showsWelcome } from "./journey-welcome";
 
-export type JourneyMarkKey = "boas_vindas" | "painel" | "recursos" | "calendario" | "cadastros" | "familia_inicio" | "terapeuta_inicio";
+export type JourneyMarkKey = "boas_vindas" | "inicio" | "painel" | "recursos" | "calendario" | "cadastros" | "familia_inicio" | "terapeuta_inicio";
 
 export type ChapterStatus = "concluido" | "agora" | "pendente" | "em_seguida" | "aguardando";
 export type ChapterTone = "rose" | "sky" | "peach" | "teal" | "sage" | "lilac";
@@ -59,7 +60,11 @@ export type Journey = {
   quote: { text: string; source: string } | null;
   milestones: Milestone[];
   welcomed: boolean;
+  /** Mostrar as boas-vindas agora: só no primeiro dia de uso (showsWelcome). */
+  welcoming: boolean;
 };
+
+type JourneyCore = Omit<Journey, "welcoming">;
 
 type ChapterInput = Omit<Chapter, "status" | "progress" | "date" | "evidence" | "waiting"> & Partial<Pick<Chapter, "progress" | "date" | "evidence" | "waiting">>;
 
@@ -95,7 +100,7 @@ function withStatus(chapters: ChapterInput[], preferred?: string): Chapter[] {
   }));
 }
 
-function finish(journey: Omit<Journey, "current" | "completed">): Journey {
+function finish(journey: Omit<JourneyCore, "current" | "completed">): JourneyCore {
   return {
     ...journey,
     current: journey.chapters.find((chapter) => chapter.status === "agora") ?? null,
@@ -108,16 +113,22 @@ const ratio = (done: number, total: number) => ({ done, total });
 export async function loadJourney(user: SessionUser, options: { studentId?: unknown } = {}): Promise<Journey> {
   const prisma = await db();
   const marks = new Map((await prisma.journeyMark.findMany({ where: { userId: user.id } })).map((mark) => [mark.key, mark.createdAt]));
-  return JOURNEYS[roleGroup(user.role)](user, marks, typeof options.studentId === "string" ? options.studentId : undefined);
+  const group = roleGroup(user.role);
+  const journey = await JOURNEYS[group](user, marks, typeof options.studentId === "string" ? options.studentId : undefined);
+  const firstSeen = marks.get(FIRST_VISIT[group] ?? "inicio") ?? null;
+  return { ...journey, welcoming: showsWelcome({ welcomed: journey.welcomed, completed: journey.completed, total: journey.chapters.length, firstSeen, now: new Date() }) };
 }
+
+// A página onde cada um chega, cuja primeira visita conta o primeiro dia (as outras usam o Início).
+const FIRST_VISIT: Partial<Record<Group, JourneyMarkKey>> = { terapeuta: "terapeuta_inicio", familia: "familia_inicio" };
 
 type Marks = Map<string, Date>;
 
-const JOURNEYS: Record<Group, (user: SessionUser, marks: Marks, requestedId?: string) => Promise<Journey>> = {
+const JOURNEYS: Record<Group, (user: SessionUser, marks: Marks, requestedId?: string) => Promise<JourneyCore>> = {
   professor: teacherJourney, escola: schoolJourney, rede: networkJourney, familia: familyJourney, terapeuta: therapistJourney, plataforma: teacherJourney,
 };
 
-async function teacherJourney(user: SessionUser, marks: Marks, requestedId?: string): Promise<Journey> {
+async function teacherJourney(user: SessionUser, marks: Marks, requestedId?: string): Promise<JourneyCore> {
   const prisma = await db();
   const aee = teachingContext(user.role) === "aee";
   const students = await prisma.student.findMany({
@@ -301,7 +312,7 @@ async function teamMilestones(ids: string[]): Promise<Milestone[]> {
   ];
 }
 
-async function schoolJourney(user: SessionUser, marks: Marks): Promise<Journey> {
+async function schoolJourney(user: SessionUser, marks: Marks): Promise<JourneyCore> {
   const prisma = await db();
   const now = new Date();
   const where = { status: "ativo", ...studentScopeWhere(user) };
@@ -399,7 +410,7 @@ async function schoolJourney(user: SessionUser, marks: Marks): Promise<Journey> 
   });
 }
 
-async function networkJourney(user: SessionUser, marks: Marks): Promise<Journey> {
+async function networkJourney(user: SessionUser, marks: Marks): Promise<JourneyCore> {
   const prisma = await db();
   const [schools, students, resources] = await Promise.all([
     prisma.school.findMany({ select: { id: true, _count: { select: { classes: true } } } }),
@@ -491,7 +502,7 @@ async function networkJourney(user: SessionUser, marks: Marks): Promise<Journey>
   });
 }
 
-async function familyJourney(user: SessionUser, marks: Marks): Promise<Journey> {
+async function familyJourney(user: SessionUser, marks: Marks): Promise<JourneyCore> {
   const prisma = await db();
   const welcomed = marks.has("boas_vindas");
   if (!user.studentIds.length) {
@@ -574,7 +585,7 @@ async function familyJourney(user: SessionUser, marks: Marks): Promise<Journey> 
   });
 }
 
-async function therapistJourney(user: SessionUser, marks: Marks): Promise<Journey> {
+async function therapistJourney(user: SessionUser, marks: Marks): Promise<JourneyCore> {
   const prisma = await db();
   const welcomed = marks.has("boas_vindas");
   if (!user.studentIds.length) {

@@ -296,7 +296,7 @@ model JourneyMark {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  key       String // boas_vindas | painel | recursos | calendario | cadastros | familia_inicio | terapeuta_inicio
+  key       String // boas_vindas | inicio | painel | recursos | calendario | cadastros | familia_inicio | terapeuta_inicio
   createdAt DateTime @default(now())
 
   @@unique([userId, key])
