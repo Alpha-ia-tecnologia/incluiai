@@ -10,8 +10,9 @@ const dimensionOptions = Object.entries(DIMENSIONS).map(([value, label]) => ({ v
 const allActions = [...new Set(Object.values(ACTION_SUGGESTIONS).flat())];
 const SENTENCE = ["action", "condition", "criterion"] as const;
 
-export function ObjectiveFields({ studentId }: { studentId: string }) {
-  const [dimension, setDimension] = useState("comunicacao");
+// `defaults`: a sugestão da sondagem, com área, ação e habilidade da BNCC; a ação que não está na lista vem em "Outro".
+export function ObjectiveFields({ studentId, defaults }: { studentId: string; defaults?: { dimension: string; action: string; bnccCode: string } }) {
+  const [dimension, setDimension] = useState(defaults?.dimension ?? "comunicacao");
   const box = useRef<HTMLDivElement>(null);
   const actions = ACTION_SUGGESTIONS[dimension] ?? allActions;
   const objectiveText = () => {
@@ -22,9 +23,9 @@ export function ObjectiveFields({ studentId }: { studentId: string }) {
   };
   return (
     <>
-      <ChoiceField name="dimension" label="Área de desenvolvimento *" options={dimensionOptions} defaultValue="comunicacao" required onValueChange={setDimension} />
+      <ChoiceField name="dimension" label="Área de desenvolvimento *" options={dimensionOptions} defaultValue={defaults?.dimension ?? "comunicacao"} required onValueChange={setDimension} />
       <div className="min-w-0 sm:col-span-2">
-        <ChoiceField key={dimension} name="action" label="O que o estudante vai fazer? *" options={actions} required placeholder="Escolha uma ação observável" otherPlaceholder="Ex.: identificará seu nome entre 5 opções" />
+        <ChoiceField key={dimension} name="action" label="O que o estudante vai fazer? *" options={actions} defaultValue={dimension === defaults?.dimension ? defaults.action : undefined} required placeholder="Escolha uma ação observável" otherPlaceholder="Ex.: identificará seu nome entre 5 opções" />
       </div>
       <div ref={box} className="min-w-0 sm:col-span-2">
         <BnccPicker
@@ -34,6 +35,7 @@ export function ObjectiveFields({ studentId }: { studentId: string }) {
           studentId={studentId}
           dimension={dimension}
           suggestFrom={objectiveText}
+          defaultValue={defaults?.bnccCode ? [defaults.bnccCode] : undefined}
         />
       </div>
       <ChoiceField name="condition" label="Com qual apoio ou condição? *" options={CONDITION_SUGGESTIONS} required otherPlaceholder="Ex.: com apoio de um colega" />

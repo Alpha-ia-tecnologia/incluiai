@@ -22,7 +22,9 @@ import { PageHeader, Card, SectionTitle, Badge, StatusBadge, SupportPill, AIDisc
 import { PillLink } from "@/components/pill-link";
 import { PendingButton } from "@/components/pending-button";
 import { CreatedNotice } from "@/components/created-notice";
-import { readPlanNotice, type PlanNotice, type SearchParams } from "@/lib/search-params";
+import { readAssessmentSuggestion, readPlanNotice, type PlanNotice, type SearchParams } from "@/lib/search-params";
+import { objectiveFromItem } from "@/lib/assessment";
+import { answersOf } from "@/lib/assessments";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/form-kit";
 import { ChoiceField, MultiChoiceField } from "@/components/choice-field";
@@ -54,6 +56,7 @@ const DEADLINE_BADGE: Record<ReviewDeadline["state"], { kind: "doing" | "soon" |
 // O que acabou de ser feito, dito depois de salvar: o foco vai para o aviso, e o leitor de tela o lê.
 const PLAN_NOTICE_TEXT: Record<PlanNotice, string> = {
   salvo: "Plano salvo.",
+  objetivo: "Objetivo salvo no plano.",
   alcancado: "Objetivo marcado como alcançado.",
   revisao: "Objetivo marcado para revisão.",
   encerrado: "Plano encerrado. Ele continua em Planos anteriores.",
@@ -65,7 +68,9 @@ export const metadata: Metadata = { title: "Plano" };
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const prisma = await db();
   const { id } = await params;
-  const notice = readPlanNotice(await searchParams);
+  const query = await searchParams;
+  const notice = readPlanNotice(query);
+  const suggestionId = readAssessmentSuggestion(query);
   // O aviso de um objetivo fica nele; os do plano, no alto da página.
   const pageNotice = notice && !notice.objective ? <CreatedNotice className="mb-4 max-w-3xl">{PLAN_NOTICE_TEXT[notice.notice]}</CreatedNotice> : null;
   const { user: viewer, can } = await requireStudentPage(id, "Plano de ensino");
@@ -217,6 +222,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   }
 
   const addObjective = createObjective.bind(null, id, plan.id);
+  // "Usar como objetivo" na sondagem: o formulário abre com a sugestão e o apoio da última aplicação.
+  const latestAssessment = editable && suggestionId ? await prisma.assessment.findFirst({ where: { studentId: id }, orderBy: { appliedAt: "desc" }, select: { answers: true } }) : null;
+  const draft = editable && suggestionId ? objectiveFromItem(suggestionId, latestAssessment ? answersOf(latestAssessment.answers) : {}) : null;
   const review = reviewPlan.bind(null, id, plan.id);
   const close = closePlan.bind(null, id, plan.id);
   const updateDocuments = updatePlanDocuments.bind(null, id, plan.id);
@@ -450,18 +458,24 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         <Card>
           <SectionTitle>Definir um objetivo de aprendizagem</SectionTitle>
           <p className={`${hintCls} mb-5`}>As respostas formam a frase do objetivo. Campos com * são obrigatórios.</p>
-          <ActionForm action={addObjective} success="Objetivo salvo no plano." className="grid min-w-0 gap-4 sm:grid-cols-2 [&>[role=alert]]:col-span-full [&>[role=status]]:col-span-full">
-            <ObjectiveFields studentId={id} />
+          {draft ? (
+            <p className="mb-5 rounded-xl bg-sky-soft px-4 py-3 text-sm leading-relaxed text-sky-ink">
+              Da sondagem: área, ação, habilidade da BNCC e apoio já preenchidos. Complete a condição e o critério.
+            </p>
+          ) : null}
+          <ActionForm key={suggestionId ?? "novo"} action={addObjective} success="Objetivo salvo no plano." className="grid min-w-0 gap-4 sm:grid-cols-2 [&>[role=alert]]:col-span-full [&>[role=status]]:col-span-full">
+            {draft ? <input type="hidden" name="origem" value="sondagem" /> : null}
+            <ObjectiveFields studentId={id} defaults={draft ?? undefined} />
             <ChoiceField name="deadlineWeeks" label="Prazo para acompanhar" options={DEADLINE_WEEKS} defaultValue="6" required otherType="number" otherMin={1} otherMax={52} otherPlaceholder="Semanas" />
             <div className="min-w-0">
               <label htmlFor="currentSupport" className={labelCls}>Apoio necessário hoje</label>
-              <select id="currentSupport" name="currentSupport" defaultValue={2} className={inputCls}>
+              <select id="currentSupport" name="currentSupport" defaultValue={draft?.currentSupport ?? 2} className={inputCls}>
                 {SUPPORT_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}
               </select>
             </div>
             <div className="min-w-0">
               <label htmlFor="targetSupport" className={labelCls}>Apoio que queremos alcançar</label>
-              <select id="targetSupport" name="targetSupport" defaultValue={1} className={inputCls}>
+              <select id="targetSupport" name="targetSupport" defaultValue={draft?.targetSupport ?? 1} className={inputCls}>
                 {SUPPORT_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}
               </select>
             </div>

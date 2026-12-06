@@ -16,6 +16,8 @@ type Props = {
   onChange?: (codes: string[]) => void;
   readOnly?: boolean;
   suggestFrom?: () => string;
+  /** Habilidades já escolhidas ao abrir (sem `value`), como a da sugestão da sondagem. */
+  defaultValue?: string[];
 };
 
 async function fetchBncc(query: BnccQuery): Promise<BnccOption[]> {
@@ -23,9 +25,9 @@ async function fetchBncc(query: BnccQuery): Promise<BnccOption[]> {
   return response.ok ? response.json() : [];
 }
 
-export function BnccPicker({ label, hint, studentId, dimension, multiple = false, name, value, onChange, readOnly = false, suggestFrom }: Props) {
+export function BnccPicker({ label, hint, studentId, dimension, multiple = false, name, value, onChange, readOnly = false, suggestFrom, defaultValue = [] }: Props) {
   const id = useId();
-  const [own, setOwn] = useState<string[]>([]);
+  const [own, setOwn] = useState<string[]>(defaultValue);
   const [details, setDetails] = useState<Record<string, BnccOption>>({});
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<BnccOption[] | null>(null);

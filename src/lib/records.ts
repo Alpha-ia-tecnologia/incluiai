@@ -273,9 +273,10 @@ export async function addPlanObjective(user: SessionUser, studentId: string, pla
     throw new UserError("Ação, condição e critério são obrigatórios para um objetivo observável.");
   }
   if (objective.bnccCode && !validBnccCode(objective.bnccCode)) throw new UserError("Código da BNCC não encontrado. Escolha a habilidade pela busca.");
-  await prisma.objective.create({ data: { planId, ...objectiveRow(student.name, objective) } });
+  const created = await prisma.objective.create({ data: { planId, ...objectiveRow(student.name, objective) }, select: { id: true } });
   await recordChange(user, studentId, AUDIT_ACTION.created, "Objetivo do plano de ensino");
   invalidateStudent(studentId);
+  return created.id;
 }
 
 // Planos anteriores à orientação do INEP não tinham autoria nem todo o conteúdo mínimo.

@@ -1900,6 +1900,34 @@ if (!ONLY_WAIT) {
     check("sondagem: salva e mostra o apoio por área", body.includes("Apoio por área") && body.includes("Comunicação e linguagem") && /Linha de base em/.test(body));
     check("sondagem: referência na BNCC para planejar", body.includes("Leitura e escrita: habilidades do 1º ano") && body.includes("Matemática: ainda antes das habilidades do 1º ano"));
     check("sondagem: sugestões de objetivo com a habilidade da BNCC", body.includes("Sugestões de objetivo") && body.includes("Espera a sua vez.") && body.includes("BNCC EF01MA02"));
+
+    // "Usar como objetivo": o formulário do plano abre com área, ação, habilidade da BNCC e apoio já preenchidos.
+    const use = await page.evaluate(() => [...document.querySelectorAll("main li")].find((item) => item.textContent.includes("Conta objetos até 10"))?.querySelector('a[href*="sugestao="]')?.getAttribute("href") ?? "");
+    check("sondagem: cada sugestão leva ao objetivo pronto no plano", use === `${danteHref}/ppi?sugestao=ma-01#novo-objetivo`, use);
+    if (use) {
+      await page.goto(`${BASE}${use}`, { waitUntil: "networkidle2" });
+      const filled = await page.evaluate(() => {
+        const box = document.querySelector("#novo-objetivo");
+        const value = (name) => box?.querySelector(`[name="${name}"]`)?.value ?? null;
+        return { dimension: value("dimension"), action: value("action"), bncc: value("bnccCode"), current: value("currentSupport"), target: value("targetSupport"), note: box?.textContent.includes("Da sondagem") ?? false };
+      });
+      check("sondagem → objetivo: área, ação, BNCC e apoio de hoje já preenchidos, com a meta um degrau abaixo",
+        filled.dimension === "matematica" && filled.action === "contará objetos até 10" && filled.bncc === "EF01MA02" && filled.current === "4" && filled.target === "3" && filled.note, JSON.stringify(filled));
+      for (const label of ["Com qual apoio ou condição", "Como saberemos que conseguiu"]) {
+        const value = await page.evaluate((l) => [...[...document.querySelectorAll("#novo-objetivo label")].find((item) => item.textContent.includes(l))?.control?.options ?? []].find((option) => option.value && !option.value.startsWith("__"))?.value ?? "", label);
+        if (value) await choose(page, label, value);
+      }
+      await clickByText(page, "Salvar objetivo no plano");
+      await until(page, () => new URLSearchParams(location.search).get("aviso") === "objetivo", { timeout: 20000 });
+      await settle(page);
+      const saved = await page.evaluate(() => {
+        const id = new URLSearchParams(location.search).get("objetivo");
+        const card = document.getElementById(`objetivo-${id}`);
+        return { url: location.search, text: card?.textContent ?? "", focused: document.activeElement?.closest(`#objetivo-${id}`) !== null && document.activeElement?.getAttribute("role") === "status" };
+      });
+      check("sondagem → objetivo: salvo, o aviso fica no objetivo novo e o formulário volta limpo",
+        saved.text.includes("contará objetos até 10") && saved.text.includes("EF01MA02") && saved.text.includes("Objetivo salvo no plano.") && saved.focused && !saved.url.includes("sugestao"), JSON.stringify({ ...saved, text: saved.text.slice(0, 200) }));
+    }
     check("sondagem: sem erros de cliente", errors.length === 0, errors.join("; "));
     await ctx.close();
   });

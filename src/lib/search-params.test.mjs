@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECOVERY_CODE_USED_HREF, activitiesBatchHref, caseStudyHref, censusAppliedHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
-  readActivitiesBatch, readCaseStudy, readCensusApplied, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
+  RECOVERY_CODE_USED_HREF, activitiesBatchHref, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
+  readActivitiesBatch, readAssessmentSuggestion, readCaseStudy, readCensusApplied, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
 } from "./search-params.ts";
 
 const parse = (href) => {
@@ -34,6 +34,11 @@ test("o endereço que a ação monta é o que a página lê", () => {
   const marked = parse(planHref("e1", "alcancado", "o9"));
   assert.equal(marked.hash, "#objetivo-o9");
   assert.deepEqual(readPlanNotice(marked.query), { notice: "alcancado", objective: "o9" });
+  assert.deepEqual(readPlanNotice(parse(planHref("e1", "objetivo", "o2")).query), { notice: "objetivo", objective: "o2" });
+  // A sugestão da sondagem abre o formulário de objetivo do plano.
+  const suggestion = parse(assessmentObjectiveHref("e1", "ma-01"));
+  assert.deepEqual([suggestion.path, suggestion.hash], ["/estudantes/e1/ppi", "#novo-objetivo"]);
+  assert.equal(readAssessmentSuggestion(suggestion.query), "ma-01");
 });
 
 test("parâmetro repetido vale o primeiro; valor fora do formato não vira aviso", () => {
@@ -48,4 +53,6 @@ test("parâmetro repetido vale o primeiro; valor fora do formato não vira aviso
   assert.equal(readRecoveryCodeUsed({ aviso: ["recuperacao", "x"] }), true);
   assert.equal(readPlanNotice({ aviso: "outro" }), null);
   assert.equal(readPlanNotice({}), null);
+  assert.equal(readAssessmentSuggestion({ sugestao: "<script>" }), null);
+  assert.equal(readAssessmentSuggestion({}), null);
 });

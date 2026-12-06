@@ -12,7 +12,9 @@ import { Badge, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { PillLink } from "@/components/pill-link";
 import { BnccTag } from "@/components/bncc-tag";
 import { AreaComparison } from "@/components/assessment/area-comparison";
-import { linkCls, BUTTON_CLS } from "@/components/form-styles";
+import { linkCls, buttonCls, BUTTON_CLS } from "@/components/form-styles";
+import { ACTION_ICONS } from "@/components/icons";
+import { assessmentObjectiveHref } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "Sondagem" };
 
@@ -48,6 +50,9 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
   const last = answersOf(latest.answers);
   const due = reassessmentDue(latest.appliedAt);
   const suggestions = objectiveSuggestions(last);
+  // Com plano ativo, cada sugestão vira objetivo pronto; sem plano, o caminho é criar o plano.
+  const activePlan = team && suggestions.length ? await prisma.plan.findFirst({ where: { studentId: id, status: "ativo" }, select: { id: true } }) : null;
+  const CreateIcon = ACTION_ICONS.criar;
 
   return (
     <>
@@ -83,10 +88,15 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
                   <Lightbulb size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-strong" />
                   <span className="min-w-0 flex-1 text-sm text-ink">{item.text} <span className="text-ink-soft">({AREA_LABEL[item.area]}; hoje: {supportInfo(last[item.id] as number).label.toLowerCase()})</span></span>
                   {item.bncc ? <BnccTag code={item.bncc} /> : null}
+                  {activePlan ? (
+                    <Link href={assessmentObjectiveHref(id, item.id)} className={`${buttonCls("ghost", "sm")} basis-full justify-start sm:basis-auto`}>
+                      <CreateIcon size={16} aria-hidden /> Usar como objetivo<span className="sr-only">: {item.text}</span>
+                    </Link>
+                  ) : null}
                 </li>
               ))}
             </ul>
-            {team ? <p className="mt-3 text-sm"><Link href={`/estudantes/${id}/ppi#novo-objetivo`} className={linkCls}>Definir um objetivo no plano</Link></p> : null}
+            {team && !activePlan ? <p className="mt-3 text-sm"><Link href={`/estudantes/${id}/ppi#novo-objetivo`} className={linkCls}>Definir um objetivo no plano</Link></p> : null}
           </Card>
         ) : null}
         <Card>

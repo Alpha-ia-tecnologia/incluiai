@@ -30,12 +30,15 @@ const objectiveForm = z.object({
 });
 
 export async function createObjective(studentId: string, planId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runFormAction(formData, objectiveForm, (user, data) =>
-    addPlanObjective(user, studentId, planId, {
+  return runFormAction(formData, objectiveForm, async (user, data) => {
+    const objectiveId = await addPlanObjective(user, studentId, planId, {
       ...data,
       dimension: data.dimension || "comunicacao",
       targetSupport: data.targetSupport ?? Math.max(0, data.currentSupport - 1),
-    }));
+    });
+    // Vindo da sondagem, volta ao plano sem a sugestão, com o aviso no objetivo novo.
+    if (formData.get("origem") === "sondagem") redirect(planHref(studentId, "objetivo", objectiveId));
+  });
 }
 
 export async function markObjectiveStatus(studentId: string, objectiveId: string, status: string): Promise<ActionResult> {

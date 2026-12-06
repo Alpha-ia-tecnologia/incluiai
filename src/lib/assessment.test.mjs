@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AREAS, ITEMS, cleanAnswers, compareAreas, objectiveSuggestions, reassessmentDue, referenceLabel, referenceYear, smallNumber } from "./assessment.ts";
+import { AREAS, ITEMS, cleanAnswers, compareAreas, objectiveFromItem, objectiveSuggestions, reassessmentDue, referenceLabel, referenceYear, smallNumber } from "./assessment.ts";
+import { DIMENSIONS } from "./scale.ts";
 
 const BNCC = new Map(JSON.parse(readFileSync(new URL("../../prisma/data/bncc.json", import.meta.url), "utf8")).map((skill) => [skill.code, skill]));
 
@@ -53,4 +54,26 @@ test("prazo de reavaliação e números pequenos", () => {
   assert.equal(smallNumber(3), "menos de 5");
   assert.equal(smallNumber(0), "0");
   assert.equal(smallNumber(12), "12");
+});
+
+test("sugestão vira objetivo: todo item tem a ação no futuro, pronta para a frase, e uma área do plano", () => {
+  for (const item of ITEMS) {
+    const draft = objectiveFromItem(item.id, {});
+    assert.ok(draft, item.id);
+    assert.ok(Object.hasOwn(DIMENSIONS, draft.dimension), `${item.id}: ${draft.dimension}`);
+    // "Dante contará objetos até 10, com…": minúscula, verbo no futuro, sem ponto final.
+    assert.match(draft.action, /^\p{Ll}\S*rá [^.]*[^.\s]$/u, `${item.id}: ${draft.action}`);
+  }
+});
+
+test("sugestão vira objetivo: área, ação, habilidade da BNCC e o apoio de hoje, com a meta um degrau abaixo", () => {
+  assert.deepEqual(objectiveFromItem("ma-01", { "ma-01": 4 }), { dimension: "matematica", action: "contará objetos até 10", bnccCode: "EF01MA02", currentSupport: 4, targetSupport: 3 });
+  // Leitura e escrita se separam no plano; a autorregulação também.
+  assert.equal(objectiveFromItem("le-04", { "le-04": 3 }).dimension, "escrita");
+  assert.equal(objectiveFromItem("le-08", { "le-08": 3 }).dimension, "leitura");
+  assert.equal(objectiveFromItem("int-07", { "int-07": 5 }).dimension, "regulacao");
+  // Sem resposta, o apoio fica como o formulário já vem.
+  assert.deepEqual(objectiveFromItem("com-01", {}), { dimension: "comunicacao", action: "atenderá quando for chamado pelo nome", bnccCode: "", currentSupport: 2, targetSupport: 1 });
+  assert.equal(objectiveFromItem("int-03", { "int-03": 0 }).targetSupport, 0);
+  assert.equal(objectiveFromItem("nao-existe", {}), null);
 });

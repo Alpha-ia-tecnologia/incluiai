@@ -126,6 +126,74 @@ export function objectiveSuggestions(answers: Answers, limit = 6): AssessmentIte
     .slice(0, limit);
 }
 
+// Cada item da sondagem como objetivo do plano: a área do plano e a ação no futuro, pronta para a frase
+// "Dante contará objetos até 10, com…, em…". Condição e critério ficam com a equipe.
+const ITEM_OBJECTIVES: Record<string, { dimension: string; action: string }> = {
+  "com-01": { dimension: "comunicacao", action: "atenderá quando for chamado pelo nome" },
+  "com-02": { dimension: "comunicacao", action: "seguirá uma instrução simples, como pegar o lápis" },
+  "com-03": { dimension: "comunicacao", action: "seguirá uma instrução com duas etapas" },
+  "com-04": { dimension: "comunicacao", action: "pedirá o que precisa, por fala, gesto, prancha ou outro meio" },
+  "com-05": { dimension: "comunicacao", action: "responderá a perguntas de sim ou não" },
+  "com-06": { dimension: "comunicacao", action: "contará um acontecimento na ordem em que aconteceu" },
+  "com-07": { dimension: "comunicacao", action: "fará perguntas para saber mais" },
+  "com-08": { dimension: "comunicacao", action: "manterá uma conversa curta, esperando a sua vez de falar" },
+  "le-01": { dimension: "leitura", action: "reconhecerá o próprio nome escrito" },
+  "le-02": { dimension: "leitura", action: "distinguirá letras de números e de outros sinais" },
+  "le-03": { dimension: "leitura", action: "nomeará as letras do alfabeto" },
+  "le-04": { dimension: "escrita", action: "escreverá o próprio nome" },
+  "le-05": { dimension: "leitura", action: "relacionará as letras aos sons que elas representam" },
+  "le-06": { dimension: "leitura", action: "separará palavras em sílabas, falando" },
+  "le-07": { dimension: "escrita", action: "escreverá palavras, mesmo com erros de ortografia" },
+  "le-08": { dimension: "leitura", action: "lerá palavras simples" },
+  "le-09": { dimension: "escrita", action: "escreverá frases com as palavras separadas" },
+  "le-10": { dimension: "leitura", action: "lerá um texto curto e responderá a perguntas sobre ele" },
+  "le-11": { dimension: "escrita", action: "escreverá um texto curto seguindo um modelo, como uma lista ou uma instrução" },
+  "ma-01": { dimension: "matematica", action: "contará objetos até 10" },
+  "ma-02": { dimension: "matematica", action: "usará números para dizer quantidade ou ordem" },
+  "ma-03": { dimension: "matematica", action: "comparará quantidades, dizendo onde há mais, menos ou igual" },
+  "ma-04": { dimension: "matematica", action: "contará coleções de até 100 objetos" },
+  "ma-05": { dimension: "matematica", action: "resolverá adição e subtração simples com material concreto" },
+  "ma-06": { dimension: "matematica", action: "reconhecerá formas geométricas em objetos do dia a dia" },
+  "ma-07": { dimension: "matematica", action: "reconhecerá moedas e cédulas em situações simples" },
+  "ma-08": { dimension: "matematica", action: "comparará e ordenará números até a centena" },
+  "ma-09": { dimension: "matematica", action: "resolverá problemas de adição e subtração com números maiores" },
+  "ma-10": { dimension: "matematica", action: "resolverá problemas de multiplicação simples" },
+  "ma-11": { dimension: "matematica", action: "resolverá problemas de divisão simples" },
+  "aut-01": { dimension: "autonomia", action: "comerá sem ajuda" },
+  "aut-02": { dimension: "autonomia", action: "usará o banheiro sem ajuda" },
+  "aut-03": { dimension: "autonomia", action: "lavará as mãos sem ajuda" },
+  "aut-04": { dimension: "autonomia", action: "guardará e organizará o próprio material" },
+  "aut-05": { dimension: "autonomia", action: "seguirá a rotina da sala com apoio visual" },
+  "aut-06": { dimension: "autonomia", action: "passará de uma atividade para outra" },
+  "aut-07": { dimension: "autonomia", action: "andará pela escola com segurança" },
+  "int-01": { dimension: "interacao", action: "aceitará a aproximação dos colegas" },
+  "int-02": { dimension: "interacao", action: "participará de brincadeiras com colegas" },
+  "int-03": { dimension: "interacao", action: "esperará a sua vez" },
+  "int-04": { dimension: "interacao", action: "dividirá materiais com os colegas" },
+  "int-05": { dimension: "interacao", action: "pedirá ajuda a um adulto quando precisar" },
+  "int-06": { dimension: "regulacao", action: "reconhecerá e nomeará o que sente" },
+  "int-07": { dimension: "regulacao", action: "usará uma estratégia para se acalmar" },
+  "int-08": { dimension: "regulacao", action: "lidará com mudanças na rotina" },
+  "mot-01": { dimension: "escrita", action: "segurará o lápis e fará traços" },
+  "mot-02": { dimension: "autonomia", action: "recortará com tesoura" },
+  "mot-03": { dimension: "autonomia", action: "encaixará e montará peças pequenas" },
+  "mot-04": { dimension: "interacao", action: "participará das atividades de educação física" },
+  "mot-05": { dimension: "regulacao", action: "tolerará os sons da sala de aula" },
+  "mot-06": { dimension: "regulacao", action: "ficará na atividade pelo tempo combinado" },
+};
+
+export type ObjectiveDraft = { dimension: string; action: string; bnccCode: string; currentSupport: number; targetSupport: number };
+
+/** A sugestão da sondagem como objetivo pronto: área, ação, habilidade da BNCC e o apoio de hoje, com a meta um degrau abaixo. */
+export function objectiveFromItem(itemId: string, answers: Answers): ObjectiveDraft | null {
+  const item = ITEMS.find((entry) => entry.id === itemId);
+  const goal = ITEM_OBJECTIVES[itemId];
+  if (!item || !goal) return null;
+  const today = answers[itemId];
+  const currentSupport = typeof today === "number" ? today : 2;
+  return { ...goal, bnccCode: item.bncc ?? "", currentSupport, targetSupport: Math.max(0, currentSupport - 1) };
+}
+
 export const REASSESS_WEEKS = REVIEW_WEEKS;
 export const reassessmentDue = (lastAppliedAt: Date | null, now: Date = new Date()) => !lastAppliedAt || now.getTime() - lastAppliedAt.getTime() > REASSESS_WEEKS * 7 * DAY_MS;
 
