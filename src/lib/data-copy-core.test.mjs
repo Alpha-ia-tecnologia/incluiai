@@ -8,7 +8,7 @@ const base = {
   hasAEE: true, aeeFrequency: "2x por semana", supportProfessional: false, guardianName: "Carla Lima", guardianPhone: null, accessibilityNotes: null, inepId: null, cpf: null,
   createdAt: at("2026-02-10"), school: { name: "EM Sol" },
   profile: null, caseStudy: null, plans: [], diaryEntries: [], aeeSessions: [], assessments: [], reports: [], intersectorReports: [], healthReports: [], paperConsents: [],
-  materials: [], activities: [], adaptedTasks: [], familyNotes: [], checkIns: [], schoolMessages: [], guidanceRequests: [], enrollment: [], timeline: [], consent: null, privacyRequests: [], accessLogs: [],
+  materials: [], activities: [], adaptedTasks: [], familyNotes: [], checkIns: [], schoolMessages: [], guidanceRequests: [], meetings: [], enrollment: [], timeline: [], consent: null, privacyRequests: [], accessLogs: [],
 };
 const section = (student, title) => copySections(student).find((item) => item.title === title);
 
@@ -67,4 +67,9 @@ test("terapeuta: o pedido da escola, a orientação e o que a escola testou", ()
 test("autorizações: os objetivos do plano para o terapeuta", () => {
   const student = { ...base, consent: { aiUse: false, therapistLink: true, therapistGoals: true, card: false, updatedAt: at("2026-05-10"), updatedBy: "Carla" } };
   assert.ok(section(student, "Autorizações").entries[0].lines.some(([label, value]) => label === "Objetivos do plano para o terapeuta" && value === "Sim"));
+});
+
+test("reuniões: quem participou, o que foi combinado e o próximo passo", () => {
+  const student = { ...base, meetings: [{ date: at("2026-08-03"), participants: '["Família","AEE"]', agreed: "Usar a prancha em casa", nextStep: "Enviar as figuras", nextOwner: "Ana", nextDue: at("2026-08-10"), doneAt: at("2026-08-09") }] };
+  assert.deepEqual(section(student, "Reuniões e combinados").entries, [{ title: "03/08/2026", lines: [["Quem participou", "Família; AEE"], ["O que foi combinado", "Usar a prancha em casa"], ["Próximo passo", "Enviar as figuras (Ana, até 10/08/2026; feito em 09/08/2026)"]] }]);
 });

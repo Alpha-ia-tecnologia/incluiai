@@ -30,6 +30,7 @@ export type CopyStudent = {
   assessments: { kind: string; notes: Text; appliedAt: Date; appliedByName: string }[];
   reports: { periodStart: Date; periodEnd: Date; opinion: string; status: string }[];
   intersectorReports: { createdAt: Date; authorName: string; communication: string; accessResources: string; positioning: Text; facilitators: string; schoolGuidance: string; strategiesToTry: string; sharedGoals: string; trials: { item: string; outcome: string; byName: string; at: Date }[] }[];
+  meetings: { date: Date; participants: string; agreed: string; nextStep: Text; nextOwner: Text; nextDue: Date | null; doneAt: Date | null }[];
   guidanceRequests: { createdAt: Date; authorName: string; text: string; answeredAt: Date | null }[];
   healthReports: { fileName: string; createdAt: Date; uploadedBy: string }[];
   paperConsents: { fileName: string; signedAt: Date; guardianName: string }[];
@@ -124,6 +125,11 @@ export function copySections(student: CopyStudent): CopySection[] {
         ["O que a escola testou", report.trials.map((trial) => `${trial.item}: ${(TRIAL_LABEL[trial.outcome as TrialOutcome] ?? trial.outcome).toLowerCase()} (${trial.byName}, ${day(trial.at)})`).join("; ")]),
     })) },
     { title: "Pedidos ao terapeuta", entries: newest(student.guidanceRequests, (request) => request.createdAt).map((request) => ({ title: `${day(request.createdAt)}, por ${request.authorName}`, lines: lines(["Pedido", request.text], ["Respondido em", request.answeredAt ? day(request.answeredAt) : null]) })) },
+    { title: "Reuniões e combinados", entries: newest(student.meetings, (meeting) => meeting.date).map((meeting) => ({
+      title: day(meeting.date),
+      lines: lines(["Quem participou", list(meeting.participants)], ["O que foi combinado", meeting.agreed],
+        ["Próximo passo", meeting.nextStep && meeting.nextDue ? `${meeting.nextStep} (${meeting.nextOwner}, até ${day(meeting.nextDue)}${meeting.doneAt ? `; feito em ${day(meeting.doneAt)}` : ""})` : null]),
+    })) },
     { title: "O que a família contou", entries: told.map((item) => ({ title: `${day(item.date)}, por ${item.author}`, lines: item.lines })) },
     { title: "Recados da escola", entries: newest(student.schoolMessages, (message) => message.createdAt).map((message) => ({ title: `${day(message.createdAt)}, por ${message.authorName}`, lines: lines(["Reunião", message.meetingAt ? [formatDateTime(message.meetingAt), message.place].filter(Boolean).join(", ") : null], ["Recado", message.text]) })) },
     { title: "Linha do tempo", entries: single(newest(student.timeline, (event) => event.date).flatMap((event) => lines([day(event.date), [event.title, event.description].filter(Boolean).join(": ")]))) },

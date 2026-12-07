@@ -65,6 +65,13 @@ export async function notifyPrivacyRequest(studentId: string) {
   await deliver(onlyOnce([...managers, ...network]), studentId, "pedido_dados", "/privacidade");
 }
 
+/** Uma pessoa da escola. */
+export async function notifyPerson(studentId: string, userId: string, kind: NoticeKind, href: string) {
+  const prisma = await db();
+  const person = await prisma.user.findFirst({ where: { id: userId, deactivatedAt: null }, select: { id: true, email: true, notifyByEmail: true } });
+  if (person) await deliver([person], studentId, kind, href);
+}
+
 /** O terapeuta do estudante. Com `onePending`, quem já tem um aviso igual por ler não recebe outro. */
 export async function notifyTherapists(studentId: string, kind: NoticeKind, href: string, { onePending = false } = {}) {
   const prisma = await db();

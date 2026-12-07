@@ -93,7 +93,7 @@ export async function loadDataCopy(studentId: string) {
     include: {
       school: { select: { name: true } }, profile: true, caseStudy: true, consent: true,
       plans: { include: { objectives: true, reviews: true } },
-      diaryEntries: true, aeeSessions: true, assessments: true, reports: true, intersectorReports: { include: { trials: true } }, guidanceRequests: true, familyNotes: true, checkIns: true, schoolMessages: true,
+      diaryEntries: true, aeeSessions: true, assessments: true, reports: true, intersectorReports: { include: { trials: true } }, guidanceRequests: true, meetings: true, familyNotes: true, checkIns: true, schoolMessages: true,
       enrollment: true, timeline: true, privacyRequests: true, accessLogs: { orderBy: { createdAt: "desc" } },
       healthReports: { select: { fileName: true, createdAt: true, uploadedBy: true } },
       paperConsents: { select: { fileName: true, signedAt: true, guardianName: true } },

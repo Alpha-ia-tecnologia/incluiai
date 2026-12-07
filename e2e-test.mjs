@@ -3815,6 +3815,87 @@ if (!ONLY_WAIT) {
     await Promise.all([school, therapist, family].map(({ ctx }) => ctx.close()));
   });
 
+  if (danteHref) await section("reuniões: o que foi combinado vira pendência, linha do tempo e portal", async () => {
+    const STAMP = Date.now().toString(36).slice(-5);
+    const AGREED = `Usar a prancha também em casa ${STAMP}`;
+    const STEP = `Enviar as figuras da rotina ${STAMP}`;
+    const path = `${danteHref}/reunioes`;
+    const OWNER = DEMO_ACCOUNTS.professor_aee.name;
+    const { ctx, page, errors } = await newSession();
+    await login(page, "coordenacao");
+    await page.goto(`${BASE}${danteHref}`, { waitUntil: "networkidle2" });
+    const shortcut = await page.$(`a[href="${path}#registrar"]`);
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+    const setValue = (selector, value) => page.$eval(selector, (input, text) => { input.value = text; }, value);
+    const pick = (label) => page.evaluate((text) => [...document.querySelectorAll("#reuniao-quem label")].find((item) => item.textContent.trim() === text).querySelector("input").click(), label);
+    await pick("Família");
+    await pick("AEE");
+    await fill(page, "#reuniao-combinado", AGREED);
+    await fill(page, "#reuniao-passo", STEP);
+    // Um passo sem responsável nem prazo não passa, e o que foi escrito fica.
+    await clickByText(page, "Registrar reunião", "button");
+    await until(page, () => document.querySelector("#registrar [role=alert]")?.textContent.includes("Diga com quem ficou"));
+    const kept = await page.$eval("#reuniao-combinado", (area) => area.value);
+    const refused = await page.$eval("#registrar [role=alert]", (item) => item.textContent);
+    check("reunião: o próximo passo pede responsável e prazo, sem perder o que foi escrito", Boolean(shortcut) && kept === AGREED && refused.includes("Diga até quando"), refused);
+    const ownerId = await page.$$eval("#reuniao-responsavel option", (options, name) => options.find((option) => option.textContent === name)?.value, OWNER);
+    await page.select("#reuniao-responsavel", ownerId);
+    await setValue("#reuniao-prazo", addDays(brDay(), 2));
+    await page.$eval('#registrar input[name="shared"]', (box) => box.click());
+    await clickByText(page, "Registrar reunião", "button");
+    await until(page, (text) => [...document.querySelectorAll("[data-reuniao]")].some((item) => item.textContent.includes(text)), {}, AGREED);
+    const rowText = (where) => where.evaluate((text) => [...document.querySelectorAll("[data-reuniao]")].find((item) => item.textContent.includes(text))?.innerText ?? "", AGREED);
+    await until(page, () => document.querySelector("#reuniao-combinado")?.value === "");
+    const saved = await rowText(page);
+    check("reunião: fica com quem participou, o combinado, o próximo passo e o prazo", saved.includes("com Família e AEE") && saved.includes(STEP) && saved.includes(OWNER) && saved.includes("Vence em 2 dias") && saved.includes("a família vê"), saved);
+
+    // Quem ficou com o passo: aviso no sino e pendência no Início.
+    const teacher = await newSession();
+    await login(teacher.page, "professor_aee");
+    await teacher.page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
+    const pending = () => teacher.page.$$eval('[data-queue="pendencias"] a[data-queue-kind="combinado"]', (links) => links.map((link) => ({ text: link.textContent, href: link.getAttribute("href") })));
+    const mine = (await pending()).find((item) => item.text.includes(STEP));
+    await teacher.page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const noticed = (await textOf(teacher.page)).includes(`Um combinado da reunião sobre ${DANTE_FIRST} ficou com você`);
+    check("reunião: o próximo passo vira pendência e aviso de quem ficou com ele", mine?.href === path && noticed, JSON.stringify({ mine, noticed }));
+    const other = await newSession();
+    await login(other.page, "professor_sala");
+    await other.page.goto(`${BASE}/?pendencias=combinados`, { waitUntil: "networkidle2" });
+    check("reunião: quem não ficou com o passo não recebe a pendência", !(await textOf(other.page)).includes(STEP));
+    await other.ctx.close();
+
+    await page.goto(`${BASE}${danteHref}/linha-do-tempo`, { waitUntil: "networkidle2" });
+    check("reunião: entra na linha do tempo", (await textOf(page)).includes(AGREED));
+    const family = await newSession();
+    await login(family.page, "familia");
+    const shown = await family.page.$eval("#combinados", (card) => card.innerText).catch(() => "");
+    check("reunião: a família vê no portal o que foi combinado", shown.includes(AGREED) && shown.includes(STEP) && shown.includes(OWNER), shown);
+
+    // Feito: sai das pendências e aparece como feito para a família.
+    await teacher.page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+    await teacher.page.evaluate((text) => [...[...document.querySelectorAll("[data-reuniao]")].find((item) => item.textContent.includes(text)).querySelectorAll("button")].find((button) => button.textContent.includes("Marcar como feito")).click(), AGREED);
+    await until(teacher.page, (text) => [...document.querySelectorAll("[data-reuniao]")].find((item) => item.textContent.includes(text))?.textContent.includes("Feito em"), {}, AGREED);
+    const locked = !(await rowText(teacher.page)).includes("Corrigir ou apagar");
+    await teacher.page.goto(`${BASE}/`, { waitUntil: "networkidle2" });
+    const left = (await pending()).some((item) => item.text.includes(STEP));
+    await family.page.reload({ waitUntil: "networkidle2" });
+    const done = await family.page.$eval("#combinados", (card) => card.innerText).catch(() => "");
+    check("reunião: o passo feito sai das pendências e a família vê", !left && done.includes("feito em") && locked, JSON.stringify({ left, done, locked }));
+
+    // Quem registrou (ou a coordenação) apaga, e some de todo lugar.
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" });
+    await page.evaluate((text) => {
+      const row = [...document.querySelectorAll("[data-reuniao]")].find((item) => item.textContent.includes(text));
+      row.querySelector("details").open = true;
+      [...row.querySelectorAll("button")].find((button) => button.textContent.includes("Apagar a reunião")).click();
+    }, AGREED);
+    await until(page, (text) => ![...document.querySelectorAll("[data-reuniao]")].some((item) => item.textContent.includes(text)), {}, AGREED);
+    await family.page.reload({ waitUntil: "networkidle2" });
+    check("reunião: apagada, some da ficha e do portal", !(await textOf(page)).includes(AGREED) && !(await textOf(family.page)).includes(AGREED));
+    for (const [who, list] of [["coordenação", errors], ["AEE", teacher.errors], ["família", family.errors]]) check(`reunião: sem erros de cliente (${who})`, list.length === 0, list.join("; "));
+    await Promise.all([ctx, teacher.ctx, family.ctx].map((item) => item.close()));
+  });
+
   if (danteHref) await section("central de privacidade: encarregado, pedido da família, cópia e guarda de quem saiu", async () => {
     const STAMP = Date.now().toString(36).slice(-5);
     const DPO = `Encarregado ${STAMP}`;

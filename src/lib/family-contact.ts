@@ -1,6 +1,6 @@
 export type NoticeKind = "material_aprovado" | "relatorio_validado" | "plano_revisado" | "checkin_respondido" | "terapeuta_relatorio" | "familia_conquista" | "atividade_casa_feita" | "estudante_recebido" | "termo_registrado"
   | "recado_escola" | "reuniao_marcada" | "reuniao_cancelada" | "recado_respondido" | "escola_respondeu"
-  | "pedido_dados" | "pedido_respondido" | "pedido_orientacao" | "escola_testou";
+  | "pedido_dados" | "pedido_respondido" | "pedido_orientacao" | "escola_testou" | "reuniao_registrada" | "combinado_seu";
 
 export function noticeTitle(kind: NoticeKind, firstName: string): string {
   switch (kind) {
@@ -18,6 +18,8 @@ export function noticeTitle(kind: NoticeKind, firstName: string): string {
     case "escola_respondeu": return `A escola respondeu o que vocês contaram sobre ${firstName}`;
     case "pedido_orientacao": return `A escola pediu uma orientação sobre ${firstName}`;
     case "escola_testou": return `A escola contou o que testou das orientações para ${firstName}`;
+    case "reuniao_registrada": return `A escola registrou o que foi combinado sobre ${firstName}`;
+    case "combinado_seu": return `Um combinado da reunião sobre ${firstName} ficou com você`;
     // Vai também à Secretaria, que não vê nomes.
     case "pedido_dados": return "Uma família fez um pedido sobre os dados do estudante";
     case "pedido_respondido": return `A escola respondeu o pedido sobre os dados de ${firstName}`;

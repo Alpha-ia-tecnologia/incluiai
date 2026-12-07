@@ -11,6 +11,8 @@ import { markHomeActivityDone } from "@/actions/diary";
 import { tellSchool } from "@/actions/family";
 import { homeActivityNote, loadJourney, recordJourneyMark } from "@/lib/user-journey";
 import { readList, firstName as firstNameOf, plural } from "@/lib/format";
+import { sharedMeetings } from "@/lib/meetings";
+import { FAMILY_OWNER, agreementStatus } from "@/lib/meetings-core";
 import { periodLabel, reportData } from "@/lib/reports";
 import { stepsFor } from "@/lib/support-steps";
 import { familyGoalSentence, familyGoalTitle, familyWeek, pickGoals, weekWindow, type WeekItem } from "@/lib/family-portal";
@@ -75,11 +77,12 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
     },
   });
   const isFamily = isFamilyOf(user, student.id);
-  const [reports, prefs, checkIn, session] = await Promise.all([
+  const [reports, prefs, checkIn, session, meetings] = await Promise.all([
     prisma.studentReport.findMany({ where: { studentId: student.id, status: "validado" }, orderBy: { periodEnd: "desc" }, take: 6, select: { id: true, data: true, validatedAt: true } }),
     isFamily ? prisma.user.findUnique({ where: { id: user.id }, select: { weeklyCheckIn: true } }) : null,
     prisma.familyCheckIn.findUnique({ where: { studentId_weekStart: { studentId: student.id, weekStart: weekStart() } }, select: { answers: true, note: true } }),
     isFamily ? sessionClock() : null,
+    sharedMeetings(student.id),
   ]);
   if (isFamily) await recordJourneyMark(user.id, "familia_inicio");
   const journey = isFamily ? await loadJourney(user) : null;
@@ -189,6 +192,29 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
             </details>
           ) : null}
         </Card>
+
+        {meetings.length ? (
+          <Card id="combinados" className="scroll-mt-24">
+            <SectionTitle>O que foi combinado nas reuniões</SectionTitle>
+            <ul className="-mt-3 divide-y divide-line">
+              {meetings.map((meeting) => {
+                const status = agreementStatus(meeting);
+                return (
+                  <li key={meeting.id} className="min-w-0 py-4 last:pb-0">
+                    <p className="text-sm text-ink-soft">{formatDate(meeting.date)}</p>
+                    <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-relaxed text-ink">{withoutCodes(meeting.agreed)}</p>
+                    {status && meeting.nextStep ? (
+                      <div className="mt-2 rounded-xl bg-surface-muted px-3 py-2.5">
+                        <p className="text-sm font-medium leading-snug text-ink">{withoutCodes(meeting.nextStep)}</p>
+                        <p className="mt-0.5 text-sm text-ink-soft">{meeting.nextOwner === FAMILY_OWNER ? "Com vocês" : `Com ${meeting.nextOwner}`} · {meeting.doneAt ? status.label.toLowerCase() : `até ${formatDateShort(meeting.nextDue!)}`}</p>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        ) : null}
 
         <Card id="casa" className="scroll-mt-24">
           <SectionTitle><span className="flex items-center gap-1.5"><Home size={14} aria-hidden /> Atividades para fazer em casa</span></SectionTitle>

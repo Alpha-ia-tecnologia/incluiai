@@ -17,7 +17,7 @@ export async function loadWorkQueue(user: SessionUser, now: Date = new Date()): 
   const since = queueSince(now);
   const scoped = { status: "ativo", ...studentScopeWhere(user) };
   const inScope = { student: scoped };
-  const [students, records, familyNotes, checkIns, guidance, suggestions, planDrafts, incompleteRegistries, privacyRequests] = await Promise.all([
+  const [students, records, familyNotes, checkIns, guidance, suggestions, planDrafts, incompleteRegistries, privacyRequests, agreements] = await Promise.all([
     prisma.student.findMany({
       where: scoped,
       select: {
@@ -42,6 +42,11 @@ export async function loadWorkQueue(user: SessionUser, now: Date = new Date()): 
     prisma.planDraft.findMany({ where: inScope, select: { studentId: true, createdAt: true } }),
     can(user.role, "management") && can(user.role, "editRecord") ? prisma.student.count({ where: { AND: [scoped, incompleteWhere] } }) : 0,
     can(user.role, "management") ? prisma.privacyRequest.findMany({ where: { status: "aberto", student: studentScopeWhere(user) }, select: { dueAt: true } }) : [],
+    // Quem ficou com o passo; a coordenação e a gestão veem todos, e quem registrou vê o que ficou com alguém de fora da escola.
+    can(user.role, "editRecord") ? prisma.meeting.findMany({
+      where: { ...inScope, nextStep: { not: null }, nextDue: { not: null }, doneAt: null, ...(can(user.role, "management") ? {} : { OR: [{ nextOwnerId: user.id }, { nextOwnerId: null, authorId: user.id }] }) },
+      select: { id: true, studentId: true, nextStep: true, nextOwner: true, nextDue: true },
+    }) : [],
   ]);
   const queue = buildQueue({
     students: students.map((student) => {
@@ -67,6 +72,7 @@ export async function loadWorkQueue(user: SessionUser, now: Date = new Date()): 
     planDrafts: planDrafts.map((item) => ({ studentId: item.studentId, date: item.createdAt })),
     incompleteRegistries,
     privacyRequests: privacyRequests.map((request) => request.dueAt),
+    agreements: agreements.map((meeting) => ({ id: meeting.id, studentId: meeting.studentId, step: meeting.nextStep ?? "", owner: meeting.nextOwner ?? "", due: meeting.nextDue! })),
   }, { now, nominal: can(user.role, "seeNames") });
   return { queue, students: students.length };
 }

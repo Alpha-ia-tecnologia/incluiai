@@ -9,7 +9,7 @@ export const QUEUE_VISIBLE = 6;
 
 export type QueueKind =
   | "aula" | "conquista" | "semana" | "orientacao" | "sugestao" | "proposta" | "novo"
-  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil" | "cadastro" | "pedido";
+  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil" | "cadastro" | "pedido" | "combinado";
 
 export type QueueItem = {
   key: string;
@@ -54,6 +54,8 @@ export type QueueFacts = {
   incompleteRegistries?: number;
   /** O prazo de cada pedido de família sobre os dados (LGPD) ainda sem resposta, para quem responde. */
   privacyRequests?: ReadonlyArray<Date>;
+  /** Os próximos passos combinados em reunião que ainda não foram feitos, de quem ficou com eles. */
+  agreements?: ReadonlyArray<{ id: string; studentId: string; step: string; owner: string; due: Date }>;
 };
 
 export const queueSince = (now: Date) => dayStart(addDays(brDay(now), -1));
@@ -158,6 +160,10 @@ function nominalQueue(facts: QueueFacts, now: Date): Queue {
     }
   }
 
+  for (const agreement of facts.agreements ?? []) {
+    push(due, item({ key: `combinado-${agreement.id}`, kind: "combinado", title: "Combinado da reunião", detail: `${agreement.step} (${agreement.owner})`, href: `/estudantes/${agreement.studentId}/reunioes`, date: agreement.due, crossed: isPastDay(agreement.due, now) }, agreement.studentId));
+  }
+
   const incomplete = facts.incompleteRegistries ?? 0;
   if (incomplete) {
     due.push({ key: "cadastros", kind: "cadastro", title: incomplete === 1 ? "Cadastro a completar" : "Cadastros a completar", subject: null, detail: "ano, turma, turno ou responsável", href: "/estudantes/completar", date: null, when: plural(incomplete, "estudante", "estudantes"), count: null, crossed: false });
@@ -210,6 +216,7 @@ export const QUEUE_FILTERS = [
   { key: "atividade", label: "Atividade", kinds: ["sugestao"] },
   { key: "cadastro", label: "Cadastro", kinds: ["cadastro"] },
   { key: "familia", label: "Família", kinds: ["pedido"] },
+  { key: "combinados", label: "Combinados", kinds: ["combinado"] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; kinds: ReadonlyArray<QueueKind> }>;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number]["key"];
 
@@ -221,6 +228,12 @@ export type QueueRow = QueueItem & { badge: QueueBadge | null };
 /** Os últimos dias do prazo (requestStatus, em privacy-core.ts, usa a mesma medida). */
 const PRESSING = /^(hoje|amanhã|em [23] dias)$/;
 
+const badgeOf = (crossed: boolean, when: string) =>
+  crossed ? { kind: "late" as const, label: `Venceu ${when}` } : { kind: PRESSING.test(when) ? ("warn" as const) : ("soon" as const), label: `Vence ${when}` };
+
+/** A situação de um prazo: vencido, nos últimos dias ou a vencer. */
+export const dueBadge = (due: Date, now: Date) => badgeOf(isPastDay(due, now), whenWords(due, now));
+
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A situação da linha. Sem nomes (números da rede), a linha mostra o número no lugar. */
@@ -230,7 +243,7 @@ export function queueBadge(item: QueueItem, fresh: boolean): QueueBadge | null {
   if (item.kind === "revisao") return item.crossed ? { kind: "late", label: `Venceu ${when}` } : { kind: "soon", label: `Vence ${when}` };
   if (item.kind === "sem_registro" || item.kind === "aee") return { kind: "late", label: capitalized(when) };
   if (item.kind === "sondagem") return { kind: "late", label: `Venceu ${when}` };
-  if (item.kind === "pedido") return item.crossed ? { kind: "late", label: `Venceu ${when}` } : { kind: PRESSING.test(when) ? "warn" : "soon", label: `Vence ${when}` };
+  if (item.kind === "pedido" || item.kind === "combinado") return badgeOf(item.crossed, when);
   if (item.kind === "perfil") return { kind: "todo", label: `Revisto ${when}` };
   if (item.kind === "evolucao") return { kind: "warn", label: capitalized(when) };
   if (item.kind === "cadastro") return { kind: "todo", label: when };

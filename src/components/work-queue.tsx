@@ -19,6 +19,7 @@ const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
   sugestao: { label: "Avaliar", icon: PART_ICONS.atividade },
   cadastro: { label: "Completar", icon: PART_ICONS.resumo },
   pedido: { label: "Responder", icon: AREA_ICONS.privacidade },
+  combinado: { label: "Ver combinado", icon: PART_ICONS.reunioes },
   novo: { label: "Abrir ficha", icon: PART_ICONS.resumo },
   aula: { label: "Ver registros", icon: PART_ICONS.registro },
   semana: { label: "Ver registros", icon: PART_ICONS.registro },
@@ -29,7 +30,7 @@ const NETWORK_ACTION = { label: "Ver no painel", icon: AREA_ICONS.painel };
 const NETWORK_REQUESTS = { label: "Ver os pedidos", icon: AREA_ICONS.privacidade };
 
 // Colunas do filtro: com três opções, uma linha; com mais, duas ou três colunas no celular e uma linha quando cabe.
-const FILTER_COLUMNS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-2 @min-[23rem]:grid-cols-4", 5: "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[30rem]:grid-cols-5", 6: "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[36rem]:grid-cols-6" };
+const FILTER_COLUMNS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-2 @min-[23rem]:grid-cols-4", 5: "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[30rem]:grid-cols-5", 6: "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[36rem]:grid-cols-6", 7: "grid-cols-2 @min-[23rem]:grid-cols-4 @min-[44rem]:grid-cols-7" };
 
 export function HomePending({ rows, total, filter, filters }: { rows: QueueRow[]; total: number; filter: QueueFilter | ""; filters: readonly QueueFilter[] }) {
   const href = (key: QueueFilter | "") => (key ? `/?pendencias=${key}` : "/");

@@ -1,7 +1,7 @@
 import {
   ArrowLeft, ArrowRight, ArrowUpDown, Ban, BookOpen, Bot, CalendarCheck, CalendarDays, CalendarPlus, ChartColumn, ClipboardPen, CircleAlert, CircleCheck, CircleDashed,
   CircleDot, CircleHelp, ClipboardList, Clock, Copy, Download, Ellipsis, ExternalLink, FileDown, FileSearch, FileSpreadsheet, FileText, FileUp,
-  FolderCheck, Heart, History, House, IdCard, Inbox, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LockKeyhole, LogOut, Mic,
+  FolderCheck, Handshake, Heart, History, House, IdCard, Inbox, Info, KeyRound, Layers, LayoutGrid, Library, Lightbulb, ListFilter, Lock, LockKeyhole, LogOut, Mic,
   NotebookPen, PanelLeftClose, PanelLeftOpen, Paperclip, Pencil, Plus, Printer, Puzzle, RefreshCw, Repeat, Route, Save, School, Search, Send,
   Settings, Shapes, ShieldCheck, Sparkles, Stethoscope, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserCog, UserPlus, Users,
   UserX, Volume2, X, type LucideIcon,
@@ -38,6 +38,7 @@ export const AREA_ICONS = {
 } satisfies Record<string, LucideIcon>;
 
 export const PART_ICONS = {
+  reunioes: Handshake,
   resumo: LayoutGrid,
   estudoDeCaso: FileSearch,
   plano: Target,
@@ -64,6 +65,7 @@ export const TAB_ICONS: Record<string, LucideIcon> = {
   diario: PART_ICONS.registro,
   "linha-do-tempo": PART_ICONS.evolucao,
   familia: AREA_ICONS.familia,
+  reunioes: PART_ICONS.reunioes,
   terapeuta: AREA_ICONS.orientacoes,
   sondagem: PART_ICONS.sondagem,
   "atendimentos-aee": PART_ICONS.atendimentos,

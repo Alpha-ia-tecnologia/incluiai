@@ -230,3 +230,15 @@ test("sem nomes (Secretaria): pedidos das famílias contados, ligados à Central
   const [late] = queue({ privacyRequests: [day(-3), day(2)] }, false).due;
   assert.equal(late.crossed, true);
 });
+
+test("combinado da reunião: a pendência diz o passo, com quem ficou e o prazo", () => {
+  const agreement = (id, due) => ({ id, studentId: "Dante", step: "Comprar o velcro", owner: "Beatriz", due });
+  const rows = homeQueue(queue({ students: [student("Dante")], agreements: [agreement("a", day(9)), agreement("b", day(1)), agreement("c", day(-2))] }));
+  assert.deepEqual(rows.pending.map((row) => [row.kind, row.title, row.detail, row.href, row.badge.kind, row.badge.label, row.crossed]), [
+    ["combinado", "Combinado da reunião", "Comprar o velcro (Beatriz)", "/estudantes/Dante/reunioes", "late", "Venceu há 2 dias", true],
+    ["combinado", "Combinado da reunião", "Comprar o velcro (Beatriz)", "/estudantes/Dante/reunioes", "warn", "Vence amanhã", false],
+    ["combinado", "Combinado da reunião", "Comprar o velcro (Beatriz)", "/estudantes/Dante/reunioes", "soon", "Vence em 9 dias", false],
+  ]);
+  assert.deepEqual(rows.filters, ["combinados"]);
+  assert.deepEqual(queue({ students: [student("Dante")], agreements: [agreement("a", day(-2))] }, false).due, [], "a Secretaria não vê o combinado");
+});

@@ -4,6 +4,7 @@ import { CalendarDays, ChevronDown, Eye, MapPin, MessageSquareReply, Send } from
 import { markToldSeen, replyToFamily, sendSchoolMessage, withdrawSchoolMessage } from "@/actions/family";
 import { formatDate, formatDateShort } from "@/lib/dates";
 import { firstName } from "@/lib/format";
+import { recordedInvitations } from "@/lib/meetings";
 import { requireStudentPage } from "@/lib/page-context";
 import { assignableRoles } from "@/lib/roles";
 import { loadSchoolFamily } from "@/lib/school-family";
@@ -23,7 +24,7 @@ const chevron = <ChevronDown size={16} aria-hidden className="transition-transfo
 export default async function StudentFamilyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, student } = await requireStudentPage(id, "Família", { tab: "familia" });
-  const { messages, told, hasAccount } = await loadSchoolFamily(id);
+  const [{ messages, told, hasAccount }, recorded] = await Promise.all([loadSchoolFamily(id), recordedInvitations(id)]);
   const name = firstName(student.name);
   const open = student.status === "ativo";
   const unseen = told.filter((item) => waitsForSchool(item)).length;
@@ -75,6 +76,11 @@ export default async function StudentFamilyPage({ params }: { params: Promise<{ 
                       Enviado por {message.authorName} em {formatDate(message.createdAt)}
                       {message.answeredAt && message.answeredBy ? <span className="block">Resposta de {message.answeredBy} em {formatDate(message.answeredAt)}</span> : null}
                     </p>
+                    {open && message.meetingAt && !message.canceledAt && message.meetingAt <= new Date() ? (
+                      recorded.has(message.id)
+                        ? <Link href={`/estudantes/${id}/reunioes`} className={`${linkCls} inline-flex min-h-11 items-center text-sm`}>Ver o que foi combinado</Link>
+                        : <Link href={`/estudantes/${id}/reunioes?convite=${message.id}#registrar`} className={`${linkCls} inline-flex min-h-11 items-center text-sm`}>Registrar a reunião</Link>
+                    ) : null}
                     {canWithdraw ? (
                       <details className="group mt-1">
                         <summary className={summaryCls}>{message.meetingAt ? "Cancelar a reunião" : "Apagar o recado"} {chevron}</summary>

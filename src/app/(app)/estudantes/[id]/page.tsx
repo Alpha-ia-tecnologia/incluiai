@@ -336,6 +336,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                 </li>
               ))}
             </ul>
+            {can.edit ? <Link href={`/estudantes/${id}/reunioes#registrar`} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline">Registrar a reunião</Link> : null}
           </Card>
         </div>
       </div>

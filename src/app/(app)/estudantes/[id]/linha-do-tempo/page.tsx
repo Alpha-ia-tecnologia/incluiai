@@ -4,6 +4,7 @@ import { db } from "@/lib/prisma";
 import { requireStudentPage } from "@/lib/page-context";
 import { brYmd, formatDate, formatMonth, monthKey } from "@/lib/dates";
 import { plural } from "@/lib/format";
+import { meetingSummary } from "@/lib/meetings-core";
 import { comparesOverTime, monthlyCounts, sinceFirst } from "@/lib/series";
 import { AEE_SESSION_STATUS, CONTEXTS, OBJECTIVE_STATUS, TIMELINE_TYPES, labelOf, toneOf, type Term } from "@/lib/scale";
 import { stepsFor } from "@/lib/support-steps";
@@ -31,7 +32,7 @@ const OTHER: Term = { label: "Outro", tone: "neutral" };
 const DUA_ENTRY: Term = { label: "Atividade com DUA", tone: "info" };
 const aeeEntry = (status: string): Term => ({ label: "Frequência do AEE", tone: toneOf(AEE_SESSION_STATUS, status) });
 
-type Entry = { key: string; date: Date; type: string; term: Term; title: string; description: string | null; context?: Term; link?: { href: string; label: string } };
+type Entry = { key: string; date: Date; type: string; term: Term; title: string; description: string | null; context?: Term; link?: { href: string; label: string; about?: string } };
 
 const monthName = (date: Date) => {
   const text = formatMonth(date);
@@ -56,7 +57,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
   const prisma = await db();
   const { id } = await params;
   const { user, can } = await requireStudentPage(id, "Evolução");
-  const [events, evidences, sessions, objectives, lessons] = await Promise.all([
+  const [events, evidences, sessions, objectives, lessons, meetings] = await Promise.all([
     prisma.timelineEvent.findMany({
       where: { studentId: id },
       orderBy: { date: "desc" },
@@ -72,6 +73,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
       where: { studentId: id, objective: { plan: { status: "ativo" } } },
       select: { id: true, date: true, supportLevel: true, participation: true, objectiveId: true },
     }),
+    prisma.meeting.findMany({ where: { studentId: id }, orderBy: { date: "desc" } }),
   ]);
   const supportByObjective = objectives
     .map((objective) => ({ objective, data: stepsFor(objective, lessons) }))
@@ -88,7 +90,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
       title: `${DUA_ENTRY.label}: ${evidence.planningTitle}`,
       description: `${labelOf(OBSERVATION, evidence.observation)} · versão ${evidence.versionNumber} · registrado por ${evidence.authorName}`,
       context: CONTEXTS[evidence.context],
-      link: evidence.canOpenPlanning ? { href: `/planejamento/${evidence.planningId}/aplicacao`, label: evidence.planningTitle } : undefined,
+      link: evidence.canOpenPlanning ? { href: `/planejamento/${evidence.planningId}/aplicacao`, label: "Abrir a atividade", about: evidence.planningTitle } : undefined,
     })),
     ...sessions.map((session) => ({
       key: `aee-${session.id}`,
@@ -97,6 +99,15 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
       term: aeeEntry(session.status),
       title: `Atendimento do AEE: ${labelOf(AEE_SESSION_STATUS, session.status)}`,
       description: [session.reason ? `Motivo: ${session.reason}` : "", `registrado por ${session.authorName}`].filter(Boolean).join(" · "),
+    })),
+    ...meetings.map((meeting) => ({
+      key: `reuniao-${meeting.id}`,
+      date: meeting.date,
+      type: "reuniao",
+      term: TIMELINE_TYPES.reuniao,
+      title: "Reunião",
+      description: withoutSupportCodes(meetingSummary(meeting)),
+      link: can.edit ? { href: `/estudantes/${id}/reunioes`, label: "Ver a reunião" } : undefined,
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
@@ -181,7 +192,7 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
                         {e.description ? <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{e.description}</p> : null}
                         {e.link ? (
                           <Link href={e.link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline underline-offset-4">
-                            Abrir a atividade<span className="sr-only">: {e.link.label}</span>
+                            {e.link.label}{e.link.about ? <span className="sr-only">: {e.link.about}</span> : null}
                           </Link>
                         ) : null}
                       </li>

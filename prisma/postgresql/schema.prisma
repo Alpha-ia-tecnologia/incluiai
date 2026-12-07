@@ -90,6 +90,7 @@ model Student {
   enrollment         EnrollmentEvent[]
   privacyRequests    PrivacyRequest[]
   guidanceRequests   GuidanceRequest[]
+  meetings           Meeting[]
 
   @@index([schoolId])
 }
@@ -879,6 +880,31 @@ model SchoolMessage {
   answeredBy String?
 
   @@index([studentId, createdAt])
+}
+
+// Reunião sobre o estudante: quem participou, o que foi combinado e o próximo passo, que vira pendência.
+model Meeting {
+  id           String    @id @default(cuid())
+  studentId    String
+  student      Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date         DateTime
+  participants String // JSON array
+  agreed       String
+  nextStep     String?
+  nextOwner    String? // com quem ficou, por extenso
+  nextOwnerId  String? // a conta, quando é alguém da escola
+  nextDue      DateTime?
+  doneAt       DateTime?
+  doneBy       String?
+  shared       Boolean   @default(false) // a família vê no portal
+  messageId    String?   @unique // o convite (SchoolMessage) que marcou a reunião
+  authorId     String
+  authorName   String
+  authorRole   String
+  createdAt    DateTime  @default(now())
+
+  @@index([studentId, date])
+  @@index([nextOwnerId, doneAt])
 }
 
 // Log de auditoria — item 14 (LGPD)
