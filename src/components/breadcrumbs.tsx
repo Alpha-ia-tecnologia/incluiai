@@ -11,7 +11,7 @@ import { CONTENT_ID } from "@/lib/landmarks";
 type Crumb = { label: string; href?: string };
 
 // Fora da ficha: as páginas de Estudantes que não são de um estudante.
-const STUDENT_ROOT = /^\/estudantes\/(?!novo$|importar$|registrar-turma$|completar$)([^/]+)(?:\/(.*))?$/;
+const STUDENT_ROOT = /^\/estudantes\/(?!novo$|importar$|registrar-turma$|completar$|fechamento(?:\/|$))([^/]+)(?:\/(.*))?$/;
 
 // Caminho da página na barra de cima: Estudantes › Nome › Parte atual.
 // O nome do estudante e o título das páginas internas vêm da própria página

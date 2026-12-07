@@ -2527,6 +2527,32 @@ if (!ONLY_WAIT) {
     check("relatório: sem erros de cliente (família)", family.errors.length === 0, family.errors.join("; "));
     await family.ctx.close();
   });
+  await section("fechamento do período: situação de cada relatório, rascunhos e impressão em lote", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
+    check("fechamento: a lista de estudantes leva a ele", Boolean(await page.$('main a[href="/estudantes/fechamento"]')));
+    const board = () => page.evaluate(() => ({ text: document.querySelector("main").innerText, rows: [...document.querySelectorAll("[data-fechamento]")].map((row) => ({ state: row.dataset.fechamento, text: row.innerText })) }));
+    const rowOf = ({ rows }, name) => rows.find((row) => row.text.includes(name));
+    await page.goto(`${BASE}/estudantes/fechamento`, { waitUntil: "networkidle2" });
+    const before = await board();
+    check("fechamento: o relatório que a família abriu e o estudante sem relatório, o que falta primeiro", rowOf(before, DANTE)?.state === "aberto" && rowOf(before, RAVI)?.state === "sem_relatorio" && before.rows[0].state === "sem_relatorio", JSON.stringify(before.rows));
+    // Outras seções cadastram estudantes nesta escola: o lote é de quantos faltam.
+    const missing = before.rows.filter((row) => row.state === "sem_relatorio").length;
+    await clickByText(page, missing === 1 ? "Criar 1 rascunho" : `Criar ${missing} rascunhos`);
+    await until(page, (text) => document.body.innerText.includes(text), { timeout: 30000 }, missing === 1 ? "1 rascunho criado" : `${missing} rascunhos criados`);
+    await settle(page);
+    const after = await board();
+    check("fechamento: o rascunho do lote aparece para revisar", rowOf(after, RAVI)?.state === "rascunho" && rowOf(after, RAVI).text.includes("Revisar") && !/Criar \d/.test(after.text), JSON.stringify(after.rows));
+    await page.goto(`${BASE}/estudantes/fechamento?situacao=aberto`, { waitUntil: "networkidle2" });
+    const opened = await board();
+    check("fechamento: o filtro pela situação", opened.rows.length === 1 && opened.rows[0].text.includes(DANTE), JSON.stringify(opened.rows));
+    await page.goto(`${BASE}/estudantes/fechamento/imprimir`, { waitUntil: "networkidle2" });
+    const printed = await page.evaluate(() => ({ sheets: [...document.querySelectorAll("[data-relatorio]")].map((sheet) => sheet.innerText), ids: [...document.querySelectorAll("[data-relatorio] [id]")].map((node) => node.id) }));
+    check("fechamento: imprime só os validados, um por folha, com a assinatura da família", printed.sheets.length === 1 && printed.sheets[0].includes(DANTE) && printed.sheets[0].includes("Assinatura da família") && new Set(printed.ids).size === printed.ids.length, JSON.stringify(printed));
+    check("fechamento: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+  });
   await section("adaptar", async () => {
     const PROVA = ["1) Leia o texto. Depois, circule os animais que vivem na água.", "2) Ligue cada animal ao lugar onde ele vive.", "3) Qual é o alimento da vaca?", "a) capim", "b) carne", "c) peixe", "4) Desenhe um animal que você conhece."].join("\n");
     const { ctx, page, errors } = await newSession();

@@ -1027,6 +1027,7 @@ model StudentReport {
   validatedById   String?
   validatedByName String?
   validatedAt     DateTime?
+  familyOpenedAt  DateTime? // a primeira vez que a família abriu no portal
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

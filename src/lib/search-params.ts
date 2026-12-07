@@ -21,6 +21,14 @@ export function readMaterialCreated(query: SearchParams): MaterialCreated | null
 export const activitiesBatchHref = (students: number) => withQuery("/estudantes", { lote: String(students) });
 export const readActivitiesBatch = (query: SearchParams): number | null => (/^\d+$/.test(param(query.lote)) ? Number(param(query.lote)) : null);
 
+export const closingHref = ({ period = "", classKey = "", state = "", created = "" }, path = "/estudantes/fechamento") =>
+  withQuery(path, Object.fromEntries(Object.entries({ periodo: period, turma: classKey, situacao: state, criados: created }).filter(([, value]) => value)));
+/** Rascunhos criados de uma vez no fechamento do período, e quantos ficaram para a próxima. */
+export function readDraftsCreated(query: SearchParams): { created: number; left: number } | null {
+  const match = param(query.criados).match(/^(\d+)-(\d+)$/);
+  return match ? { created: Number(match[1]), left: Number(match[2]) } : null;
+}
+
 export const levelsHref = (planningId: string, batchId?: string | null) => withQuery(`/planejamento/${planningId}/niveis`, batchId ? { lote: batchId } : {});
 export const readLevelsBatch = (query: SearchParams) => param(query.lote);
 

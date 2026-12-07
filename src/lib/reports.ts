@@ -135,6 +135,12 @@ export async function validateReport(user: SessionUser, studentId: string, repor
   invalidateStudent(studentId);
 }
 
+/** A família abriu o relatório validado: a escola vê no fechamento do período. Vale a primeira vez. */
+export async function markOpenedByFamily(reportId: string): Promise<void> {
+  const prisma = await db();
+  await prisma.studentReport.updateMany({ where: { id: reportId, status: "validado", familyOpenedAt: null }, data: { familyOpenedAt: new Date() } });
+}
+
 export async function deleteDraft(user: SessionUser, studentId: string, reportId: string) {
   const prisma = await db();
   await draftFor(user, studentId, reportId);

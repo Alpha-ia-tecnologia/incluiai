@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { requireFamilyPortal } from "@/lib/page-context";
-import { reportData } from "@/lib/reports";
+import { markOpenedByFamily, reportData } from "@/lib/reports";
+import { isFamilyOf } from "@/lib/policy";
 import { PageHeader, Card } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 import { ReadAloud } from "@/components/read-aloud";
@@ -17,9 +18,10 @@ export const metadata: Metadata = { title: "Relatório da escola" };
 export default async function FamilyReportPage({ params }: { params: Promise<{ id: string; reportId: string }> }) {
   const prisma = await db();
   const { id, reportId } = await params;
-  const { student } = await requireFamilyPortal(id, "Relatório do período (portal da família)");
+  const { student, user } = await requireFamilyPortal(id, "Relatório do período (portal da família)");
   const report = await prisma.studentReport.findFirst({ where: { id: reportId, studentId: id, status: "validado" } });
   if (!report) notFound();
+  if (!report.familyOpenedAt && isFamilyOf(user, id)) await markOpenedByFamily(report.id);
   return (
     <>
       <BackLink href={`/familia/${id}`}>{`Acompanhamento de ${firstName(student.name)}`}</BackLink>

@@ -231,9 +231,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       {lote !== null ? <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl bg-green-soft p-5 text-sm leading-relaxed"><Sprout size={20} className="sprout-mark shrink-0 text-green" aria-hidden /><p>{lote} estudante(s) receberam sugestões de atividade. Abra as atividades de cada estudante para avaliar o que será aplicado.</p></div> : null}
 
       {transferred ? <CreatedNotice className="mb-6">Transferência feita. A escola nova já vê a ficha, com todo o histórico.</CreatedNotice> : null}
-      {incomplete && !action ? (
-        <p className="mb-4 text-sm text-ink">
-          <Link href="/estudantes/completar" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-action-ink underline underline-offset-4">{plural(incomplete, "cadastro a completar", "cadastros a completar")} <ArrowRight size={15} aria-hidden /></Link>
+      {!action && canEdit && active.length ? (
+        <p className="mb-2 flex flex-wrap gap-x-5 text-sm text-ink">
+          {incomplete ? <Link href="/estudantes/completar" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-action-ink underline underline-offset-4">{plural(incomplete, "cadastro a completar", "cadastros a completar")} <ArrowRight size={15} aria-hidden /></Link> : null}
+          <Link href="/estudantes/fechamento" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-action-ink underline underline-offset-4">Fechamento do período <ArrowRight size={15} aria-hidden /></Link>
         </p>
       ) : null}
 

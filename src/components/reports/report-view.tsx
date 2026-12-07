@@ -30,7 +30,7 @@ function Objective({ objective, audience, plain }: { objective: ReportObjective;
   );
 }
 
-export function ReportView({ data, opinion, status, validatedByName, validatedAt, showOpinion = true, audience = "equipe" }: {
+export function ReportView({ data, opinion, status, validatedByName, validatedAt, showOpinion = true, audience = "equipe", prefix = "relatorio" }: {
   data: ReportData;
   opinion: string;
   status: string;
@@ -39,16 +39,18 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
   showOpinion?: boolean;
   /** A família lê sem os códigos internos da equipe (escala de apoio e BNCC). */
   audience?: BnccAudience;
+  /** Com vários relatórios na mesma página, um por relatório. */
+  prefix?: string;
 }) {
   // A equipe lê o apoio em palavras e mantém a BNCC; a família, sem nenhum código.
   const plain = audience === "familia" ? withoutCodes : withoutSupportCodes;
   const name = firstName(data.student.name);
   const sessions = data.aee.done + data.aee.absences;
   return (
-    <article aria-labelledby="relatorio-titulo" className="grid min-w-0 gap-6">
+    <article aria-labelledby={`${prefix}-titulo`} className="grid min-w-0 gap-6">
       <header className="min-w-0">
         <p className="text-sm text-ink-soft">{data.student.school} · {data.student.gradeYear} · {data.student.className}</p>
-        <h2 id="relatorio-titulo" className="mt-1 break-words font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Relatório do período: {data.student.name}</h2>
+        <h2 id={`${prefix}-titulo`} className="mt-1 break-words font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Relatório do período: {data.student.name}</h2>
         <p className="mt-1 text-sm text-ink-soft">De {isoToBr(data.period.start)} a {isoToBr(data.period.end)}</p>
         <p className="mt-3">
           {status === "validado"
@@ -58,30 +60,30 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
       </header>
 
       {data.caseStudy.synthesis || data.caseStudy.needs.length ? (
-        <section aria-labelledby="relatorio-quem" className="min-w-0">
-          <h3 id="relatorio-quem" className="mb-2 text-base font-medium text-ink">Quem é {name}, pelo estudo de caso</h3>
+        <section aria-labelledby={`${prefix}-quem`} className="min-w-0">
+          <h3 id={`${prefix}-quem`} className="mb-2 text-base font-medium text-ink">Quem é {name}, pelo estudo de caso</h3>
           {data.caseStudy.synthesis ? <p className="text-sm leading-relaxed text-ink">{plain(data.caseStudy.synthesis)}</p> : null}
           {data.caseStudy.needs.length ? <p className="mt-2 text-sm text-ink-soft"><span className="font-medium text-ink">Apoios necessários:</span> {plain(data.caseStudy.needs.join(", "))}.</p> : null}
         </section>
       ) : null}
 
-      <section aria-labelledby="relatorio-objetivos" className="min-w-0">
-        <h3 id="relatorio-objetivos" className="mb-2 text-base font-medium text-ink">Objetivos do plano de ensino</h3>
+      <section aria-labelledby={`${prefix}-objetivos`} className="min-w-0">
+        <h3 id={`${prefix}-objetivos`} className="mb-2 text-base font-medium text-ink">Objetivos do plano de ensino</h3>
         {data.objectives.length ? <ul className="grid min-w-0 gap-3">{data.objectives.map((objective, index) => <Objective key={index} objective={objective} audience={audience} plain={plain} />)}</ul> : <p className="text-sm text-ink-soft">O plano não tinha objetivos neste período.</p>}
       </section>
 
       {data.assessment?.length ? (
-        <section aria-labelledby="relatorio-sondagem" className="min-w-0">
+        <section aria-labelledby={`${prefix}-sondagem`} className="min-w-0">
           {audience === "familia" ? (
             <>
-              <h3 id="relatorio-sondagem" className="mb-2 text-base font-medium text-ink">Quanta ajuda precisa em cada área</h3>
+              <h3 id={`${prefix}-sondagem`} className="mb-2 text-base font-medium text-ink">Quanta ajuda precisa em cada área</h3>
               <ul className="grid gap-1 text-sm text-ink">
                 {data.assessment.map((row) => familyAssessmentLine({ ...row, label: plain(row.label) })).filter(Boolean).map((line) => <li key={line}>{line}.</li>)}
               </ul>
             </>
           ) : (
             <>
-              <h3 id="relatorio-sondagem" className="mb-2 text-base font-medium text-ink">Sondagem: apoio médio por área</h3>
+              <h3 id={`${prefix}-sondagem`} className="mb-2 text-base font-medium text-ink">Sondagem: apoio médio por área</h3>
               <p className="mb-2 text-sm text-ink-soft">Escala de 0 (independente) a 5 (apoio físico total): menor é melhor.</p>
               <ul className="grid gap-1 text-sm text-ink">
                 {data.assessment.map((row) => (
@@ -93,8 +95,8 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
         </section>
       ) : null}
 
-      <section aria-labelledby="relatorio-aee" className="min-w-0">
-        <h3 id="relatorio-aee" className="mb-2 text-base font-medium text-ink">Atendimento educacional especializado</h3>
+      <section aria-labelledby={`${prefix}-aee`} className="min-w-0">
+        <h3 id={`${prefix}-aee`} className="mb-2 text-base font-medium text-ink">Atendimento educacional especializado</h3>
         <p className="text-sm leading-relaxed text-ink">
           {sessions
             ? `${data.aee.done} ${data.aee.done === 1 ? "atendimento realizado" : "atendimentos realizados"}, ${data.aee.absences} ${data.aee.absences === 1 ? "falta" : "faltas"} e ${data.aee.cancelled} ${data.aee.cancelled === 1 ? "cancelamento" : "cancelamentos"} no período.`
@@ -103,8 +105,8 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
       </section>
 
       {data.strategies.length || data.activities.length || data.materials.length ? (
-        <section aria-labelledby="relatorio-funcionou" className="grid min-w-0 gap-2">
-          <h3 id="relatorio-funcionou" className="text-base font-medium text-ink">O que funcionou e o que foi usado</h3>
+        <section aria-labelledby={`${prefix}-funcionou`} className="grid min-w-0 gap-2">
+          <h3 id={`${prefix}-funcionou`} className="text-base font-medium text-ink">O que funcionou e o que foi usado</h3>
           {data.strategies.length ? <p className="text-sm text-ink"><span className="font-medium">O que mais ajudou:</span> {plain(data.strategies.join(", "))}.</p> : null}
           {data.activities.length ? <p className="text-sm text-ink-soft"><span className="font-medium text-ink">Atividades registradas em aula:</span> {plain(data.activities.join("; "))}.</p> : null}
           {data.materials.length ? <p className="text-sm text-ink-soft"><span className="font-medium text-ink">Materiais de apoio aprovados:</span> {plain(data.materials.join("; "))}.</p> : null}
@@ -122,8 +124,8 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
       ) : null}
 
       {showOpinion ? (
-        <section aria-labelledby="relatorio-parecer" className="min-w-0 rounded-2xl bg-surface-muted/60 p-4 print:break-inside-avoid sm:p-5">
-          <h3 id="relatorio-parecer" className="mb-2 text-base font-medium text-ink">Parecer da equipe</h3>
+        <section aria-labelledby={`${prefix}-parecer`} className="min-w-0 rounded-2xl bg-surface-muted/60 p-4 print:break-inside-avoid sm:p-5">
+          <h3 id={`${prefix}-parecer`} className="mb-2 text-base font-medium text-ink">Parecer da equipe</h3>
           <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{plain(opinion) || "O parecer ainda não foi escrito."}</p>
         </section>
       ) : null}
