@@ -140,7 +140,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         : view === "aulas" ? <LessonsView data={data} periodText={periodText} />
           : view === "atividades" ? <ActivitiesView data={data} dua={dua} periodText={periodText} canConfigureAi={can(user.role, "configureAi")} canPlanDua={can(user.role, "planDua")} />
             : view === "perfil" ? <ProfileView data={data} periodText={periodText} />
-              : view === "familia" ? <FamilyView data={data} />
+              : view === "familia" ? <FamilyView data={data} consentBoard={can(user.role, "editRecord")} />
                 : <TeamView data={data} periodText={periodText} />}
     </>
   );

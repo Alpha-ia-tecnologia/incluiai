@@ -3450,6 +3450,66 @@ if (!ONLY_WAIT) {
     await network.ctx.close();
   });
 
+  await section("autorização em papel: a Secretaria libera, a escola registra e a palavra da família no portal vale mais", async () => {
+    const network = await newSession();
+    await login(network.page, "secretaria");
+    const school = await newSession();
+    await login(school.page, "coordenacao");
+    const idOf = async (name) => school.page.evaluate((wanted) => [...document.querySelectorAll('a[href^="/estudantes/"]')].find((link) => link.textContent.trim() === wanted)?.getAttribute("href").split("/")[2] ?? "", name);
+    await school.page.goto(`${BASE}/autorizacoes`, { waitUntil: "networkidle2" });
+    const raviId = await idOf(RAVI);
+    const danteId = await idOf(DANTE);
+    let text = await textOf(school.page);
+    const before = Number(/IA autorizada: (\d+) de \d+/.exec(text)?.[1] ?? -1);
+    check("termo: a lista diz quantos autorizaram e que o papel ainda não foi liberado", before >= 1 && text.includes("ainda não foi liberado pela Secretaria") && !text.includes("Registrar o termo"), text.slice(0, 300));
+    await school.page.goto(`${BASE}/estudantes/${raviId}/autorizacao`, { waitUntil: "networkidle2" });
+    check("termo: sem liberação, a ficha não oferece o registro", !(await school.page.$("#termo-arquivo")));
+
+    await network.page.goto(`${BASE}/configuracoes/autorizacoes`, { waitUntil: "networkidle2" });
+    check("termo: liberar pede a conferência do jurídico ou do encarregado de dados", await network.page.evaluate(() => document.querySelector('input[name="conferido"]')?.required && document.body.innerText.includes("encarregado de dados")));
+    await network.page.click('input[name="conferido"]');
+    await clickByText(network.page, "Liberar para as escolas");
+    check("termo: a Secretaria libera, com quem e quando", await until(network.page, () => /Liberado em .* por /.test(document.body.innerText), { timeout: 15000 }));
+    await network.page.goto(`${BASE}/autorizacoes/imprimir?modelo=1`, { waitUntil: "networkidle2" });
+    const model = await network.page.$$eval("[data-termo]", (terms) => terms.map((term) => term.innerText));
+    check("termo: a Secretaria confere o modelo em branco, sem nomes", model.length === 1 && model[0].includes("SIM, autorizo") && ![DANTE, RAVI].some((name) => model[0].includes(name)), model[0]?.slice(0, 200));
+
+    await school.page.goto(`${BASE}/autorizacoes/imprimir`, { waitUntil: "networkidle2" });
+    const printed = await school.page.$$eval("[data-termo]", (terms) => terms.map((term) => term.innerText).join("\n"));
+    check("termo: imprime os que faltam, só de quem não decidiu", printed.includes(RAVI) && !printed.includes(DANTE));
+    await school.page.goto(`${BASE}/estudantes/${danteId}/autorizacao`, { waitUntil: "networkidle2" });
+    check("termo: onde a família decidiu no portal, a escola não registra por cima", !(await school.page.$("#termo-arquivo")) && (await textOf(school.page)).includes("A família já decidiu pelo portal"));
+
+    const png = join(mkdtempSync(join(tmpdir(), "termo-")), "termo.png");
+    writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    await school.page.goto(`${BASE}/estudantes/${raviId}/autorizacao`, { waitUntil: "networkidle2" });
+    await school.page.click('input[name="aiUse"]');
+    await fill(school.page, "#termo-responsavel", "Joana Almeida");
+    await (await school.page.$("#termo-arquivo")).uploadFile(png);
+    await clickByText(school.page, "Registrar o termo");
+    await school.page.waitForFunction(() => location.search.includes("aviso=registrado"), { timeout: 20000 });
+    text = await textOf(school.page);
+    check("termo: registrado, com quem assinou e quem registrou", text.includes("Termo registrado.") && text.includes("Assinado por Joana Almeida") && text.includes(DEMO_ACCOUNTS.coordenacao.name), text.slice(-700));
+    const file = await school.page.evaluate(() => document.querySelector('a[href^="/api/autorizacoes/"]')?.getAttribute("href") ?? "");
+    const fetchStatus = (page) => page.evaluate(async (href) => { const response = await fetch(href); return `${response.status} ${response.headers.get("content-type")}`; }, file);
+    check("termo: a escola vê o arquivo assinado", (await fetchStatus(school.page)) === "200 image/png");
+    const teacher = await newSession();
+    await login(teacher.page, "professor_sala");
+    check("termo: a professora não abre o arquivo nem registra", (await fetchStatus(teacher.page)).startsWith("404"));
+    await teacher.page.goto(`${BASE}/estudantes/${raviId}/autorizacao`, { waitUntil: "networkidle2" });
+    check("termo: a página de registro é da coordenação e da gestão", new URL(teacher.page.url()).pathname === `/estudantes/${raviId}`, teacher.page.url());
+    await teacher.ctx.close();
+
+    await school.page.goto(`${BASE}/autorizacoes`, { waitUntil: "networkidle2" });
+    text = await textOf(school.page);
+    check("termo: conta como autorizada, dizendo que veio do papel", Number(/IA autorizada: (\d+) de \d+/.exec(text)?.[1]) === before + 1 && text.includes("no termo em papel"), text.slice(0, 400));
+    await school.page.goto(`${BASE}/painel?vista=familia`, { waitUntil: "networkidle2" });
+    check("termo: o Painel mostra IA autorizada X de Y", new RegExp(`IA autorizada pela família[\\s\\S]{0,40}${before + 1} de`).test(await textOf(school.page)));
+    check("termo: sem erros de cliente", school.errors.length + network.errors.length === 0, [...school.errors, ...network.errors].join("; "));
+    await school.ctx.close();
+    await network.ctx.close();
+  });
+
   await section("vlibras", async () => {
     const { ctx, page, errors } = await newSession();
     const sent = [];

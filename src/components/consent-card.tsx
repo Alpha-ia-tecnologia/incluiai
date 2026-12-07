@@ -56,11 +56,13 @@ const ITEMS: Item[] = [
   },
 ];
 
-export function ConsentCard({ studentId, firstName, consent, canDecide }: {
+export function ConsentCard({ studentId, firstName, consent, canDecide, term = null }: {
   studentId: string;
   firstName: string;
   consent: StudentConsent;
   canDecide: boolean;
+  /** O termo em papel que a escola registrou, quando foi ele a última decisão. */
+  term?: { id: string; guardianName: string; signedAt: Date } | null;
 }) {
   return (
     <Card className="scroll-mt-24" id="autorizacoes">
@@ -104,7 +106,7 @@ export function ConsentCard({ studentId, firstName, consent, canDecide }: {
           );
         })}
       </ul>
-      {consent.updatedAt ? <p className="mt-3 text-sm text-ink-soft">Última decisão em {formatDate(consent.updatedAt)}{consent.updatedBy ? ` por ${consent.updatedBy}` : ""}.</p> : null}
+      {consent.updatedAt ? <p className="mt-3 text-sm text-ink-soft">{term ? <>A escola registrou o termo em papel assinado por {term.guardianName} em {formatDate(term.signedAt)}. <a href={`/api/autorizacoes/${term.id}`} target="_blank" rel="noreferrer" className="font-medium text-brand-strong underline underline-offset-4">Ver o termo<span className="sr-only"> (abre em outra aba)</span></a>.</> : <>Última decisão em {formatDate(consent.updatedAt)}{consent.updatedBy ? ` por ${consent.updatedBy}` : ""}.</>}</p> : null}
       <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-ink-soft">
         <Languages size={14} aria-hidden className="mt-0.5 shrink-0 text-brand-strong" />
         <span><span className="font-medium text-ink">Libras (VLibras):</span> o texto escolhido vai ao tradutor do governo federal sem nomes, documentos, datas nem contatos.</span>

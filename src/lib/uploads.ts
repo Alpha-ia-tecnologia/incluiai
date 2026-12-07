@@ -9,6 +9,7 @@ export const UPLOAD_LIMIT_BYTES = {
   censusFile: 5 * MB,
   healthReport: 10 * MB,
   cardPhoto: 5 * MB,
+  consentTerm: 10 * MB,
   studentSheet: 512 * 1024,
   taskFile: 10 * MB,
 } as const;

@@ -7,6 +7,8 @@ import { ageFrom, formatDate, formatTime } from "@/lib/dates";
 import { lastExit } from "@/lib/enrollments";
 import { STAGES, SHIFTS } from "@/lib/scale";
 import { can as allowed } from "@/lib/roles";
+import { canManageEnrollment } from "@/lib/policy";
+import { ShieldCheck } from "lucide-react";
 import { Avatar, Badge, IconLink, StatusBadge } from "@/components/ui";
 import { MoreMenu } from "@/components/more-menu";
 import { linkCls, menuItemCls } from "@/components/form-styles";
@@ -44,6 +46,7 @@ export default async function StudentLayout({
     allowed(user.role, "dossier") ? { href: `${base}/dossie/imprimir`, label: "Imprimir o dossiê", icon: ACTION_ICONS.imprimir } : null,
     { href: `${base}/relatorios`, label: "Relatórios", icon: PART_ICONS.relatorios },
     can.edit ? { href: `${base}/cadastro`, label: "Editar o cadastro", icon: ACTION_ICONS.editar } : null,
+    canManageEnrollment(user, student) ? { href: `${base}/autorizacao`, label: "Autorizações da família", icon: ShieldCheck } : null,
     can.edit ? { href: `${base}/carteirinha`, label: "Carteirinha", icon: PART_ICONS.carteirinha } : null,
   ].filter((item) => item !== null);
 

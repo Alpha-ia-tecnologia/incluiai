@@ -68,6 +68,7 @@ model Student {
   accessLogs         AccessLog[]
   accessGrants          AccessGrant[]
   consent               Consent?
+  paperConsents         PaperConsent[]
   userLinks             StudentLink[]
   reports               StudentReport[]
   adaptedTasks          AdaptedTask[]
@@ -260,8 +261,39 @@ model Consent {
   aiUse         Boolean  @default(false)
   therapistLink Boolean  @default(false)
   card          Boolean  @default(false) // carteirinha digital com foto e contato de emergência
+  decidedVia    String   @default("portal") // portal | papel: a decisão da família no portal prevalece
   updatedBy     String?
   updatedAt     DateTime @updatedAt
+}
+
+// Termo assinado em papel pelo responsável, com a foto ou o PDF anexado pela escola (F18).
+model PaperConsent {
+  id            String   @id @default(cuid())
+  studentId     String
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  aiUse         Boolean
+  therapistLink Boolean
+  card          Boolean
+  guardianName  String
+  signedAt      DateTime
+  fileName      String
+  mimeType      String
+  size          Int
+  data          Bytes
+  recordedBy    String
+  recordedRole  String
+  createdAt     DateTime @default(now())
+
+  @@index([studentId, createdAt])
+}
+
+// Escolhas da rede (uma linha só). A autorização em papel começa desligada.
+model NetworkSettings {
+  id             String    @id @default("rede")
+  paperConsent   Boolean   @default(false)
+  paperConsentBy String?
+  paperConsentAt DateTime?
+  updatedAt      DateTime  @updatedAt
 }
 
 // Acesso nominal da Secretaria (seções 10 e 14): a rede vê números; para abrir a

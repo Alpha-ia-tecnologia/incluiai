@@ -39,7 +39,7 @@ export function StatTile({ label, value, unit, hint, tone, status, trend, chart,
     <article className="dash-card flex min-w-0 flex-col !p-4">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-medium leading-snug text-ink">{label}</h3>
-        {href ? <Link href={href} className="circle-link !size-8" aria-label={linkLabel ?? `Ver detalhes: ${label}`}><ArrowUpRight size={15} aria-hidden /></Link> : null}
+        {href ? <Link href={href} className="circle-link !size-8 max-sm:!size-11" aria-label={linkLabel ?? `Ver detalhes: ${label}`}><ArrowUpRight size={15} aria-hidden /></Link> : null}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="font-display text-3xl font-bold leading-none tracking-tight text-ink tabular-nums">{value}{unit ? <span className="ml-0.5 text-xl text-ink-soft">{unit}</span> : null}</p>

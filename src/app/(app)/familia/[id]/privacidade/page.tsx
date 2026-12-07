@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ChevronDown, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { studentConsent } from "@/lib/consent";
+import { lastPaperConsent } from "@/lib/paper-consents";
 import { formatDate } from "@/lib/dates";
 import { firstName as firstNameOf } from "@/lib/format";
 import { requireFamilyPortal } from "@/lib/page-context";
@@ -33,6 +34,7 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
     studentConsent(id),
   ]);
   const accessLogs = [...new Map([...recent, ...justified].map((log) => [log.id, log])).values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const term = consent.decidedVia === "papel" ? await lastPaperConsent(id) : null;
   const isFamily = isFamilyOf(user, id);
   const firstName = firstNameOf(student.name);
   const cardView = consent.card && canViewCard(user, student) ? await loadCardView(id) : null;
@@ -42,7 +44,7 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
       <BackLink href={`/familia/${id}`}>{`Acompanhamento de ${firstName}`}</BackLink>
       <PageHeader title="Privacidade e acessos" />
       <div className="grid max-w-3xl gap-5">
-        <ConsentCard studentId={id} firstName={firstName} consent={consent} canDecide={isFamily && user.studentIds.includes(id)} />
+        <ConsentCard studentId={id} firstName={firstName} consent={consent} canDecide={isFamily && user.studentIds.includes(id)} term={term} />
 
         {cardView ? (
           <Card className="scroll-mt-24" id="carteirinha">

@@ -11,12 +11,12 @@ export type ConsentField = "aiUse" | "therapistLink" | "card";
 const CONSENT_FIELDS: readonly ConsentField[] = ["aiUse", "therapistLink", "card"];
 export const CONSENT_LABEL: Record<ConsentField, string> = { aiUse: "Uso de inteligência artificial", therapistLink: "Conexão com o terapeuta", card: "Carteirinha digital" };
 
-export type StudentConsent = { aiUse: boolean; therapistLink: boolean; card: boolean; updatedAt: Date | null; updatedBy: string | null };
+export type StudentConsent = { aiUse: boolean; therapistLink: boolean; card: boolean; updatedAt: Date | null; updatedBy: string | null; decidedVia: string };
 
 export async function studentConsent(studentId: string): Promise<StudentConsent> {
   const prisma = await db();
   const consent = await prisma.consent.findUnique({ where: { studentId } });
-  return { aiUse: consent?.aiUse ?? false, therapistLink: consent?.therapistLink ?? false, card: consent?.card ?? false, updatedAt: consent?.updatedAt ?? null, updatedBy: consent?.updatedBy ?? null };
+  return { aiUse: consent?.aiUse ?? false, therapistLink: consent?.therapistLink ?? false, card: consent?.card ?? false, updatedAt: consent?.updatedAt ?? null, updatedBy: consent?.updatedBy ?? null, decidedVia: consent?.decidedVia ?? "portal" };
 }
 
 export async function aiConsentAmong(studentIds: string[]): Promise<Set<string>> {
@@ -33,8 +33,8 @@ export async function setStudentConsent(user: SessionUser, studentId: string, fi
   if (!isConsentField(field)) throw new UserError("Autorização desconhecida.");
   await prisma.consent.upsert({
     where: { studentId },
-    create: { studentId, [field]: value, updatedBy: user.name },
-    update: { [field]: value, updatedBy: user.name },
+    create: { studentId, [field]: value, updatedBy: user.name, decidedVia: "portal" },
+    update: { [field]: value, updatedBy: user.name, decidedVia: "portal" },
   });
   if (field === "card") await syncCardWithConsent(studentId, value);
   await recordChange(user, studentId, value ? AUDIT_ACTION.authorized : AUDIT_ACTION.revoked, CONSENT_LABEL[field]);

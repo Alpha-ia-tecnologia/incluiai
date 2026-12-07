@@ -430,7 +430,7 @@ export function ProfileView({ data, periodText }: { data: Dashboard; periodText:
   );
 }
 
-export function FamilyView({ data }: { data: Dashboard }) {
+export function FamilyView({ data, consentBoard }: { data: Dashboard; consentBoard: boolean }) {
   const { overview: o, family: f, scope } = data;
   return (
     <View id="familia" title="Família e rede de apoio">
@@ -444,6 +444,11 @@ export function FamilyView({ data }: { data: Dashboard }) {
           <StatTile
             label="Famílias com acesso à plataforma" value={`${f.withAccess} de ${o.students}`}
             chart={<ShareRing id="anel-familia-acesso" part={f.withAccess} whole={o.students} label="Famílias com acesso à plataforma" caption="dos estudantes têm a família com acesso." />}
+          />
+          <StatTile
+            label="IA autorizada pela família" value={`${f.aiAuthorized} de ${o.students}`} hint={f.aiUndecided ? `${f.aiUndecided} sem decisão` : undefined}
+            chart={<ShareRing id="anel-familia-ia" part={f.aiAuthorized} whole={o.students} label="IA autorizada pela família" caption="dos estudantes podem ter sugestões da IA." />}
+            href={consentBoard ? "/autorizacoes" : undefined} linkLabel="Ver as autorizações"
           />
           <StatTile
             label="Relatórios intersetoriais" value={f.reports} hint={`${f.reportsInPeriod} no período`}
