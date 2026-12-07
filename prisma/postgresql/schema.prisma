@@ -88,6 +88,7 @@ model Student {
   card               StudentCard?
   formDrafts         FormDraft[]
   enrollment         EnrollmentEvent[]
+  privacyRequests    PrivacyRequest[]
 
   @@index([schoolId])
 }
@@ -326,7 +327,51 @@ model NetworkSettings {
   paperConsent   Boolean   @default(false)
   paperConsentBy String?
   paperConsentAt DateTime?
+  // Central de privacidade (LGPD): o encarregado de dados, o prazo dos pedidos e a guarda de quem saiu.
+  dpoName        String?
+  dpoEmail       String?
+  dpoPhone       String?
+  privacyNotice  String? // o texto do município, junto do aviso da plataforma
+  requestDays    Int       @default(15)
+  guardYears     Int? // anos depois da saída; vazio, a rede ainda não definiu
+  privacyBy      String?
+  privacyAt      DateTime?
   updatedAt      DateTime  @updatedAt
+}
+
+// Pedido da família sobre os dados (LGPD, art. 18), com prazo e resposta registrada.
+model PrivacyRequest {
+  id           String    @id @default(cuid())
+  studentId    String
+  student      Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  kind         String // copia | correcao | eliminacao
+  text         String?
+  status       String    @default("aberto") // aberto | atendido | nao_atendido
+  dueAt        DateTime
+  authorId     String
+  authorName   String
+  createdAt    DateTime  @default(now())
+  answer       String?
+  answeredAt   DateTime?
+  answeredBy   String?
+  answeredRole String?
+
+  @@index([studentId, createdAt])
+  @@index([status, dueAt])
+}
+
+// Dados eliminados depois do prazo de guarda: o registro de que aconteceu, sem dizer de quem eram.
+model DataElimination {
+  id         String   @id @default(cuid())
+  schoolId   String
+  schoolName String
+  exitAt     DateTime
+  guardYears Int
+  doneBy     String
+  doneRole   String
+  doneAt     DateTime @default(now())
+
+  @@index([doneAt])
 }
 
 // Consumo de IA por mês e modelo, para a estimativa de custo (F34): só contagens, nada do que foi perguntado.

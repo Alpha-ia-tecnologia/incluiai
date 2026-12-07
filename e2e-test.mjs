@@ -3713,6 +3713,127 @@ if (!ONLY_WAIT) {
     await network.ctx.close();
   });
 
+  if (danteHref) await section("central de privacidade: encarregado, pedido da família, cópia e guarda de quem saiu", async () => {
+    const STAMP = Date.now().toString(36).slice(-5);
+    const DPO = `Encarregado ${STAMP}`;
+    const visitor = await newSession();
+    const network = await newSession();
+    await login(network.page, "secretaria");
+    await network.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    const pending = await contentText(network.page);
+    check("privacidade: sem encarregado, a Central avisa a Secretaria", pending.includes("Falta informar o encarregado de dados") && pending.includes("ainda não definiu por quanto tempo"), pending.slice(0, 300));
+    await network.page.goto(`${BASE}/privacidade/aviso`, { waitUntil: "networkidle2" });
+    await fill(network.page, "#encarregado-nome", DPO);
+    await network.page.$eval("#encarregado-email", (input) => { input.required = false; });
+    await clickByText(network.page, "Salvar");
+    const refused = await until(network.page, () => document.querySelector("[role=alert]")?.textContent.includes("e-mail ou o telefone"));
+    await fill(network.page, "#encarregado-email", "dados@municipio.example");
+    await fill(network.page, "#guarda-anos", "5");
+    await clickByText(network.page, "Salvar");
+    await until(network.page, () => [...document.querySelectorAll("[role=status]")].some((item) => item.textContent.includes("já mostra os dados novos")));
+    await visitor.page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+    const loginLink = await visitor.page.$('a[href="/aviso-de-privacidade"]');
+    await visitor.page.goto(`${BASE}/aviso-de-privacidade`, { waitUntil: "networkidle2" });
+    const notice = await textOf(visitor.page);
+    check("privacidade: o aviso abre sem entrar, com o encarregado e as regras da rede", refused && Boolean(loginLink) && notice.includes(DPO) && notice.includes("dados@municipio.example") && notice.includes("5 anos depois da saída"), notice.slice(0, 200));
+
+    // A família pede a cópia; o mesmo pedido não entra duas vezes.
+    const family = await newSession();
+    const portal = new URL(await login(family.page, "familia")).pathname;
+    const privacy = `${BASE}${portal}/privacidade`;
+    await family.page.goto(privacy, { waitUntil: "networkidle2" });
+    const hidden = await family.page.$eval("#pedido-texto", (area) => !area.checkVisibility());
+    await family.page.goto(`${BASE}${portal}/copia`, { waitUntil: "networkidle2" });
+    const closedCopy = new URL(family.page.url()).pathname === `${portal}/privacidade`;
+    await clickByText(family.page, "Enviar o pedido");
+    await until(family.page, () => document.querySelector("#pedidos li [data-status], #pedidos li")?.closest("ul") && document.querySelector("#pedidos").textContent.includes("Resposta até"));
+    await clickByText(family.page, "Enviar o pedido");
+    const repeated = await until(family.page, () => document.querySelector("#pedidos [role=alert]")?.textContent.includes("Já há um pedido em andamento"));
+    check("privacidade: a família pede a cópia, com prazo, e não repete o pedido", hidden && closedCopy && Boolean(repeated), JSON.stringify({ hidden, closedCopy }));
+    await family.page.$eval('input[name="kind"][value="correcao"]', (radio) => radio.click());
+    await clickByText(family.page, "Enviar o pedido");
+    check("privacidade: corrigir um dado pede a explicação", await until(family.page, () => document.querySelector("#pedidos [role=alert]")?.textContent.includes("o que está errado")));
+
+    // A Secretaria acompanha o prazo, sem o nome do estudante.
+    await network.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    const seen = await network.page.$eval("#pedidos", (card) => card.innerText);
+    check("privacidade: a Secretaria vê o pedido e o prazo, sem o nome", seen.includes("Cópia dos dados") && seen.includes("Responder até") && !seen.includes(DANTE), seen);
+
+    // A escola vê nas pendências, confere a cópia e responde.
+    const school = await newSession();
+    await login(school.page, "coordenacao");
+    await school.page.goto(`${BASE}/?pendencias=familia`, { waitUntil: "networkidle2" });
+    const queued = await school.page.$eval('[data-queue="pendencias"]', (box) => box.innerText);
+    await school.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    const copyHref = await school.page.$eval('[data-pedido="copia"] a[href$="/copia"]', (link) => link.getAttribute("href"));
+    await school.page.goto(`${BASE}${copyHref}`, { waitUntil: "networkidle2" });
+    const copy = await school.page.$$eval("[data-copia]", (parts) => parts.map((part) => part.dataset.copia));
+    check("privacidade: o pedido entra nas pendências da coordenação, que confere a cópia", queued.includes("Pedido da família sobre os dados") && ["Cadastro", "Planos de ensino", "Registros de aula", "Quem acessou os dados"].every((title) => copy.includes(title)), JSON.stringify({ queued, copy }));
+    await school.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    await school.page.$eval('[data-pedido="copia"] details', (details) => { details.open = true; });
+    await school.page.$eval('[data-pedido="copia"] input[value="atendido"]', (radio) => radio.click());
+    const area = await school.page.$('[data-pedido="copia"] textarea');
+    await area.type(`Cópia liberada ${STAMP}`);
+    await school.page.$eval('[data-pedido="copia"] form button', (button) => button.click());
+    check("privacidade: respondido, o pedido sai da lista e fica no histórico", await until(school.page, () => !document.querySelector('[data-pedido="copia"]') && document.querySelector("#pedidos summary")?.textContent.includes("Respondidos")));
+    await family.page.goto(privacy, { waitUntil: "networkidle2" });
+    const answered = await family.page.$eval("#pedidos", (card) => card.innerText);
+    await clickByText(family.page, "Abrir a cópia dos dados", "a");
+    await until(family.page, () => location.pathname.endsWith("/copia") && document.querySelector("[data-copia]"));
+    const own = await textOf(family.page);
+    check("privacidade: a família lê a resposta e abre a cópia", answered.includes(`Cópia liberada ${STAMP}`) && own.includes(DANTE) && own.includes("Registros de aula"), answered.slice(0, 300));
+
+    // Quem saiu há mais tempo que a guarda: a escola elimina, com o nome escrito.
+    const GONE = `Saída Antiga ${STAMP}`;
+    const csvFile = join(tmpdir(), `incluiedu-guarda-${STAMP}.csv`);
+    writeFileSync(csvFile, "\uFEFF" + ["Nome do estudante;Data de nascimento;Ano;Turma;Turno;Responsável;AEE;Frequência AEE", `${GONE};12/05/2012;9º ano;Turma G;Manhã;Responsável G;sim;2x por semana`].join("\r\n"));
+    await school.page.goto(`${BASE}/estudantes/importar`, { waitUntil: "networkidle2" });
+    await (await school.page.$('input[type="file"]')).uploadFile(csvFile);
+    await clickByText(school.page, "Conferir a planilha");
+    await until(school.page, () => document.body.innerText.includes("Nada foi gravado ainda"));
+    await clickByText(school.page, "Importar 1 estudante");
+    await until(school.page, () => document.body.innerText.includes("importado"), { timeout: 30000 });
+    unlinkSync(csvFile);
+    const gone = await studentHref(school.page, GONE);
+    await school.page.goto(`${BASE}${gone}/cadastro`, { waitUntil: "networkidle2" });
+    await clickByText(school.page, "Encerrar o acompanhamento", "summary");
+    await school.page.select("#encerrar-motivo", "concluiu");
+    await school.page.$eval("#encerrar-dia", (input) => { input.value = "2019-12-20"; });
+    await school.page.evaluate(() => document.querySelector("#encerrar-motivo").closest("form").querySelector("button[type=submit], button:not([type])").click());
+    await school.page.waitForFunction(() => location.search.includes("aviso=encerrado"), { timeout: 15000 });
+    await school.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    const overdue = await school.page.$eval("#encerrados", (card) => card.innerText);
+    check("guarda: quem passou do prazo aparece separado", overdue.includes("Prazo terminado") && overdue.includes(GONE) && overdue.includes("prazo até 20/12/2024"), overdue);
+    const typeName = async (name) => {
+      await school.page.evaluate((wanted) => { const item = [...document.querySelectorAll("#encerrados li")].find((row) => row.textContent.includes(wanted)); item.querySelector("details").open = true; item.querySelector("input[name=name]").id = "eliminar-teste"; }, GONE);
+      await fill(school.page, "#eliminar-teste", name);
+      await school.page.$eval("#eliminar-teste", (input) => input.closest("form").querySelector("button").click());
+    };
+    await typeName("Outro Nome");
+    const guarded = await until(school.page, () => document.querySelector("#encerrados [role=alert]")?.textContent.includes("nome completo"));
+    await school.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    await typeName(GONE.toLowerCase());
+    await school.page.waitForFunction(() => location.search.includes("aviso=eliminado"), { timeout: 15000 });
+    await school.page.goto(`${BASE}${gone}`, { waitUntil: "networkidle2" });
+    const missing = (await textOf(school.page)).includes(GONE);
+    await school.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    const after = await school.page.$eval("#encerrados", (card) => card.innerText);
+    check("guarda: só com o nome certo a ficha é eliminada, e fica o registro sem o nome", Boolean(guarded) && !missing && !after.includes(GONE) && after.includes("ficha eliminada"), after);
+
+    // Acessos justificados: o relatório e a planilha.
+    await school.page.goto(`${BASE}/privacidade/acessos?periodo=tudo`, { waitUntil: "networkidle2" });
+    const accesses = await school.page.$$eval("[data-acesso]", (rows) => rows.length);
+    const sheet = await school.page.evaluate(async () => { const response = await fetch("/privacidade/acessos/planilha?periodo=tudo"); return { type: response.headers.get("content-type"), lines: (await response.text()).trim().split("\r\n").length }; });
+    check("privacidade: o relatório de acessos justificados e a planilha dizem o mesmo", String(sheet.type).startsWith("text/csv") && sheet.lines === accesses + 1, JSON.stringify({ accesses, sheet }));
+    const teacher = await newSession();
+    await login(teacher.page, "professor_aee");
+    await teacher.page.goto(`${BASE}/privacidade`, { waitUntil: "networkidle2" });
+    check("privacidade: a Central é da gestão", new URL(teacher.page.url()).pathname === "/", teacher.page.url());
+    const errors = [visitor, network, family, school, teacher].flatMap((session) => session.errors);
+    check("privacidade: sem erros de cliente", errors.length === 0, errors.join("; "));
+    for (const session of [visitor, network, family, school, teacher]) await session.ctx.close();
+  });
+
   await section("implantação: planilha de escolas e o que falta em cada uma", async () => {
     const NEW_SCHOOL = "EMEF Roteiro Novo";
     const { ctx, page, errors } = await newSession();

@@ -1,4 +1,4 @@
-import { addDays, brDay, dayStart, daysBetween, formatDateShort } from "./dates.ts";
+import { addDays, brDay, dayStart, daysBetween, formatDateShort, isPastDay } from "./dates.ts";
 import { plural } from "./format.ts";
 import { RECORD_GAP_DAYS, type StudentAlert } from "./student-alerts.ts";
 
@@ -9,7 +9,7 @@ export const QUEUE_VISIBLE = 6;
 
 export type QueueKind =
   | "aula" | "conquista" | "semana" | "orientacao" | "sugestao" | "proposta" | "novo"
-  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil" | "cadastro";
+  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil" | "cadastro" | "pedido";
 
 export type QueueItem = {
   key: string;
@@ -52,6 +52,8 @@ export type QueueFacts = {
   planDrafts: ReadonlyArray<Dated>;
   /** Cadastros com campos "A informar" (do Censo), para quem cuida da matrícula. */
   incompleteRegistries?: number;
+  /** O prazo de cada pedido de família sobre os dados (LGPD) ainda sem resposta, para quem responde. */
+  privacyRequests?: ReadonlyArray<Date>;
 };
 
 export const queueSince = (now: Date) => dayStart(addDays(brDay(now), -1));
@@ -161,6 +163,12 @@ function nominalQueue(facts: QueueFacts, now: Date): Queue {
     due.push({ key: "cadastros", kind: "cadastro", title: incomplete === 1 ? "Cadastro a completar" : "Cadastros a completar", subject: null, detail: "ano, turma, turno ou responsável", href: "/estudantes/completar", date: null, when: plural(incomplete, "estudante", "estudantes"), count: null, crossed: false });
   }
 
+  const requests = facts.privacyRequests ?? [];
+  if (requests.length) {
+    const next = requests.reduce((first, date) => (date < first ? date : first));
+    due.push({ key: "pedidos", kind: "pedido", title: requests.length === 1 ? "Pedido da família sobre os dados" : `${requests.length} pedidos de famílias sobre os dados`, subject: null, detail: `responder até ${formatDateShort(next)}`, href: "/privacidade", date: next, when: whenWords(next, now), count: null, crossed: isPastDay(next, now) });
+  }
+
   const time = (entry: QueueItem) => entry.date?.getTime() ?? 0;
   const name = (a: QueueItem, b: QueueItem) => (a.subject ?? "").localeCompare(b.subject ?? "", "pt-BR");
   recent.sort((a, b) => time(b) - time(a) || name(a, b));
@@ -181,6 +189,7 @@ function networkQueue(facts: QueueFacts, now: Date): Queue {
       ...counted("novos", "novo", count((student) => isNewStudent(student, since)), ["Estudante novo", "Estudantes novos"], false, "/painel"),
     ],
     due: [
+      ...counted("pedidos", "pedido", facts.privacyRequests?.length ?? 0, ["Pedido de família sobre os dados", "Pedidos de famílias sobre os dados"], (facts.privacyRequests ?? []).some((date) => isPastDay(date, now)), "/privacidade"),
       ...counted("revisoes-vencidas", "revisao", count((student) => hasAlert(student, "plano_vencido")), ["Plano com revisão vencida", "Planos com revisão vencida"], true),
       ...counted("sem-registro", "sem_registro", count((student) => hasAlert(student, "sem_registro")), [`Estudante sem registro há ${RECORD_GAP_DAYS} dias ou mais`, `Estudantes sem registro há ${RECORD_GAP_DAYS} dias ou mais`], true),
       ...counted("evolucao", "evolucao", count((student) => hasAlert(student, "tendencia", "queda_participacao")), ["Estudante com a evolução pedindo atenção", "Estudantes com a evolução pedindo atenção"], true),
@@ -200,6 +209,7 @@ export const QUEUE_FILTERS = [
   { key: "plano", label: "Plano", kinds: ["revisao", "proposta", "estudo", "evolucao", "sondagem", "perfil"] },
   { key: "atividade", label: "Atividade", kinds: ["sugestao"] },
   { key: "cadastro", label: "Cadastro", kinds: ["cadastro"] },
+  { key: "familia", label: "Família", kinds: ["pedido"] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; kinds: ReadonlyArray<QueueKind> }>;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number]["key"];
 
@@ -207,6 +217,9 @@ export const parseQueueFilter = (value: string): QueueFilter | "" => QUEUE_FILTE
 
 export type QueueBadge = { kind: "late" | "warn" | "soon" | "doing" | "todo" | "info"; label: string };
 export type QueueRow = QueueItem & { badge: QueueBadge | null };
+
+/** Os últimos dias do prazo (requestStatus, em privacy-core.ts, usa a mesma medida). */
+const PRESSING = /^(hoje|amanhã|em [23] dias)$/;
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -217,6 +230,7 @@ export function queueBadge(item: QueueItem, fresh: boolean): QueueBadge | null {
   if (item.kind === "revisao") return item.crossed ? { kind: "late", label: `Venceu ${when}` } : { kind: "soon", label: `Vence ${when}` };
   if (item.kind === "sem_registro" || item.kind === "aee") return { kind: "late", label: capitalized(when) };
   if (item.kind === "sondagem") return { kind: "late", label: `Venceu ${when}` };
+  if (item.kind === "pedido") return item.crossed ? { kind: "late", label: `Venceu ${when}` } : { kind: PRESSING.test(when) ? "warn" : "soon", label: `Vence ${when}` };
   if (item.kind === "perfil") return { kind: "todo", label: `Revisto ${when}` };
   if (item.kind === "evolucao") return { kind: "warn", label: capitalized(when) };
   if (item.kind === "cadastro") return { kind: "todo", label: when };

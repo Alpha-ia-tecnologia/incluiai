@@ -15,6 +15,12 @@ export async function schoolRecipients(schoolId: string, capability: Capability)
   return prisma.user.findMany({ where: { role: { in: rolesWith(capability) }, schoolId, deactivatedAt: null }, select: recipientFields });
 }
 
+/** Quem cuida da rede inteira (a Secretaria). */
+export async function networkRecipients(capability: Capability): Promise<Recipient[]> {
+  const prisma = await db();
+  return prisma.user.findMany({ where: { role: { in: rolesWith(capability) }, deactivatedAt: null }, select: recipientFields });
+}
+
 export async function familyRecipients(studentId: string): Promise<Recipient[]> {
   const prisma = await db();
   return prisma.user.findMany({ where: { role: { in: rolesWith("familyPortal") }, studentLinks: { some: { studentId } }, deactivatedAt: null }, select: recipientFields });

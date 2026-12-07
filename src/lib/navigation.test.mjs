@@ -6,7 +6,7 @@ const menu = (role, studentIds = []) => getNavigation(role, studentIds).map((lin
 
 test("menu de cada perfil", () => {
   const routine = "/ /estudantes /jornada /planejamento /assistente /recursos /jogos /calendario";
-  const management = "/painel* /dossie* /censo* /cadastros* /usuarios* /ajuda";
+  const management = "/painel* /dossie* /censo* /cadastros* /usuarios* /privacidade* /ajuda";
   assert.equal(menu("professor_sala"), `${routine} /painel /ajuda`);
   assert.equal(menu("apoio"), `${routine} /painel /ajuda`);
   assert.equal(menu("professor_aee"), `${routine} /painel /dossie /ajuda`);

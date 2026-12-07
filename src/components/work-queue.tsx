@@ -18,6 +18,7 @@ const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
   evolucao: { label: "Ver evolução", icon: PART_ICONS.evolucao },
   sugestao: { label: "Avaliar", icon: PART_ICONS.atividade },
   cadastro: { label: "Completar", icon: PART_ICONS.resumo },
+  pedido: { label: "Responder", icon: AREA_ICONS.privacidade },
   novo: { label: "Abrir ficha", icon: PART_ICONS.resumo },
   aula: { label: "Ver registros", icon: PART_ICONS.registro },
   semana: { label: "Ver registros", icon: PART_ICONS.registro },
@@ -25,9 +26,10 @@ const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
   orientacao: { label: "Abrir ficha", icon: PART_ICONS.resumo },
 };
 const NETWORK_ACTION = { label: "Ver no painel", icon: AREA_ICONS.painel };
+const NETWORK_REQUESTS = { label: "Ver os pedidos", icon: AREA_ICONS.privacidade };
 
-// Colunas do filtro: com quatro opções, 2 × 2 no celular e uma linha quando cabe; com três, uma linha.
-const FILTER_COLUMNS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-2 @min-[23rem]:grid-cols-4" };
+// Colunas do filtro: com três opções, uma linha; com mais, duas ou três colunas no celular e uma linha quando cabe.
+const FILTER_COLUMNS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-2 @min-[23rem]:grid-cols-4", 5: "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[30rem]:grid-cols-5", 6: "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[36rem]:grid-cols-6" };
 
 export function HomePending({ rows, total, filter, filters }: { rows: QueueRow[]; total: number; filter: QueueFilter | ""; filters: readonly QueueFilter[] }) {
   const href = (key: QueueFilter | "") => (key ? `/?pendencias=${key}` : "/");
@@ -104,7 +106,7 @@ function RowList({ rows, className = "" }: { rows: QueueRow[]; className?: strin
 }
 
 function Row({ row }: { row: QueueRow }) {
-  const action = row.count === null ? ACTIONS[row.kind] : NETWORK_ACTION;
+  const action = row.count === null ? ACTIONS[row.kind] : row.kind === "pedido" ? NETWORK_REQUESTS : NETWORK_ACTION;
   return (
     <Link
       href={row.href}

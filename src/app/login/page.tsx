@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookOpen, Building2, CircleCheck, GraduationCap, Heart, IdCard, School, Users } from "lucide-react";
 import { PENDING_CARD_COOKIE } from "@/lib/student-card";
@@ -67,6 +68,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             ) : null}
             <div className="mt-8"><LoginForm returnTo={returnTo} resetHref={canReset ? "/login/esqueci-senha" : undefined} remember /></div>
             <p className="mt-6 text-sm leading-relaxed text-ink-soft">{canReset ? "Primeiro acesso?" : "Primeiro acesso ou esqueceu a senha?"} Peça a quem criou a sua conta: a escola ou a Secretaria de Educação.</p>
+            <p className="mt-2"><Link href="/aviso-de-privacidade" className="inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline underline-offset-4">Aviso de privacidade</Link></p>
           </div>
         </section>
 

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FileCheck2 } from "lucide-react";
 import { requireStudentPage } from "@/lib/page-context";
 import { canManageEnrollment } from "@/lib/policy";
 import { studentConsent } from "@/lib/consent";
 import { lastPaperConsent, paperConsentEnabled } from "@/lib/paper-consents";
+import { privacySettings, studentPrivacyRequests } from "@/lib/privacy";
 import { TERM_ITEMS, paperRefusal, viaText } from "@/lib/paper-consent";
 import { isToFill } from "@/lib/enrollment";
 import { recordPaperConsentAction } from "@/actions/consent";
@@ -17,6 +19,7 @@ import { Field } from "@/components/form-kit";
 import { BUTTON_CLS, choiceCls, inputCls, linkCls } from "@/components/form-styles";
 import { ACTION_ICONS } from "@/components/icons";
 import { PendingButton } from "@/components/pending-button";
+import { PrivacyRequestForm, PrivacyRequestList } from "@/components/privacy-requests";
 import { ButtonLink, Card, PageHeader, SectionTitle, StatusBadge } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Autorizações da família" };
@@ -25,7 +28,7 @@ export default async function StudentConsentPage({ params, searchParams }: { par
   const { id } = await params;
   const { user, student } = await requireStudentPage(id, "Autorizações da família", { need: "edit", otherwise: `/estudantes/${id}` });
   if (!canManageEnrollment(user, student)) redirect(`/estudantes/${id}`);
-  const [consent, enabled, term] = await Promise.all([studentConsent(id), paperConsentEnabled(), lastPaperConsent(id)]);
+  const [consent, enabled, term, requests, settings] = await Promise.all([studentConsent(id), paperConsentEnabled(), lastPaperConsent(id), studentPrivacyRequests(id), privacySettings()]);
   const decided = consent.updatedAt !== null;
   const refusal = paperRefusal({ enabled, consent: decided ? consent : null });
   const recorded = param((await searchParams).aviso) === "registrado";
@@ -80,6 +83,15 @@ export default async function StudentConsentPage({ params, searchParams }: { par
               </ActionForm>
             </>
           )}
+        </Card>
+
+        <Card id="pedidos" className="scroll-mt-40 lg:col-span-2">
+          <SectionTitle>Pedidos sobre os dados</SectionTitle>
+          <p className="-mt-2 mb-4 text-sm leading-relaxed text-ink-soft">A família pede no portal. Se pediu na escola, registre aqui: o prazo de {settings.requestDays} dias começa hoje. As respostas ficam na <Link href="/privacidade" className={linkCls}>Central de privacidade</Link>.</p>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <PrivacyRequestForm studentId={id} days={settings.requestDays} askName />
+            {requests.length ? <div className="-mt-4"><PrivacyRequestList requests={requests} copyHref={null} /></div> : <p className="text-sm text-ink-soft">Nenhum pedido até agora.</p>}
+          </div>
         </Card>
       </div>
     </>

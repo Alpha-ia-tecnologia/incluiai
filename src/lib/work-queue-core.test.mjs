@@ -213,3 +213,20 @@ test("cadastros a completar: uma linha para todos, no filtro Cadastro; sem nenhu
   assert.equal(homeQueue(queue({ incompleteRegistries: 0 })).pending.length, 0);
   assert.equal(homeQueue(queue({})).pending.length, 0);
 });
+
+test("pedidos das famílias sobre os dados: quem cuida da matrícula vê o prazo mais próximo", () => {
+  const { pending, filters } = homeQueue(queue({ privacyRequests: [day(9), day(2)] }));
+  assert.deepEqual(pending.map((row) => [row.kind, row.title, row.href, row.badge.kind, row.badge.label]), [["pedido", "2 pedidos de famílias sobre os dados", "/privacidade", "warn", "Vence em 2 dias"]]);
+  assert.deepEqual(filters, ["familia"]);
+  const [late] = homeQueue(queue({ privacyRequests: [day(-1)] })).pending;
+  assert.deepEqual([late.title, late.badge.kind, late.badge.label, late.crossed], ["Pedido da família sobre os dados", "late", "Venceu ontem", true]);
+  const [later] = homeQueue(queue({ privacyRequests: [day(9)] })).pending;
+  assert.equal(later.badge.kind, "soon");
+});
+
+test("sem nomes (Secretaria): pedidos das famílias contados, ligados à Central de privacidade", () => {
+  const [open] = queue({ privacyRequests: [day(9), day(2)] }, false).due;
+  assert.deepEqual([open.kind, open.count, open.title, open.href, open.crossed], ["pedido", 2, "Pedidos de famílias sobre os dados", "/privacidade", false]);
+  const [late] = queue({ privacyRequests: [day(-3), day(2)] }, false).due;
+  assert.equal(late.crossed, true);
+});

@@ -6,7 +6,7 @@ import { isFamilyOf } from "./policy";
 import { emailConfigured, sendEmail } from "./email";
 import { cleanCheckIn, noticeEmail, noticeTitle, type NoticeKind } from "./family-contact";
 import { DAY_MS, weekStart } from "./dates";
-import { familyRecipients, schoolRecipients, writeNotices, type Recipient } from "./notices";
+import { familyRecipients, networkRecipients, schoolRecipients, writeNotices, type Recipient } from "./notices";
 import { UserError } from "./user-error";
 import { firstName, writeList } from "./format";
 import { invalidateStudent } from "./invalidate";
@@ -54,6 +54,15 @@ export async function notifySchool(studentId: string, kind: NoticeKind, href: st
   if (!student) return;
   const [managers, team] = await Promise.all([schoolRecipients(student.schoolId, "management"), schoolRecipients(student.schoolId, "teamNotices")]);
   await deliver(onlyOnce([...managers, ...team]), studentId, kind, href);
+}
+
+/** O pedido da família sobre os dados: a coordenação e a gestão da escola, e a Secretaria. */
+export async function notifyPrivacyRequest(studentId: string) {
+  const prisma = await db();
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { schoolId: true } });
+  if (!student) return;
+  const [managers, network] = await Promise.all([schoolRecipients(student.schoolId, "management"), networkRecipients("configureAi")]);
+  await deliver(onlyOnce([...managers, ...network]), studentId, "pedido_dados", "/privacidade");
 }
 
 export async function unreadNotices(userId: string): Promise<{ unread: number; latest: string | null }> {

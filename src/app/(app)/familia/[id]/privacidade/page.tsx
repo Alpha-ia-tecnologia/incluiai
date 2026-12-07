@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronDown, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronDown, FileQuestion, IdCard, RefreshCw, ShieldCheck } from "lucide-react";
 import { AUDIT_ACTION } from "@/lib/audit";
 import { studentConsent } from "@/lib/consent";
 import { lastPaperConsent } from "@/lib/paper-consents";
@@ -7,14 +7,16 @@ import { formatDate } from "@/lib/dates";
 import { firstName as firstNameOf } from "@/lib/format";
 import { requireFamilyPortal } from "@/lib/page-context";
 import { isFamilyOf } from "@/lib/policy";
+import { privacySettings, studentPrivacyRequests } from "@/lib/privacy";
 import { db } from "@/lib/prisma";
 import { roleLabel } from "@/lib/roles";
 import { canViewCard, loadCardView } from "@/lib/student-card";
 import { rotateStudentCard, saveCardPreferences } from "@/actions/student-card";
 import { ActionForm } from "@/components/action-form";
 import { ConsentCard } from "@/components/consent-card";
-import { BUTTON_CLS } from "@/components/form-styles";
+import { BUTTON_CLS, linkCls } from "@/components/form-styles";
 import { PendingButton } from "@/components/pending-button";
+import { PrivacyRequestForm, PrivacyRequestList } from "@/components/privacy-requests";
 import { CardPreferencesForm } from "@/components/student-card-forms";
 import { StudentCardView } from "@/components/student-card-view";
 import { Card, PageHeader, SectionTitle } from "@/components/ui";
@@ -28,10 +30,12 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
   const prisma = await db();
   const { id } = await params;
   const { user, student } = await requireFamilyPortal(id, "Privacidade (portal da família)");
-  const [recent, justified, consent] = await Promise.all([
+  const [recent, justified, consent, requests, settings] = await Promise.all([
     prisma.accessLog.findMany({ where: { studentId: id }, orderBy: { createdAt: "desc" }, take: 200 }),
     prisma.accessLog.findMany({ where: { studentId: id, action: AUDIT_ACTION.justifiedAccess }, orderBy: { createdAt: "desc" }, take: 50 }),
     studentConsent(id),
+    studentPrivacyRequests(id),
+    privacySettings(),
   ]);
   const accessLogs = [...new Map([...recent, ...justified].map((log) => [log.id, log])).values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const term = consent.decidedVia === "papel" ? await lastPaperConsent(id) : null;
@@ -59,6 +63,23 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
                 </ActionForm>
               </div>
             ) : null}
+          </Card>
+        ) : null}
+
+        {isFamily || requests.length ? (
+          <Card className="scroll-mt-24" id="pedidos">
+            <SectionTitle><span className="flex items-center gap-1.5"><FileQuestion size={14} aria-hidden /> Pedidos sobre os dados</span></SectionTitle>
+            {isFamily ? (
+              <>
+                <p className="-mt-2 mb-4 text-sm leading-relaxed text-ink-soft">Os dados são de {firstName} e de vocês. A escola responde em até {settings.requestDays} dias.</p>
+                <PrivacyRequestForm studentId={id} days={settings.requestDays} />
+              </>
+            ) : null}
+            {requests.length ? <div className={isFamily ? "mt-5 border-t border-line" : "-mt-4"}><PrivacyRequestList requests={requests} copyHref={isFamily ? `/familia/${id}/copia` : null} /></div> : null}
+            <p className="mt-4 border-t border-line pt-3 text-sm leading-relaxed text-ink-soft">
+              {settings.dpoName ? <>Encarregado de dados do município: {[settings.dpoName, settings.dpoEmail, settings.dpoPhone].filter(Boolean).join(", ")}. </> : null}
+              <a href="/aviso-de-privacidade" target="_blank" rel="noreferrer" className={linkCls}>Ler o aviso de privacidade<span className="sr-only"> (abre em outra aba)</span></a>
+            </p>
           </Card>
         ) : null}
 

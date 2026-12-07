@@ -15,7 +15,7 @@ import { syncCardWithConsent } from "./student-card";
 import { UPLOAD_LIMIT_BYTES, requiredUpload } from "./uploads";
 import { UserError } from "./user-error";
 
-const SETTINGS_ID = "rede";
+export const NETWORK_SETTINGS_ID = "rede";
 
 const TERM_UPLOAD = {
   maxBytes: UPLOAD_LIMIT_BYTES.consentTerm,
@@ -25,7 +25,7 @@ const TERM_UPLOAD = {
 
 export const networkSettings = cache(async () => {
   const prisma = await db();
-  return prisma.networkSettings.findUnique({ where: { id: SETTINGS_ID } });
+  return prisma.networkSettings.findUnique({ where: { id: NETWORK_SETTINGS_ID } });
 });
 
 export const paperConsentEnabled = async () => (await networkSettings())?.paperConsent ?? false;
@@ -35,7 +35,7 @@ export async function setPaperConsentEnabled(user: SessionUser, enabled: boolean
   if (!can(user.role, "configureAi")) throw new UserError("Só a Secretaria libera o termo em papel.", "forbidden");
   const prisma = await db();
   const data = { paperConsent: enabled, paperConsentBy: user.name, paperConsentAt: new Date() };
-  await prisma.networkSettings.upsert({ where: { id: SETTINGS_ID }, create: { id: SETTINGS_ID, ...data }, update: data });
+  await prisma.networkSettings.upsert({ where: { id: NETWORK_SETTINGS_ID }, create: { id: NETWORK_SETTINGS_ID, ...data }, update: data });
 }
 
 /** Os estudantes em acompanhamento na escola de quem cuida da matrícula, com a autorização de cada um. */
