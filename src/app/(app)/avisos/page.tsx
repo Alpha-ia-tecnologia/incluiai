@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { can, isLinkedRole } from "@/lib/roles";
 import { emailConfigured } from "@/lib/email";
 import { formatDate } from "@/lib/dates";
 import { readNotices } from "@/lib/notifications";
 import { setNoticePrefs } from "@/actions/notifications";
-import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
+import { Card, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
 import { NoticePrefsForm } from "@/components/notice-forms";
 import { redirectToLogin } from "@/lib/login-redirect";
 
@@ -25,9 +24,12 @@ export default async function NoticesPage() {
           <ul className="grid gap-2">
             {notices.map((notice) => (
               <li key={notice.id}>
-                <Link href={notice.href} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-paper-raised px-4 py-3 text-sm hover:border-brand">
-                  <span className="flex min-w-0 items-center gap-2 text-ink"><Bell size={16} aria-hidden className="shrink-0 text-brand-strong" /> {notice.title}</span>
-                  <span className="flex items-center gap-2 text-sm text-ink-soft">{unread.has(notice.id) ? <Badge tone="info">Novo</Badge> : null}{formatDate(notice.createdAt)}</span>
+                <Link href={notice.href} data-novo={unread.has(notice.id) ? "" : undefined} className={`flex min-h-11 items-start gap-3 rounded-2xl border px-4 py-3 text-sm hover:border-brand ${unread.has(notice.id) ? "border-brand/40 bg-sky-soft" : "border-line bg-paper-raised"}`}>
+                  <span aria-hidden className={`mt-1.5 size-2.5 shrink-0 rounded-full ${unread.has(notice.id) ? "bg-brand" : "border border-line"}`} />
+                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                    <span className={`min-w-0 text-ink ${unread.has(notice.id) ? "font-medium" : ""}`}>{unread.has(notice.id) ? <span className="sr-only">Novo: </span> : null}{notice.title}</span>
+                    <span className="text-sm text-ink-soft">{formatDate(notice.createdAt)}</span>
+                  </span>
                 </Link>
               </li>
             ))}

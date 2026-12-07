@@ -3,7 +3,8 @@ import { ChevronDown, FileQuestion, IdCard, RefreshCw, ShieldCheck } from "lucid
 import { AUDIT_ACTION } from "@/lib/audit";
 import { studentConsent } from "@/lib/consent";
 import { lastPaperConsent } from "@/lib/paper-consents";
-import { formatDate } from "@/lib/dates";
+import { accessDays, type AccessDay } from "@/lib/access-days";
+import { dayStart, formatDate } from "@/lib/dates";
 import { firstName as firstNameOf } from "@/lib/format";
 import { requireFamilyPortal } from "@/lib/page-context";
 import { isFamilyOf } from "@/lib/policy";
@@ -19,10 +20,10 @@ import { PendingButton } from "@/components/pending-button";
 import { PrivacyRequestForm, PrivacyRequestList } from "@/components/privacy-requests";
 import { CardPreferencesForm } from "@/components/student-card-forms";
 import { StudentCardView } from "@/components/student-card-view";
-import { Card, PageHeader, SectionTitle } from "@/components/ui";
+import { Avatar, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { BackLink } from "@/components/back-link";
 
-const ACCESS_SHOWN = 8;
+const DAYS_SHOWN = 3;
 
 export const metadata: Metadata = { title: "Privacidade e acessos" };
 
@@ -38,6 +39,7 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
     privacySettings(),
   ]);
   const accessLogs = [...new Map([...recent, ...justified].map((log) => [log.id, log])).values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const days = accessDays(accessLogs);
   const term = consent.decidedVia === "papel" ? await lastPaperConsent(id) : null;
   const isFamily = isFamilyOf(user, id);
   const firstName = firstNameOf(student.name);
@@ -89,13 +91,13 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
             <p className="text-sm text-ink-soft">Nenhum acesso registrado.</p>
           ) : (
             <>
-              <AccessList logs={accessLogs.slice(0, ACCESS_SHOWN)} />
-              {accessLogs.length > ACCESS_SHOWN ? (
+              <AccessDays days={days.slice(0, DAYS_SHOWN)} />
+              {days.length > DAYS_SHOWN ? (
                 <details className="group mt-3">
                   <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 py-2 text-sm font-medium text-brand-strong [&::-webkit-details-marker]:hidden">
-                    Ver o histórico completo ({accessLogs.length} registros{recent.length === 200 ? ", os mais recentes e os acessos justificados" : ""}) <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                    Ver os dias anteriores ({days.length - DAYS_SHOWN}) <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                   </summary>
-                  <AccessList logs={accessLogs.slice(ACCESS_SHOWN)} />
+                  <AccessDays days={days.slice(DAYS_SHOWN)} />
                 </details>
               ) : null}
             </>
@@ -106,18 +108,25 @@ export default async function FamilyPrivacyPage({ params }: { params: Promise<{ 
   );
 }
 
-function AccessList({ logs }: { logs: { id: string; actor: string; role: string; action: string; detail: string | null; createdAt: Date }[] }) {
+function AccessDays({ days }: { days: AccessDay[] }) {
   return (
-    <ul className="divide-y divide-line text-sm">
-      {logs.map((log) => (
-        <li key={log.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
-          <span className="min-w-0">
-            <span className="font-medium text-ink">{log.actor}</span> <span className="text-sm text-ink-soft">({roleLabel(log.role)})</span>
-            <span className="block text-sm text-ink-soft">{log.action}{log.detail ? ` · ${log.detail}` : ""}</span>
-          </span>
-          <span className="shrink-0 text-sm tabular-nums text-ink-soft">{formatDate(log.createdAt)}</span>
+    <ol className="divide-y divide-line">
+      {days.map(({ day, people }) => (
+        <li key={day} className="py-4 first:pt-0 last:pb-0">
+          <h3 className="text-sm font-medium text-ink">{formatDate(dayStart(day))}</h3>
+          <ul className="mt-2 grid gap-3">
+            {people.map((person) => (
+              <li key={`${person.role} ${person.actor}`} className="flex min-w-0 gap-3">
+                <Avatar name={person.actor} size="sm" />
+                <div className="min-w-0 text-sm leading-snug">
+                  <p className="text-ink"><span className="font-medium">{person.actor}</span> <span className="text-ink-soft">({roleLabel(person.role)})</span></p>
+                  {person.actions.map(({ action, details }) => <p key={action} className="mt-0.5 break-words text-ink-soft">{action}{details.length ? ` · ${details.join(", ")}` : ""}</p>)}
+                </div>
+              </li>
+            ))}
+          </ul>
         </li>
       ))}
-    </ul>
+    </ol>
   );
 }

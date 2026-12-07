@@ -1383,7 +1383,7 @@ if (!ONLY_WAIT) {
       await family.page.goto(`${BASE}/familia/${danteHref.split("/").pop()}/privacidade`, { waitUntil: "networkidle2" });
       const trail = await textOf(family.page);
       const lessonDayShort = formatDateShort(new Date(Date.now() - 86_400_000));
-      check("corrigir e excluir deixam rastro no histórico de acessos", trail.includes(`editou · Registro de aula de ${lessonDayShort} (corrigido)`) && trail.includes(`excluiu · Registro de aula de ${lessonDayShort}`), trail.slice(0, 300));
+      check("corrigir e excluir deixam rastro no histórico de acessos", trail.split("\n").some((line) => line.startsWith("editou · ") && line.includes(`Registro de aula de ${lessonDayShort} (corrigido)`)) && trail.split("\n").some((line) => line.startsWith("excluiu · ") && line.includes(`Registro de aula de ${lessonDayShort}`)), trail.slice(0, 300));
       await family.ctx.close();
 
       // Frequência do AEE no mesmo envio: a falta de anteontem, sem aula; a aula de hoje já marcou o atendimento.
@@ -1503,13 +1503,13 @@ if (!ONLY_WAIT) {
     const { ctx, page, errors } = await newSession();
     await login(page, "familia");
     const portal = await page.evaluate(() => ({
-      sections: [...document.querySelectorAll("main h2")].map((h) => h.textContent.trim()).slice(0, 2),
+      sections: [...document.querySelectorAll("main h2")].map((h) => h.textContent.trim()).filter((title) => title !== "Recados da escola").slice(0, 3),
       steps: document.querySelectorAll("#plano [data-support-steps]").length,
       words: [...document.querySelectorAll("#plano li > p")].map((p) => p.textContent).join(" "),
       privacy: Boolean(document.querySelector('.page-hero a[href$="/privacidade"]')),
       consentsHere: Boolean(document.querySelector("#autorizacoes")),
     }));
-    check("família: o portal começa por 'Esta semana na escola' e 'Contar para a escola'", portal.sections[0] === "Esta semana na escola" && portal.sections[1] === "Contar para a escola", JSON.stringify(portal.sections));
+    check("família: o portal começa pela última notícia, 'Esta semana na escola' e 'Contar para a escola'", portal.sections[0].startsWith("Última notícia") && portal.sections[1] === "Esta semana na escola" && portal.sections[2] === "Contar para a escola", JSON.stringify(portal.sections));
     check("família: objetivos com os degraus de apoio e uma frase na voz da família", portal.steps >= 1 && portal.steps <= 2 && /fez |objetivo é fazer|preferiu não fazer/.test(portal.words), JSON.stringify(portal));
     check("família: privacidade a um toque, fora do portal", portal.privacy && !portal.consentsHere, JSON.stringify(portal));
     await tellAchievement(page, "Teste E2E: pediu água pela prancha no jantar.");
@@ -1519,7 +1519,7 @@ if (!ONLY_WAIT) {
     const privacy = await openPrivacy(page);
     check("família: a página de privacidade tem um título só", (await page.evaluate(() => document.querySelector("h1")?.textContent)) === "Privacidade e acessos" && privacy.endsWith("/privacidade"));
     check("família vê log de acessos (LGPD)", await page.evaluate(() => document.body.innerText.toLowerCase().includes("quem acessou os dados")));
-    check("família vê o nome de quem acessou a ficha", new RegExp(`${firstName(DEMO_ACCOUNTS.professor_aee.name)}[\\s\\S]{0,160}visualizou`).test(await contentText(page)));
+    check("família vê o nome de quem acessou a ficha", new RegExp(`${firstName(DEMO_ACCOUNTS.professor_aee.name)}[\\s\\S]{0,800}visualizou`).test(await contentText(page)));
     check("família vê as autorizações", await page.evaluate(() => Boolean(document.querySelector("#autorizacoes"))));
     await clickByText(page, "Retirar a autorização: Conexão com o terapeuta");
     await until(page, () => [...document.querySelectorAll("#autorizacoes button")].some((button) => button.textContent.includes("Autorizar: Conexão com o terapeuta")), { timeout: 15000 });
@@ -2460,12 +2460,14 @@ if (!ONLY_WAIT) {
     await login(page, "familia");
     const hasRead = await page.evaluate(() => [...document.querySelectorAll("button")].some((button) => button.textContent.includes("Ouvir esta página")));
     check("acessibilidade: botão Ouvir no portal da família", hasRead);
-    // O botão visível (o do menu com o nome fica fechado); repete até a página ficar interativa.
+    // O tamanho do texto fica no menu "Aa"; repete até a página ficar interativa.
     // 16 px: o tamanho padrão da raiz no navegador, sobre o qual valem as porcentagens da escala.
     const [standard, largest] = [TEXT_SCALES[0], TEXT_SCALES.at(-1)];
     const pxOf = (scale) => `${(16 * (parseFloat(scale.fontSize) || 100)) / 100}px`;
     const pick = (scale) => until(page, (name, value) => {
-      [...document.querySelectorAll(`button[aria-label="${name}"]`)].find((button) => button.checkVisibility())?.click();
+      const button = document.querySelector(`main button[aria-label="${name}"]`);
+      button?.closest("details")?.setAttribute("open", "");
+      button?.click();
       return value ? document.documentElement.dataset.textScale === value : !document.documentElement.dataset.textScale;
     }, { timeout: 15000, polling: 500 }, scale.label, scale.fontSize ? scale.value : "");
     await pick(largest);
@@ -2577,6 +2579,8 @@ if (!ONLY_WAIT) {
     if (link) {
       await family.page.goto(`${BASE}${link}`, { waitUntil: "networkidle2" });
       const body = await textOf(family.page);
+      const steps = await family.page.$$eval("main article [data-support-steps]", (items) => items.length);
+      check("relatório: a família vê os degraus e a frase dela", steps > 0 && /fez |objetivo é fazer|preferiu não fazer/.test(body), JSON.stringify({ steps }));
       check("relatório: a família lê o relatório e o parecer", body.includes("Relatório da escola") && body.includes("Parecer da equipe") && body.includes("ampliar a leitura de palavras"));
     }
     check("relatório: sem erros de cliente (família)", family.errors.length === 0, family.errors.join("; "));
@@ -3894,6 +3898,46 @@ if (!ONLY_WAIT) {
     check("reunião: apagada, some da ficha e do portal", !(await textOf(page)).includes(AGREED) && !(await textOf(family.page)).includes(AGREED));
     for (const [who, list] of [["coordenação", errors], ["AEE", teacher.errors], ["família", family.errors]]) check(`reunião: sem erros de cliente (${who})`, list.length === 0, list.join("; "));
     await Promise.all([ctx, teacher.ctx, family.ctx].map((item) => item.close()));
+  });
+
+  await section("família no celular: a primeira tela, os acessos por dia e os avisos novos", async () => {
+    const { ctx, page, errors } = await openSession(browser, { width: 390, height: 844, isMobile: true, hasTouch: true });
+    const portal = new URL(await login(page, "familia")).pathname;
+    await settle(page);
+    const first = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+      const [a, b] = [...document.querySelectorAll("#contar fieldset label")].map((label) => label.getBoundingClientRect());
+      return { hero: box(".page-hero")?.height ?? 0, news: box("#noticia")?.bottom ?? null, bar: box('nav[aria-label="Navegação no celular"]')?.top ?? null, steps: Boolean(document.querySelector("#noticia [data-support-steps]")), columns: Boolean(a && b && Math.abs(a.top - b.top) < 2 && b.left > a.right), empty: ["#plano", "#casa", "#semana"].filter((id) => document.querySelector(id) && !document.querySelector(`${id} li`)) };
+    });
+    check("família no celular: o topo é baixo e a última notícia, com os degraus, cabe na primeira tela", first.hero > 0 && first.hero <= 160 && first.news !== null && first.news < first.bar && first.steps, JSON.stringify(first));
+    check("família no celular: as opções da semana ficam em duas colunas, e nenhuma seção vazia aparece", first.columns && first.empty.length === 0, JSON.stringify(first));
+    await page.$eval(".page-hero details summary", (summary) => summary.click());
+    const menu = await page.evaluate(() => {
+      const panel = document.querySelector(".page-hero .menu-panel");
+      const { left, right } = panel.getBoundingClientRect();
+      return { left, right, text: panel.innerText };
+    });
+    check("família no celular: o menu Aa tem o tamanho do texto e a velocidade, com rótulo, dentro da tela", menu.left >= 0 && menu.right <= 390 && menu.text.includes("Tamanho do texto") && menu.text.includes("Velocidade da leitura") && menu.text.includes("Normal"), JSON.stringify(menu));
+
+    const team = await newSession();
+    await login(team.page, "professor_aee");
+    await team.page.goto(`${BASE}/estudantes/${portal.split("/").pop()}/familia`, { waitUntil: "networkidle2" });
+    await fill(team.page, "#recado-texto", `Recado para o teste dos avisos ${Date.now().toString(36).slice(-5)}`);
+    await clickByText(team.page, "Enviar à família");
+    await until(team.page, () => [...document.querySelectorAll("#recados [role=status]")].some((item) => item.textContent.includes("Enviado")));
+    await team.ctx.close();
+    await page.goto(`${BASE}${portal}/privacidade`, { waitUntil: "networkidle2" });
+    const days = await page.evaluate(() => [...document.querySelectorAll("#acessos ol > li")].map((day) => ({ day: day.querySelector("h3")?.textContent, shown: day.checkVisibility(), people: [...day.querySelectorAll("ul > li")].map((person) => person.querySelector("p")?.textContent) })));
+    const repeated = days.filter((day) => new Set(day.people).size !== day.people.length);
+    check("família: quem acessou aparece por dia, uma vez por pessoa, com os dias antigos recolhidos", days.length > 0 && new Set(days.map((day) => day.day)).size === days.length && repeated.length === 0 && days.filter((day) => day.shown).length <= 3, JSON.stringify(days.slice(0, 4)));
+
+    await page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const fresh = await page.$$eval("main li a[data-novo]", (links) => links.map((link) => link.textContent));
+    await page.reload({ waitUntil: "networkidle2" });
+    const read = await page.$$eval("main li a[data-novo]", (links) => links.length);
+    check("avisos: o que é novo vem marcado, e deixa de ser novo depois de visto", fresh.some((text) => text.startsWith("Novo: A escola deixou um recado")) && read === 0, JSON.stringify({ fresh, read }));
+    check("família no celular: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
   });
 
   if (danteHref) await section("central de privacidade: encarregado, pedido da família, cópia e guarda de quem saiu", async () => {

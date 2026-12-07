@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FAMILY_HELP, familyAssessmentLine, familyGoalSentence, familyGoalTitle, familyWeek, pickGoals, planShare, sameCheckIn, weekWindow } from "./family-portal.ts";
+import { FAMILY_HELP, familyAssessmentLine, familyGoalSentence, familyGoalTitle, familyNews, familyWeek, pickGoals, planShare, sameCheckIn, weekWindow } from "./family-portal.ts";
 import { stepsFrom } from "./support-steps.ts";
 
 const at = (day, hour = 12) => new Date(`2026-11-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00-03:00`);
@@ -100,4 +100,18 @@ test("sondagem para a família: média de apoio em palavras, sem número", () =>
   assert.equal(familyAssessmentLine({ label: "Escrita", start: 4.6, end: null }), "Escrita: com ajuda física o tempo todo");
   assert.equal(familyAssessmentLine({ label: "Matemática", start: null, end: null }), null);
   assert.doesNotMatch(familyAssessmentLine({ label: "Comunicação", start: 3.2, end: 2.1 }), /\d/);
+});
+
+test("última notícia: a aula mais recente em palavras da família, ou a conquista mais nova que ela", () => {
+  const objectives = [{ id: "a", action: "identificará seu nome entre 5 opções" }];
+  const entry = (day, level, participation = "total", objectiveId = "a") => ({ date: at(day), supportLevel: level, participation, objectiveId });
+  const news = (fields) => familyNews({ lessons: [], objectives, conquests: [], firstName: "Dante", ...fields });
+  assert.equal(news({}), null);
+  assert.deepEqual(news({ lessons: [entry(10, 1), entry(5, 3)] }), { date: at(10), headline: "Fez só com um lembrete", goal: "Identificar seu nome entre 5 opções", objectiveId: "a" });
+  assert.equal(news({ lessons: [entry(10, 2, "parcial")] }).headline, "Fez uma parte, com uma dica falada ou visual");
+  assert.equal(news({ lessons: [entry(10, 2, "recusou")] }).headline, "Preferiu não fazer a atividade");
+  assert.deepEqual(news({ lessons: [entry(10, 2, "total", "outro")] }), { date: at(10), headline: "Fez com uma dica falada ou visual", goal: null, objectiveId: null });
+  const conquest = { date: at(10, 9), title: "Leu o próprio nome (VERB)" };
+  assert.deepEqual(news({ lessons: [entry(10, 1)], conquests: [conquest] }), { date: at(10, 9), headline: "Leu o próprio nome", goal: null, objectiveId: null });
+  assert.equal(news({ lessons: [entry(12, 1)], conquests: [conquest] }).headline, "Fez só com um lembrete");
 });

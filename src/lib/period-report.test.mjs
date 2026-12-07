@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { currentSemester, draftOpinion, lessSupport, opinionProblem, periodProblem, supportAt, topItems } from "./period-report.ts";
+import { currentSemester, draftOpinion, lessSupport, opinionProblem, periodProblem, periodSteps, supportAt, topItems } from "./period-report.ts";
 
 const at = (iso) => new Date(`${iso}T12:00:00-03:00`);
 
@@ -69,4 +69,12 @@ test("parecer pronto para validar", () => {
 test("rascunho do parecer: o objetivo entra sem o código da escala de apoio", () => {
   const coded = { ...data, objectives: [{ ...data.objectives[0], description: "Dante identificará seu nome entre 5 opções, com pista visual (VERB), em 4 de 5 tentativas." }] };
   assert.match(draftOpinion(coded), /menos apoio: Dante identificará seu nome entre 5 opções, com pista visual, em 4 de 5 tentativas\./);
+});
+
+test("degraus do período: as aulas guardadas no relatório; nos relatórios antigos, nada", () => {
+  const objective = { description: "Ler", dimension: "Leitura", bncc: null, status: "ativo", supportStart: 3, supportEnd: 1, records: 2 };
+  assert.equal(periodSteps(objective), null);
+  assert.equal(periodSteps({ ...objective, lessons: [], target: 1 }), null);
+  const steps = periodSteps({ ...objective, target: 1, lessons: [{ date: "2026-11-10T15:00:00.000Z", level: 1, participation: "total" }, { date: "2026-11-03T15:00:00.000Z", level: 3, participation: "parcial" }] });
+  assert.deepEqual([steps.target, steps.total, steps.lessons.map((lesson) => [lesson.date, lesson.level, lesson.participation])], [1, 2, [["03/11", 3, "parcial"], ["10/11", 1, "total"]]]);
 });

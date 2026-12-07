@@ -90,6 +90,26 @@ export function pickGoals<T extends { id: string }>(objectives: ReadonlyArray<T>
     .map((item) => item.objective);
 }
 
+export type FamilyNews = { date: Date; headline: string; goal: string | null; objectiveId: string | null };
+
+/** A última notícia da escola: a aula mais recente, ou a conquista do mesmo dia ou mais nova que ela. */
+export function familyNews(input: {
+  lessons: ReadonlyArray<{ date: Date; supportLevel: number; participation: string; objectiveId: string | null }>;
+  objectives: ReadonlyArray<{ id: string; action: string }>;
+  conquests: ReadonlyArray<{ date: Date; title: string }>;
+  firstName: string;
+}): FamilyNews | null {
+  const latest = <T extends { date: Date }>(items: ReadonlyArray<T>) => items.reduce<T | null>((last, item) => (!last || item.date > last.date ? item : last), null);
+  const lesson = latest(input.lessons);
+  const conquest = latest(input.conquests);
+  if (conquest && (!lesson || brDay(conquest.date) >= brDay(lesson.date))) return { date: conquest.date, headline: withoutCodes(conquest.title), goal: null, objectiveId: null };
+  if (!lesson) return null;
+  const help = familyHelp(lesson.supportLevel);
+  const headline = lesson.participation === "recusou" ? "Preferiu não fazer a atividade" : lesson.participation === "parcial" ? `Fez uma parte, ${help}` : `Fez ${help}`;
+  const objective = input.objectives.find((item) => item.id === lesson.objectiveId);
+  return { date: lesson.date, headline, goal: objective ? familyGoalTitle(objective.action, input.firstName) : null, objectiveId: objective?.id ?? null };
+}
+
 export const WEEK_DAYS = 7;
 
 /** Os 7 dias até hoje (horário de Brasília): o começo do primeiro dia e o rótulo, como "12 a 18 de novembro". */

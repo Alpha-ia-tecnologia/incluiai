@@ -15,7 +15,7 @@ import { sharedMeetings } from "@/lib/meetings";
 import { FAMILY_OWNER, agreementStatus } from "@/lib/meetings-core";
 import { periodLabel, reportData } from "@/lib/reports";
 import { stepsFor } from "@/lib/support-steps";
-import { familyGoalSentence, familyGoalTitle, familyWeek, pickGoals, weekWindow, type WeekItem } from "@/lib/family-portal";
+import { familyGoalSentence, familyGoalTitle, familyNews, familyWeek, pickGoals, weekWindow, type WeekItem } from "@/lib/family-portal";
 import { withoutCodes } from "@/lib/without-codes";
 import { toldList, type ToldItem } from "@/lib/school-family-core";
 import { activityImageUrl, imageWidthOf } from "@/lib/images/activity-image";
@@ -26,8 +26,7 @@ import { ActionForm } from "@/components/action-form";
 import { FamilyDevice } from "@/components/family-device";
 import { FamilyMessages } from "@/components/family-messages";
 import { ReadAloud } from "@/components/read-aloud";
-import { TextSizeControl } from "@/components/text-size-control";
-import { PageHero, Card, SectionTitle } from "@/components/ui";
+import { Card, SectionTitle } from "@/components/ui";
 import { BUTTON_CLS } from "@/components/form-styles";
 import { MaterialGalleryCard, materialSummary } from "@/components/materials/material-gallery";
 import { SupportSteps } from "@/components/viz/support-steps";
@@ -103,39 +102,51 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
     materials: student.materials.map((material) => ({ id: material.id, title: material.title, at: material.approvedAt ?? material.createdAt })),
     reports: reports.map((report) => ({ id: report.id, at: report.validatedAt })),
   });
-  const lastLesson = student.diaryEntries.at(-1);
+  const news = familyNews({ lessons: student.diaryEntries, objectives, conquests: student.timeline, firstName });
+  const newsGoal = objectives.find((objective) => objective.id === news?.objectiveId);
+  const newsSteps = newsGoal ? stepsFor(newsGoal, student.diaryEntries) : null;
   const homeActivities = student.activities.map((activity) => ({ activity, doneAt: student.familyNotes.find((note) => note.note === homeActivityNote(activity.title))?.date }));
   const told = toldList(student.familyNotes, student.checkIns.map((item) => ({ ...item, answers: readList(item.answers) })));
   const [recentNotes, olderNotes] = [told.slice(0, NOTES_SHOWN), told.slice(NOTES_SHOWN)];
 
   return (
     <>
-      <PageHero
-        character="care"
-        title={`Acompanhamento de ${firstName}`}
-        actions={<>
+      <section className="page-hero surface-navy mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl px-4 py-4 sm:px-5">
+        <h1 className="min-w-0 font-display text-xl font-bold leading-tight tracking-tight text-on-navy sm:text-2xl">Acompanhamento de {firstName}</h1>
+        <div className="flex flex-wrap items-start gap-2">
           <ReadAloud targetId={CONTENT_ID} label="Ouvir esta página" />
-          <TextSizeControl />
-          <Link href={`${portal}/privacidade`} className={BUTTON_CLS.quiet}><ShieldCheck size={16} aria-hidden /> Privacidade e acessos</Link>
-        </>}
-      />
+          <Link href={`${portal}/privacidade`} className={BUTTON_CLS.quiet}><ShieldCheck size={16} aria-hidden /> <span>Privacidade<span className="sr-only"> e acessos</span></span></Link>
+        </div>
+      </section>
 
       <div className="grid max-w-3xl gap-5">
         <FamilyMessages messages={student.schoolMessages} canAnswer={isFamily} />
 
-        <Card id="semana" className="scroll-mt-24">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <SectionTitle>Esta semana na escola</SectionTitle>
-            <p className="mb-4 text-sm text-ink-soft">{week.label}</p>
-          </div>
-          {weekItems.length ? (
+        {news ? (
+          <Card id="noticia" className="scroll-mt-24">
+            <div className="flex items-center gap-5">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm text-ink-soft">Última notícia <span className="tabular-nums">· {formatDateShort(news.date)}</span></h2>
+                <p className="mt-1 text-lg font-medium leading-snug text-ink">{news.headline}</p>
+                {news.goal ? <p className="mt-1 text-sm leading-snug text-ink-soft">{news.goal}</p> : null}
+              </div>
+              {newsSteps ? <SupportSteps data={newsSteps} size="mini" audience="familia" name={news.goal ?? undefined} /> : null}
+            </div>
+            {goals.length ? <a href="#plano" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline">Ver como {firstName} está indo</a> : null}
+          </Card>
+        ) : null}
+
+        {weekItems.length ? (
+          <Card id="semana" className="scroll-mt-24">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <SectionTitle>Esta semana na escola</SectionTitle>
+              <p className="mb-4 text-sm text-ink-soft">{week.label}</p>
+            </div>
             <ul className="divide-y divide-line">
               {weekItems.map((item) => <WeekLine key={item.key} item={item} />)}
             </ul>
-          ) : (
-            <p className="text-sm text-ink-soft">Nada registrado nesses 7 dias.{lastLesson ? ` O último registro de aula foi em ${formatDate(lastLesson.date)}.` : ""}</p>
-          )}
-        </Card>
+          </Card>
+        ) : null}
 
         <Card id="contar" className="scroll-mt-24">
           <SectionTitle>Contar para a escola</SectionTitle>
@@ -161,11 +172,9 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
           ) : null}
         </Card>
 
-        <Card id="plano" className="scroll-mt-24">
-          <SectionTitle>O que {firstName} está aprendendo</SectionTitle>
-          {goals.length === 0 ? (
-            <p className="text-sm text-ink-soft">A escola ainda está montando o plano de {firstName}.</p>
-          ) : (
+        {goals.length ? (
+          <Card id="plano" className="scroll-mt-24">
+            <SectionTitle>O que {firstName} está aprendendo</SectionTitle>
             <ul className="-mt-1 divide-y divide-line">
               {goals.map((objective) => {
                 const title = familyGoalTitle(objective.action, firstName);
@@ -180,18 +189,18 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
                 );
               })}
             </ul>
-          )}
-          {otherGoals.length ? (
-            <details className="group mt-4 border-t border-line pt-3">
-              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand-strong [&::-webkit-details-marker]:hidden">
-                {otherGoals.length === 1 ? "Mais 1 objetivo do plano" : `Mais ${otherGoals.length} objetivos do plano`} <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <ul className="mt-2 grid list-disc gap-1.5 pl-5 text-sm text-ink">
-                {otherGoals.map((objective) => <li key={objective.id}>{familyGoalTitle(objective.action, firstName)}</li>)}
-              </ul>
-            </details>
-          ) : null}
-        </Card>
+            {otherGoals.length ? (
+              <details className="group mt-4 border-t border-line pt-3">
+                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand-strong [&::-webkit-details-marker]:hidden">
+                  {otherGoals.length === 1 ? "Mais 1 objetivo do plano" : `Mais ${otherGoals.length} objetivos do plano`} <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <ul className="mt-2 grid list-disc gap-1.5 pl-5 text-sm text-ink">
+                  {otherGoals.map((objective) => <li key={objective.id}>{familyGoalTitle(objective.action, firstName)}</li>)}
+                </ul>
+              </details>
+            ) : null}
+          </Card>
+        ) : null}
 
         {meetings.length ? (
           <Card id="combinados" className="scroll-mt-24">
@@ -216,11 +225,9 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
           </Card>
         ) : null}
 
-        <Card id="casa" className="scroll-mt-24">
-          <SectionTitle><span className="flex items-center gap-1.5"><Home size={14} aria-hidden /> Atividades para fazer em casa</span></SectionTitle>
-          {homeActivities.length === 0 ? (
-            <p className="text-sm text-ink-soft">A escola ainda não enviou atividades para casa.</p>
-          ) : (
+        {homeActivities.length ? (
+          <Card id="casa" className="scroll-mt-24">
+            <SectionTitle><span className="flex items-center gap-1.5"><Home size={14} aria-hidden /> Atividades para fazer em casa</span></SectionTitle>
             <ul className="-mt-1 divide-y divide-line">
               {homeActivities.map(({ activity: a, doneAt }) => {
                 const steps = readList(a.steps).map(withoutCodes);
@@ -259,8 +266,8 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
                 );
               })}
             </ul>
-          )}
-        </Card>
+          </Card>
+        ) : null}
 
         {student.materials.length ? (
           <Card id="materiais" className="scroll-mt-24">

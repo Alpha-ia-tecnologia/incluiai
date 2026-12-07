@@ -26,7 +26,8 @@ const current = (): TextScale => {
 
 const BUTTON_TEXT = ["text-sm", "text-base", "text-lg"];
 
-export function TextSizeControl() {
+/** `plain`: sem a palavra "Texto" antes, quando o lugar já tem um título. */
+export function TextSizeControl({ plain = false }: { plain?: boolean }) {
   const scale = useSyncExternalStore(subscribe, current, () => "1" as TextScale);
   const choose = (value: TextScale) => {
     apply(value);
@@ -39,7 +40,7 @@ export function TextSizeControl() {
   };
   return (
     <div role="group" aria-label="Tamanho do texto" className="flex items-center gap-1 print:hidden">
-      <span aria-hidden className="mr-1 text-sm text-surface-ink-soft">Texto</span>
+      {plain ? null : <span aria-hidden className="mr-1 text-sm text-surface-ink-soft">Texto</span>}
       {TEXT_SCALES.map((option, index) => (
         <button
           key={option.value}

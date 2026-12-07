@@ -1,6 +1,7 @@
 // Relatório do período (devolutiva à família, Portaria MEC nº 421/2026, art. 11, IV).
 import { brDay, daysBetween, isIsoDay, isoToBr } from "./dates.ts";
 import { firstName } from "./format.ts";
+import { stepsFrom, type SupportStepsData } from "./support-steps.ts";
 import { withoutSupportCodes } from "./without-codes.ts";
 
 export type ReportObjective = {
@@ -11,6 +12,10 @@ export type ReportObjective = {
   supportStart: number;
   supportEnd: number | null;
   records: number;
+  // Desde dez/2026: para os degraus e a frase da família. Os relatórios antigos não têm.
+  action?: string;
+  target?: number;
+  lessons?: { date: string; level: number; participation: string }[];
 };
 
 export type ReportData = {
@@ -57,6 +62,10 @@ export function topItems(items: string[], limit = 5): string[] {
   }
   return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, limit).map((item) => item.label);
 }
+
+/** Os degraus de apoio do período, com as aulas guardadas no relatório. */
+export const periodSteps = (objective: ReportObjective): SupportStepsData | null =>
+  objective.lessons?.length ? stepsFrom(objective.lessons.map((lesson) => ({ date: lesson.date, supportLevel: lesson.level, participation: lesson.participation })), { target: objective.target ?? null }) : null;
 
 export const lessSupport = (objective: ReportObjective) => objective.supportEnd !== null && objective.supportEnd < objective.supportStart;
 

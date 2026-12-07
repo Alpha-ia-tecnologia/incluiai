@@ -40,7 +40,7 @@ function ShareRound({ action, firstName, weekly, previous, again }: Props & { ag
 
   const week = (
     <div className="grid gap-4">
-      <MultiChoiceField name="answers" label={`Como foi a semana de ${firstName} em casa?`} options={CHECKIN_CHOICES} defaultValue={previous?.answers ?? []} submit="multiple" allowOther={false} />
+      <MultiChoiceField name="answers" label={`Como foi a semana de ${firstName} em casa?`} options={CHECKIN_CHOICES} defaultValue={previous?.answers ?? []} submit="multiple" allowOther={false} columns />
       <Field id="checkin-nota" label="Quer contar mais? (opcional)">
         {(control) => <textarea {...control} name="note" rows={3} maxLength={1000} defaultValue={previous?.note} className={textareaCls} />}
       </Field>
@@ -48,7 +48,7 @@ function ShareRound({ action, firstName, weekly, previous, again }: Props & { ag
   );
   const achievement = (
     <div className="grid gap-4">
-      <MultiChoiceField name="achievement" label={weekly ? "Qual conquista?" : "O que aconteceu em casa?"} options={FAMILY_ACHIEVEMENT_OPTIONS} otherPlaceholder={`Ex.: ${firstName} pediu água durante o jantar`} />
+      <MultiChoiceField name="achievement" label={weekly ? "Qual conquista?" : "O que aconteceu em casa?"} options={FAMILY_ACHIEVEMENT_OPTIONS} columns otherPlaceholder={`Ex.: ${firstName} pediu água durante o jantar`} />
       <ChoiceField name="author" label="Quem viu" options={FAMILY_MEMBER_OPTIONS} placeholder="Escolha (opcional)" otherPlaceholder="Ex.: madrinha" />
     </div>
   );

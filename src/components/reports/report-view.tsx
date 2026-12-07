@@ -2,15 +2,30 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { formatDate, isoToBr } from "@/lib/dates";
 import { decimal, firstName } from "@/lib/format";
-import { lessSupport, type ReportData, type ReportObjective } from "@/lib/period-report";
+import { lessSupport, periodSteps, type ReportData, type ReportObjective } from "@/lib/period-report";
 import { OBJECTIVE_STATUS, REPORT_STATUS, labelOf, supportInfo, toneOf } from "@/lib/scale";
 import { withoutCodes, withoutSupportCodes } from "@/lib/without-codes";
-import { familyAssessmentLine, familyHelp } from "@/lib/family-portal";
+import { familyAssessmentLine, familyGoalSentence, familyGoalTitle, familyHelp } from "@/lib/family-portal";
 import { BnccSkillLine, type BnccAudience } from "@/components/bncc-tag";
+import { SupportSteps } from "@/components/viz/support-steps";
 
-function Objective({ objective, audience, plain }: { objective: ReportObjective; audience: BnccAudience; plain: (text: string) => string }) {
+function Objective({ objective, audience, name, plain }: { objective: ReportObjective; audience: BnccAudience; name: string; plain: (text: string) => string }) {
   const start = supportInfo(objective.supportStart);
   const end = objective.supportEnd === null ? null : supportInfo(objective.supportEnd);
+  // A família lê o objetivo na voz dela, com os degraus e a frase do portal.
+  const steps = audience === "familia" ? periodSteps(objective) : null;
+  if (steps && objective.action) {
+    const title = familyGoalTitle(objective.action, name);
+    const sentence = familyGoalSentence(steps);
+    return (
+      <li className="min-w-0 rounded-2xl border border-line bg-paper p-4 print:break-inside-avoid">
+        <h4 className="text-base font-medium leading-snug text-ink">{title}</h4>
+        <SupportSteps data={steps} audience="familia" name={title} className="mt-3" />
+        {sentence ? <p className="mt-3 text-sm leading-relaxed text-ink">{sentence}</p> : null}
+        {objective.bncc ? <div className="mt-1"><BnccSkillLine skill={objective.bncc} audience={audience} /></div> : null}
+      </li>
+    );
+  }
   return (
     <li className="min-w-0 rounded-2xl border border-line bg-paper p-4 print:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-2">
@@ -69,7 +84,7 @@ export function ReportView({ data, opinion, status, validatedByName, validatedAt
 
       <section aria-labelledby={`${prefix}-objetivos`} className="min-w-0">
         <h3 id={`${prefix}-objetivos`} className="mb-2 text-base font-medium text-ink">Objetivos do plano de ensino</h3>
-        {data.objectives.length ? <ul className="grid min-w-0 gap-3">{data.objectives.map((objective, index) => <Objective key={index} objective={objective} audience={audience} plain={plain} />)}</ul> : <p className="text-sm text-ink-soft">O plano não tinha objetivos neste período.</p>}
+        {data.objectives.length ? <ul className="grid min-w-0 gap-3">{data.objectives.map((objective, index) => <Objective key={index} objective={objective} audience={audience} name={name} plain={plain} />)}</ul> : <p className="text-sm text-ink-soft">O plano não tinha objetivos neste período.</p>}
       </section>
 
       {data.assessment?.length ? (

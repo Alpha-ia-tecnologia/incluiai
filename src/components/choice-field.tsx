@@ -98,7 +98,7 @@ export function ChoiceField({
 
 export function MultiChoiceField({
   name, label, options, defaultValue = [], required = false, separator = ";", submit = "joined",
-  hint, otherPlaceholder = "Digite e toque em Adicionar", allowOther = true, collapsible = false, defaultOpen = false,
+  hint, otherPlaceholder = "Digite e toque em Adicionar", allowOther = true, columns = false, collapsible = false, defaultOpen = false,
 }: {
   name: string;
   label: string;
@@ -111,6 +111,8 @@ export function MultiChoiceField({
   otherPlaceholder?: string;
   /** Sem a opção "Outro": só as opções da lista. */
   allowOther?: boolean;
+  /** Duas colunas no celular, para opções curtas. */
+  columns?: boolean;
   /** Recolhido numa linha, com quantas foram escolhidas. */
   collapsible?: boolean;
   defaultOpen?: boolean;
@@ -166,11 +168,11 @@ export function MultiChoiceField({
     <fieldset className={collapsible ? "min-w-0 pb-5" : "relative min-w-0"} aria-describedby={hint ? `${id}-hint` : undefined}>
       <legend className={collapsible ? "sr-only" : labelCls}>{label}</legend>
       {hint ? <p id={`${id}-hint`} className="-mt-1 mb-2 text-sm leading-relaxed text-ink-soft">{hint}</p> : null}
-      <div className="flex flex-wrap gap-2">
+      <div className={columns ? "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" : "flex flex-wrap gap-2"}>
         {items.map((item) => {
           const active = selected.includes(item.value);
           return (
-            <label key={item.value} className={`${chipCls} ${active ? onCls : offCls}`}>
+            <label key={item.value} className={`${chipCls} ${columns ? "leading-snug max-sm:rounded-xl max-sm:px-3" : ""} ${active ? onCls : offCls}`}>
               <input
                 type="checkbox"
                 checked={active}

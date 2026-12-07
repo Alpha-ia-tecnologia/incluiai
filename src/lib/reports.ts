@@ -14,6 +14,7 @@ import { dayEnd, dayStart, isoToBr } from "./dates";
 import { compareAreas } from "./assessment";
 import { answersOf } from "./assessments";
 import { splitItems } from "./format";
+import { STEPS_LIMIT } from "./support-steps";
 
 export async function collectReportData(studentId: string, start: string, end: string): Promise<ReportData> {
   const prisma = await db();
@@ -25,7 +26,7 @@ export async function collectReportData(studentId: string, start: string, end: s
       school: { select: { name: true } },
       caseStudy: { select: { status: true, content: true } },
       plans: { where: { createdAt: { lte: to }, OR: [{ closedAt: null }, { closedAt: { gte: from } }] }, include: { objectives: { where: { createdAt: { lte: to } }, orderBy: { createdAt: "asc" } } } },
-      diaryEntries: { where: { date: { lte: to } }, select: { date: true, objectiveId: true, supportLevel: true, whatWorked: true, activity: { select: { title: true } } } },
+      diaryEntries: { where: { date: { lte: to } }, select: { date: true, objectiveId: true, supportLevel: true, participation: true, whatWorked: true, activity: { select: { title: true } } } },
       aeeSessions: { where: { date: { gte: from, lte: to } }, select: { status: true } },
       materials: { where: { status: "aprovado", approvedAt: { gte: from, lte: to } }, select: { title: true }, orderBy: { approvedAt: "asc" } },
       familyNotes: { where: { date: { gte: from, lte: to } }, select: { id: true } },
@@ -52,6 +53,9 @@ export async function collectReportData(studentId: string, start: string, end: s
       supportStart: supportAt(entries, from, objective.currentSupport) ?? objective.currentSupport,
       supportEnd: entries.some((entry) => entry.date >= from) ? supportAt(entries, to, null) : null,
       records: entries.filter((entry) => entry.date >= from).length,
+      action: objective.action,
+      target: objective.targetSupport,
+      lessons: entries.filter((entry) => entry.date >= from).sort((a, b) => a.date.getTime() - b.date.getTime()).slice(-STEPS_LIMIT.full).map((entry) => ({ date: entry.date.toISOString(), level: entry.supportLevel, participation: entry.participation })),
     };
   });
   return {
