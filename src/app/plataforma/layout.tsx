@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Building2, LogOut, Plus, Sprout } from "lucide-react";
+import { Building2, ChartColumn, LogOut, Plus, Sprout } from "lucide-react";
 import { requirePlatformUser } from "@/lib/auth";
 import { roleLabel } from "@/lib/roles";
 import { logout } from "@/actions/auth";
@@ -18,6 +18,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
         </Link>
         <nav aria-label="Navegação da plataforma" className="flex flex-1 flex-col gap-1.5">
           <NavLink href="/plataforma" label="Municípios" exact><Building2 size={22} className="shrink-0" aria-hidden /></NavLink>
+          <NavLink href="/plataforma/consumo" label="Consumo"><ChartColumn size={22} className="shrink-0" aria-hidden /></NavLink>
           <NavLink href="/plataforma/novo" label="Novo município"><Plus size={22} className="shrink-0" aria-hidden /></NavLink>
         </nav>
         <div className="mt-6 border-t border-navy-line pt-4">
@@ -31,6 +32,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
           <Link href="/plataforma" className="flex min-h-11 items-center gap-2 font-semibold"><Sprout size={22} className="text-accent-sky" aria-hidden /> IncluiEdu</Link>
           <nav aria-label="Navegação da plataforma no celular" className="flex flex-wrap items-center gap-1">
             <Link href="/plataforma" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Municípios</Link>
+            <Link href="/plataforma/consumo" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Consumo</Link>
             <Link href="/plataforma/novo" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Novo município</Link>
             <form action={logout}><button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy"><LogOut size={18} aria-hidden /> Sair</button></form>
           </nav>

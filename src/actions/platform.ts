@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { requirePlatformUser, type SessionUser } from "@/lib/auth";
 import { forgetMunicipality, platformDb } from "@/lib/prisma";
+import type { ActionResult } from "@/lib/action-result";
+import { saveAiSettings } from "@/lib/consumption";
+import { readAiSettingsForm } from "@/lib/ai-usage-core";
 import { provisionMunicipality, recordMunicipalityEvent, type Actor } from "@/lib/provisioning";
+import { grantSecretariaAccess, type SecretariaAccess } from "@/lib/secretaria-access";
+import { runWithoutSession } from "@/lib/server-action";
+import { UserError } from "@/lib/user-error";
 import { addressOf } from "@/lib/tenant";
 import { municipalityDatabaseTemplate } from "@/lib/env-config";
 import { databaseNameFor, defaultNetworkName, municipalityProblem, templateProblem, type MunicipalityInput } from "@/lib/tenancy-core";
@@ -145,4 +151,39 @@ export async function retryProvisioning(_previous: RetryState, formData: FormDat
   if (!municipality || !["falhou", "provisionando"].includes(municipality.status)) return { error: "Este município não está esperando preparação." };
   const result = await provisionMunicipality(municipality.id, actorOf(user));
   return result.ok ? { done: true, adminEmail: result.adminEmail, password: result.temporaryPassword } : { error: result.error };
+}
+
+/** Plano com ou sem IA: vale para o município inteiro, por cima das chaves ligadas no servidor. */
+export async function changeMunicipalityPlan(slug: string, ai: boolean): Promise<ActionResult> {
+  const user = await requirePlatformUser();
+  return runWithoutSession(async () => {
+    const platform = platformDb();
+    const municipality = await platform.municipality.findUnique({ where: { slug }, select: { id: true, aiEnabled: true } });
+    if (!municipality) throw new UserError("Município não encontrado.");
+    if (municipality.aiEnabled !== ai) {
+      await platform.municipality.update({ where: { id: municipality.id }, data: { aiEnabled: ai } });
+      await recordMunicipalityEvent(municipality.id, actorOf(user), ai ? "incluiu a IA no plano" : "tirou a IA do plano");
+    }
+    forgetMunicipality(slug);
+    revalidatePath("/plataforma", "layout");
+  });
+}
+
+export async function newSecretariaAccess(slug: string, _previous: unknown, formData: FormData): Promise<ActionResult<SecretariaAccess>> {
+  const user = await requirePlatformUser();
+  return runWithoutSession(async () => {
+    const municipality = await platformDb().municipality.findUnique({ where: { slug }, select: { id: true, slug: true, status: true } });
+    if (!municipality) throw new UserError("Município não encontrado.");
+    const access = await grantSecretariaAccess(municipality, { name: text(formData, "name", 120), email: text(formData, "email", 160) }, actorOf(user));
+    revalidatePath(`/plataforma/municipios/${slug}`);
+    return access;
+  });
+}
+
+export async function saveAiPrices(_previous: unknown, formData: FormData): Promise<ActionResult> {
+  await requirePlatformUser();
+  return runWithoutSession(async () => {
+    await saveAiSettings(readAiSettingsForm(formData));
+    revalidatePath("/plataforma", "layout");
+  });
 }

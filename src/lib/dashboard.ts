@@ -473,7 +473,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       rejectReasons: topItems(periodActivities.filter((activity) => activity.status === "rejeitada").map((activity) => activity.rejectReason?.trim() || "Sem motivo informado"), 3),
     },
     ai: {
-      providers: aiProviders(),
+      providers: await aiProviders(),
       planProposals: { ia: proposalCount(PLAN_PROPOSAL_DETAIL.ia), regras: proposalCount(PLAN_PROPOSAL_DETAIL.regras) },
       draftsPending: count((student) => !!student.planDraft),
       activities: sources.find((source) => source.source === "ia")!,

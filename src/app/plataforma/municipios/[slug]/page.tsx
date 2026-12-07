@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Pause, Play } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pause, Play, Sparkles } from "lucide-react";
 import { requirePlatformUser } from "@/lib/auth";
 import { platformDb } from "@/lib/prisma";
 import { addressOf, versioned } from "@/lib/tenant";
 import { STATUS_LABELS, STATUS_TONES, type MunicipalityStatus } from "@/lib/tenancy-core";
 import { formatDate } from "@/lib/dates";
-import { changeMunicipalityStatus } from "@/actions/platform";
+import { aiSettings, monthUsage, municipalityConsumption } from "@/lib/consumption";
+import { lastMonths, moneyText, monthLabel } from "@/lib/ai-usage-core";
+import { plural } from "@/lib/format";
+import { changeMunicipalityPlan, changeMunicipalityStatus } from "@/actions/platform";
+import { ActionForm } from "@/components/action-form";
 import { Badge, Card, PageHero, SectionTitle } from "@/components/ui";
 import { PendingButton } from "@/components/pending-button";
 import { BUTTON_CLS, inputCls, labelCls, linkCls } from "@/components/form-styles";
 import { MunicipalityEditForm, RetryProvisioningForm } from "@/components/plataforma/municipality-edit";
+import { SecretariaAccessForm } from "@/components/plataforma/secretaria-access";
 
 const dateTime = (date: Date) => date.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
@@ -24,7 +29,7 @@ export default async function MunicipalityPage({ params }: { params: Promise<{ s
     where: { slug },
     select: {
       id: true, slug: true, name: true, uf: true, networkName: true, dbName: true, status: true, provisionError: true,
-      primaryColor: true, menuColor: true, colorSource: true, logoType: true, createdAt: true, updatedAt: true,
+      primaryColor: true, menuColor: true, colorSource: true, logoType: true, aiEnabled: true, createdAt: true, updatedAt: true,
       events: { orderBy: { createdAt: "desc" }, take: 50, select: { id: true, actorName: true, action: true, detail: true, createdAt: true } },
     },
   });
@@ -32,6 +37,9 @@ export default async function MunicipalityPage({ params }: { params: Promise<{ s
   const status = municipality.status as MunicipalityStatus;
   const address = await addressOf(municipality.slug);
   const waiting = status === "falhou" || status === "provisionando";
+  const now = new Date();
+  const months = lastMonths(now, 6);
+  const [consumption, settings] = waiting ? [null, null] : await Promise.all([municipalityConsumption(municipality.dbName, months, now), aiSettings()]);
 
   return (
     <>
@@ -72,9 +80,30 @@ export default async function MunicipalityPage({ params }: { params: Promise<{ s
         </div>
 
         <div className="grid min-w-0 content-start gap-6">
+          {!waiting ? <ConsumptionCard consumption={consumption} settings={settings} months={months} /> : null}
+          {!waiting ? (
+            <Card>
+              <SectionTitle>Inteligência artificial</SectionTitle>
+              <p className="mb-4 text-sm leading-relaxed text-ink-soft">
+                {municipality.aiEnabled
+                  ? "O plano inclui a IA: propostas de plano, atividades e materiais, leitura de arquivos e o assistente."
+                  : "O plano não inclui a IA: as propostas saem das regras da plataforma, e o assistente fica desligado."}
+              </p>
+              <ActionForm action={changeMunicipalityPlan.bind(null, municipality.slug, !municipality.aiEnabled)}>
+                <PendingButton className={municipality.aiEnabled ? BUTTON_CLS.quiet : BUTTON_CLS.secondary} pendingText="Salvando…"><Sparkles size={16} aria-hidden /> {municipality.aiEnabled ? "Tirar a IA do plano" : "Incluir a IA no plano"}</PendingButton>
+              </ActionForm>
+            </Card>
+          ) : null}
+          {status === "ativo" ? (
+            <Card>
+              <SectionTitle>Novo acesso da Secretaria</SectionTitle>
+              <SecretariaAccessForm slug={municipality.slug} />
+            </Card>
+          ) : null}
+
           {status === "ativo" || status === "suspenso" ? (
             <Card>
-              <SectionTitle>Acesso</SectionTitle>
+              <SectionTitle>Acesso ao endereço</SectionTitle>
               {status === "ativo" ? (
                 <form action={changeMunicipalityStatus} className="grid gap-3">
                   <input type="hidden" name="slug" value={municipality.slug} />
@@ -114,5 +143,45 @@ export default async function MunicipalityPage({ params }: { params: Promise<{ s
         </div>
       </div>
     </>
+  );
+}
+
+function ConsumptionCard({ consumption, settings, months }: { consumption: Awaited<ReturnType<typeof municipalityConsumption>>; settings: Awaited<ReturnType<typeof aiSettings>> | null; months: string[] }) {
+  if (!consumption || !settings) {
+    return (
+      <Card>
+        <SectionTitle>Consumo</SectionTitle>
+        <p className="text-sm leading-relaxed text-ink-soft">O banco deste município não respondeu agora. Atualize a página em instantes.</p>
+      </Card>
+    );
+  }
+  const { accounts, entered } = consumption;
+  const used = months.map((month) => ({ month, ...monthUsage(consumption, month, settings.prices) })).filter((item, index) => index === 0 || item.calls > 0);
+  return (
+    <Card>
+      <SectionTitle>Consumo</SectionTitle>
+      <dl className="grid grid-cols-2 gap-4">
+        <div>
+          <dt className="text-sm text-ink-soft">Contas ativas</dt>
+          <dd className="font-display text-2xl font-bold tabular-nums text-ink">{accounts.total}</dd>
+          <dd className="text-xs leading-relaxed text-ink-soft">{accounts.staff} da equipe, {accounts.linked} de famílias e terapeutas</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-ink-soft">Entraram no mês</dt>
+          <dd className="font-display text-2xl font-bold tabular-nums text-ink">{entered}</dd>
+          <dd className="text-xs leading-relaxed text-ink-soft">pessoas, em {monthLabel(months[0])}</dd>
+        </div>
+      </dl>
+      <h3 className="mb-2 mt-5 text-sm font-medium text-ink">Uso da IA</h3>
+      <ul className="divide-y divide-line border-t border-line">
+        {used.map(({ month, calls, usd, unpriced }) => (
+          <li key={month} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5 text-sm">
+            <span className="text-ink">{monthLabel(month)}</span>
+            <span className="tabular-nums text-ink-soft">{plural(calls, "pedido", "pedidos")} · {moneyText(usd, settings.rate)}{unpriced.length ? " + sem preço" : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm"><Link href="/plataforma/consumo" className={linkCls}>Comparar os municípios</Link></p>
+    </Card>
   );
 }

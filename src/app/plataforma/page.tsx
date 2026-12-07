@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Municípios" };
 export default async function MunicipalitiesPage() {
   await requirePlatformUser();
   const municipalities = await platformDb().municipality.findMany({
-    select: { slug: true, name: true, uf: true, status: true, primaryColor: true, menuColor: true, logoType: true, createdAt: true, updatedAt: true },
+    select: { slug: true, name: true, uf: true, status: true, primaryColor: true, menuColor: true, logoType: true, aiEnabled: true, createdAt: true, updatedAt: true },
     orderBy: { name: "asc" },
   });
   const addresses = await Promise.all(municipalities.map((municipality) => addressOf(municipality.slug)));
@@ -46,7 +46,10 @@ export default async function MunicipalitiesPage() {
                   </h2>
                   <a href={addresses[index]} className={`mt-1 inline-block break-all text-sm ${linkCls}`}>{addresses[index].replace(/^https?:\/\//, "")}</a>
                 </div>
-                <Badge tone={STATUS_TONES[municipality.status as MunicipalityStatus] ?? "neutral"}>{STATUS_LABELS[municipality.status as MunicipalityStatus] ?? municipality.status}</Badge>
+                <span className="flex shrink-0 flex-col items-end gap-1.5">
+                  <Badge tone={STATUS_TONES[municipality.status as MunicipalityStatus] ?? "neutral"}>{STATUS_LABELS[municipality.status as MunicipalityStatus] ?? municipality.status}</Badge>
+                  {municipality.aiEnabled ? null : <Badge tone="neutral">Sem IA</Badge>}
+                </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-soft">
                 <span className="flex items-center gap-2">

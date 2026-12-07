@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Check, ShieldCheck, UserCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
-import { aiProviders } from "@/lib/agents/capabilities";
+import { aiInPlan, aiProviders } from "@/lib/agents/capabilities";
 import { claudeSettings, deepseekSettings, openaiSettings } from "@/lib/env-config";
 import { Assurances, HowToRead } from "@/components/explain";
 import { SettingsFrame } from "@/components/settings-frame";
@@ -17,7 +17,7 @@ export default async function AiSettingsPage() {
   if (!user) return redirectToLogin();
   if (!can(user.role, "configureAi")) redirect("/");
 
-  const active = aiProviders();
+  const [active, inPlan] = await Promise.all([aiProviders(), aiInPlan()]);
   // À vista, o serviço pelo que faz; fornecedor e modelo ficam para a equipe técnica.
   const services = [
     { key: "claude", purpose: "Planos, atividades, assistente e leitura de arquivos", vendor: "Claude (Anthropic)", model: claudeSettings().model, active: active.claude, note: null },
@@ -32,7 +32,7 @@ export default async function AiSettingsPage() {
     <SettingsFrame role={user.role} current="ia">
       <section aria-labelledby="servicos-titulo" className="ui-card max-w-3xl">
         <h2 id="servicos-titulo" className="text-xl font-medium tracking-tight">Serviços de IA</h2>
-        <p className="mt-1 text-sm text-ink-soft">O que está ligado. Para ligar ou desligar um serviço, fale com a equipe técnica.</p>
+        <p className="mt-1 text-sm text-ink-soft">{inPlan ? "O que está ligado. Para ligar ou desligar um serviço, fale com a equipe técnica." : "O plano deste município não inclui a inteligência artificial. Para incluir, fale com quem administra a plataforma."}</p>
         <ul className="mt-2 divide-y divide-line">
           {services.map((service) => (
             <li key={service.key} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">

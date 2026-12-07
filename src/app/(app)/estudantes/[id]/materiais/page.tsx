@@ -94,7 +94,7 @@ export default async function MaterialsPage({ params, searchParams }: { params: 
                 objectives={objectives}
                 defaultContext={teachingContext(user.role) ?? "aee"}
                 aiOn={aiOn}
-                aiConfigured={isAIEnabled()}
+                aiConfigured={await isAIEnabled()}
                 imagesOn={imagesOn}
               />
             </>

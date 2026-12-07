@@ -213,10 +213,67 @@ let cityCookies = [];
   await demo.ctx.close();
 }
 
+// ---------- 6b. Consumo, plano e novo acesso da Secretaria ----------
+{
+  const { ctx, page, errors } = await newSession();
+  await page.setCookie(...adminCookies);
+  await page.goto(`${ADMIN}/plataforma/consumo`, { waitUntil: "networkidle2" });
+  const rows = () => page.evaluate(() => [...document.querySelectorAll("table tbody tr")].map((row) => [...row.children].map((cell) => cell.innerText.trim())));
+  const rowOf = (list, name) => list.find(([first]) => first.startsWith(name));
+  let list = await rows();
+  check("consumo: o município novo tem uma conta, que entrou este mês, e a IA no plano", rowOf(list, CITY_NAME)?.slice(1).join("|") === "Com IA|1|1|0|US$ 0,00", JSON.stringify(list));
+  check("consumo: o demo conta as contas dele", Number(rowOf(list, "Município Demonstração")?.[2]) > 5, JSON.stringify(list));
+  check("consumo: só contagens, sem nome de estudante", !(await textOf(page)).includes(DEMO_STUDENTS.dante.name));
+  await page.type("#dolar", "5,5");
+  await clickByText(page, "Salvar os preços");
+  await until(page, () => document.body.innerText.includes("Preços salvos"));
+  await page.reload({ waitUntil: "networkidle2" });
+  check("consumo: com o dólar cadastrado, o custo sai em reais", rowOf(await rows(), CITY_NAME)?.[5] === "R$ 0,00", JSON.stringify(await rows()));
+
+  const city = `${ADMIN}/plataforma/municipios/${SLUG}`;
+  await page.goto(city, { waitUntil: "networkidle2" });
+  await clickByText(page, "Tirar a IA do plano");
+  await until(page, () => document.body.innerText.includes("O plano não inclui a IA"));
+  check("plano: sem IA, com registro no histórico", (await textOf(page)).includes("tirou a IA do plano") && Boolean(await page.evaluate(() => [...document.querySelectorAll("button")].some((button) => button.textContent.includes("Incluir a IA no plano")))));
+  await page.goto(`${ADMIN}/plataforma`, { waitUntil: "networkidle2" });
+  check("plano: a lista mostra quem está sem IA", (await page.evaluate((name) => [...document.querySelectorAll("li")].find((item) => item.textContent.includes(name))?.innerText ?? "", CITY_NAME)).includes("Sem IA"));
+  await page.goto(city, { waitUntil: "networkidle2" });
+  await clickByText(page, "Incluir a IA no plano");
+  check("plano: a IA volta", await until(page, () => document.body.innerText.includes("O plano inclui a IA")));
+
+  const access = async (name, email) => {
+    await page.goto(city, { waitUntil: "networkidle2" });
+    await page.type('input[name="name"][minlength]', name);
+    await page.type('form input[type="email"]', email);
+    await clickByText(page, "Criar o acesso");
+    await until(page, () => Boolean(document.querySelector("#senha-temporaria") || document.querySelector('main [role="alert"]')));
+    return page.evaluate(() => ({ password: document.querySelector("#senha-temporaria")?.textContent.trim() ?? "", text: document.querySelector("main").innerText }));
+  };
+  const second = `segunda@${SLUG}.test`;
+  const created = await access("Segunda Secretaria", second);
+  check("acesso da Secretaria: conta nova com senha temporária, no histórico", TEMPORARY_PASSWORD_PATTERN.test(created.password) && created.text.includes("Conta da Secretaria criada"), created.text.slice(0, 300));
+  const again = await access("Segunda Secretaria", second.toUpperCase());
+  check("acesso da Secretaria: e-mail que já existe ganha outra senha", TEMPORARY_PASSWORD_PATTERN.test(again.password) && again.password !== created.password && again.text.includes("Acesso devolvido"), again.text.slice(0, 300));
+  const entering = await newSession();
+  await login(entering.page, second, { base: CITY, password: created.password });
+  check("acesso da Secretaria: a primeira senha deixou de valer", pathOf(entering.page) === "/login", entering.page.url());
+  await login(entering.page, second, { base: CITY, password: again.password });
+  check("acesso da Secretaria: a senha nova entra e pede a própria", pathOf(entering.page) === "/login/nova-senha", entering.page.url());
+  await entering.ctx.close();
+  await page.goto(`${ADMIN}/plataforma/municipios/demo`, { waitUntil: "networkidle2" });
+  await page.type('input[name="name"][minlength]', "Pessoa Qualquer");
+  await page.type('form input[type="email"]', DEMO_ACCOUNTS.professor_aee.email);
+  await clickByText(page, "Criar o acesso");
+  check("acesso da Secretaria: não mexe na conta de outro perfil", await until(page, () => document.body.innerText.includes("outro perfil")) && !(await page.$("#senha-temporaria")));
+  check("consumo e acesso: sem erros de cliente", errors.length === 0, errors.join("; "));
+  await ctx.close();
+}
+
 // ---------- 7. Acessibilidade das telas da plataforma ----------
 await audit("login do admin", `${ADMIN}/login`);
 await audit("lista de municípios", `${ADMIN}/plataforma`, adminCookies);
 await audit("novo município", `${ADMIN}/plataforma/novo`, adminCookies);
+await audit("consumo", `${ADMIN}/plataforma/consumo`, adminCookies);
 await audit("página do município", `${ADMIN}/plataforma/municipios/${SLUG}`, adminCookies);
 await audit("página neutra", `${origin("")}/`);
 await audit("login com a marca do município", `${CITY}/login`);

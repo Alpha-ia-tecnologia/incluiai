@@ -33,7 +33,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
           ]}
         />
       </PageHeader>
-      <AssistantChat layout="page" enabled={isAssistantEnabled()} suggestions={suggestionsFor(user.role)} initial={selected} conversations={conversations} />
+      <AssistantChat layout="page" enabled={await isAssistantEnabled()} suggestions={suggestionsFor(user.role)} initial={selected} conversations={conversations} />
     </div>
   );
 }

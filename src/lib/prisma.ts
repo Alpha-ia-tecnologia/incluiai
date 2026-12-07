@@ -26,12 +26,12 @@ const scope = new AsyncLocalStorage<{ slug: string }>();
 
 const registrySelect = {
   id: true, slug: true, name: true, uf: true, networkName: true, dbName: true, status: true,
-  primaryColor: true, menuColor: true, logoType: true, updatedAt: true,
+  primaryColor: true, menuColor: true, logoType: true, aiEnabled: true, updatedAt: true,
 } as const;
 
 export type MunicipalityRecord = {
   id: string; slug: string; name: string; uf: string; networkName: string; dbName: string; status: string;
-  primaryColor: string; menuColor: string; logoType: string | null; updatedAt: Date;
+  primaryColor: string; menuColor: string; logoType: string | null; aiEnabled: boolean; updatedAt: Date;
 };
 
 export type Tenant =

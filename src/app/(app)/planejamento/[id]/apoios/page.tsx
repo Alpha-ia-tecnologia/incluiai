@@ -46,7 +46,7 @@ export default async function SupportsPage({ params, searchParams }: { params: P
   const base = `/planejamento/${id}/apoios`;
   const selectedOptions = selected ? options.get(selected.id) ?? null : null;
   const selectedCount = selected ? supports.filter((support) => support.student.id === selected.id).length : 0;
-  const aiOn = isAIEnabled();
+  const aiOn = await isAIEnabled();
   const today = brDay();
 
   return (

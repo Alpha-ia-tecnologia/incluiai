@@ -1,14 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL, claudeAgentModel } from "./claude";
 import { DEEPSEEK_MODEL, DeepSeekAPIError, deepseekAgentModel } from "./deepseek";
-import { aiProviders, type AiNeed } from "./capabilities";
+import { configuredProviders, type AiNeed } from "./capabilities";
 import { AgentOutputError, type AgentModel } from "./types";
 import { withRedaction, type Redactor } from "./redactor";
 
 type Provider = { name: "Claude" | "DeepSeek"; call: AgentModel };
 
 export function createAgentModel(redactor: Redactor, need: AiNeed) {
-  const available = aiProviders();
+  // O portão (aiGate) já conferiu o plano do município.
+  const available = configuredProviders();
   const providers: Provider[] = [];
   if (available.claude) providers.push({ name: "Claude", call: claudeAgentModel });
   if (available.deepseek && need === "text") providers.push({ name: "DeepSeek", call: deepseekAgentModel });

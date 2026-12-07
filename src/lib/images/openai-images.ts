@@ -1,6 +1,7 @@
 // Geração de imagens pela API da OpenAI (https://developers.openai.com/api/docs/guides/image-generation).
 import { UserError } from "../user-error";
 import { openaiSettings } from "../env-config";
+import { recordAiUse } from "../ai-usage";
 
 export const IMAGE_MODEL = openaiSettings().imageModel;
 const TIMEOUT_MS = 180_000;
@@ -55,5 +56,6 @@ export async function generateImage(prompt: string, size: ImageSize): Promise<{ 
   const b64 = body.data?.[0]?.b64_json;
   if (!b64) throw new ImageGenerationError("A OpenAI não devolveu a imagem.");
   console.info(`[imagens] ${IMAGE_MODEL}: ${body.usage?.input_tokens ?? 0} tokens de entrada, ${body.usage?.output_tokens ?? 0} de saída`);
+  await recordAiUse(IMAGE_MODEL, { input: body.usage?.input_tokens, output: body.usage?.output_tokens });
   return { data: new Uint8Array(Buffer.from(b64, "base64")), mimeType: "image/webp", model: IMAGE_MODEL };
 }

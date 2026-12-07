@@ -4,6 +4,7 @@ import type { SessionUser } from "../auth";
 import { describeAgentError } from "../agents/model";
 import { ADAPTIVE_THINKING, SERVER_FALLBACK, claudeClient } from "../agents/claude";
 import { claudeSettings } from "../env-config";
+import { recordAiUse } from "../ai-usage";
 import { isAssistantEnabled } from "../agents/capabilities";
 import { buildSystemPrompt } from "./prompt";
 import { buildTools } from "./tools";
@@ -46,7 +47,7 @@ export async function runAssistantTurn(input: {
     emit({ type: "error", message: "Escreva uma mensagem." });
     return;
   }
-  if (!isAssistantEnabled()) {
+  if (!(await isAssistantEnabled())) {
     emit({ type: "error", message: "O assistente ainda não foi ligado pela Secretaria." });
     return;
   }
@@ -139,6 +140,7 @@ export async function runAssistantTurn(input: {
           const message = await stream.finalMessage();
           if (raw.length > sent) emit({ type: "text", delta: privacy.restore(raw.slice(sent)) });
           console.info(`[assistente] ${message.model}: ${message.usage.input_tokens} tokens de entrada (${message.usage.cache_read_input_tokens ?? 0} do cache), ${message.usage.output_tokens} de saída`);
+          await recordAiUse(message.model, { input: message.usage.input_tokens, cacheRead: message.usage.cache_read_input_tokens, cacheWrite: message.usage.cache_creation_input_tokens, output: message.usage.output_tokens });
           const dropped = (message.input_transformations ?? []).filter((item) => item.type === "thinking_dropped").length;
           if (dropped) console.info(`[assistente] ${dropped} bloco(s) de raciocínio antigo(s) descartado(s): a conversa começou em outra versão das instruções ou das ferramentas.`);
           const messageText = message.content.filter((block) => block.type === "text").map((block) => block.text).join("");

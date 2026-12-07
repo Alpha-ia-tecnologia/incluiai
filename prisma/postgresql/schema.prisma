@@ -312,6 +312,21 @@ model NetworkSettings {
   updatedAt      DateTime  @updatedAt
 }
 
+// Consumo de IA por mês e modelo, para a estimativa de custo (F34): só contagens, nada do que foi perguntado.
+model AiUsage {
+  id               String   @id @default(cuid())
+  month            String // "2026-12", no horário de Brasília
+  model            String
+  calls            Int      @default(0)
+  inputTokens      BigInt   @default(0)
+  cacheReadTokens  BigInt   @default(0)
+  cacheWriteTokens BigInt   @default(0)
+  outputTokens     BigInt   @default(0)
+  updatedAt        DateTime @updatedAt
+
+  @@unique([month, model])
+}
+
 // Acesso nominal da Secretaria (seções 10 e 14): a rede vê números; para abrir a
 // ficha de um estudante com nome, a pessoa informa o motivo. Vale 8 horas e fica
 // no histórico de acessos que a família consulta.
@@ -1270,9 +1285,18 @@ model Municipality {
   colorSource     String              @default("regras") // ia | regras | manual
   firstAdminName  String?
   firstAdminEmail String?
+  aiEnabled       Boolean             @default(true) // plano com ou sem IA (F34)
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   events          MunicipalityEvent[]
+}
+
+// Preços da estimativa de custo da IA (uma linha só, no banco da plataforma).
+model PlatformSettings {
+  id         String   @id @default("plataforma")
+  dollarRate Float?
+  aiPrices   String? // JSON: modelo → dólares por milhão de tokens
+  updatedAt  DateTime @updatedAt
 }
 
 model MunicipalityEvent {

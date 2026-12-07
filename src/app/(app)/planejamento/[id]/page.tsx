@@ -25,7 +25,7 @@ export default async function PlanningEditorPage({ params, searchParams }: { par
       hasValidated={validated.length > 0}
       supportsCount={supports.length}
       suggestions={suggestions}
-      aiOn={isAIEnabled()}
+      aiOn={await isAIEnabled()}
       initialStep={stepFromParam(etapa)}
     />
   );

@@ -47,7 +47,7 @@ export default async function LevelsPage({ params, searchParams }: { params: Pro
       {access.edit ? (
         <Card className="min-w-0">
           <SectionTitle>Gerar os níveis de uma atividade</SectionTitle>
-          <AdaptForm action={adaptTask.bind(null, { planningId: id })} canRead={canReadFiles()} aiOn={isAIEnabled()} showOptions={false} adaptLabel="Gerar os três níveis" />
+          <AdaptForm action={adaptTask.bind(null, { planningId: id })} canRead={await canReadFiles()} aiOn={await isAIEnabled()} showOptions={false} adaptLabel="Gerar os três níveis" />
         </Card>
       ) : null}
 

@@ -7,7 +7,7 @@ import { isImageGenerationEnabled, studentAI } from "../agents/capabilities";
 import { UserError } from "../user-error";
 
 export async function assertImagesAllowed(studentId: string) {
-  if (!isImageGenerationEnabled()) throw new UserError("A geração de imagens não está configurada (falta OPENAI_API_KEY).");
+  if (!(await isImageGenerationEnabled())) throw new UserError("A geração de imagens não está configurada (falta OPENAI_API_KEY).");
   if (!(await studentAI(studentId)).images) throw new UserError("A família ainda não autorizou o uso de IA com os dados deste estudante.");
 }
 

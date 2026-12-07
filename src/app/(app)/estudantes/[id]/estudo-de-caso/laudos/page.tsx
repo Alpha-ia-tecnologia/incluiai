@@ -41,7 +41,7 @@ export default async function HealthReportsPage({
   ]);
   const firstName = firstNameOf(student.name);
   const upload = uploadHealthReportAction.bind(null, id);
-  const consentMissing = canReadFiles() && !consent.aiUse;
+  const consentMissing = (await canReadFiles()) && !consent.aiUse;
 
   return (
     <>

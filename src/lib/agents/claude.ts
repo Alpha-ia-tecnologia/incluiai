@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { AgentOutputError, type AgentModel, type AgentRequest } from "./types";
 import { claudeSettings } from "../env-config";
+import { recordAiUse } from "../ai-usage";
 
 export const CLAUDE_MODEL = claudeSettings().model;
 
@@ -37,6 +38,9 @@ export const claudeAgentModel: AgentModel = async <T>(request: AgentRequest<T>) 
   console.info(
     `[agentes] ${request.agent} (${response.model}): ${response.usage.input_tokens} tokens de entrada, ${response.usage.output_tokens} de saída`,
   );
+
+  const { usage } = response;
+  await recordAiUse(response.model, { input: usage.input_tokens, cacheRead: usage.cache_read_input_tokens, cacheWrite: usage.cache_creation_input_tokens, output: usage.output_tokens });
 
   if (response.stop_reason === "refusal") {
     throw new AgentOutputError(`${request.agent}: o pedido foi recusado pelo modelo.`);

@@ -44,7 +44,7 @@ function RailItem({ link }: { link: NavigationItem }) {
   return <li><NavLink href={link.href} label={link.railLabel ?? link.label} fullLabel={link.label} exact={link.exact}><Icon size={20} className="shrink-0" aria-hidden /></NavLink></li>;
 }
 
-export function Shell({ user, notices = { unread: 0, latest: null }, brand = null, railCollapsed = false, children }: { user: SessionUser; notices?: { unread: number; latest: string | null }; brand?: MunicipalityBrand | null; railCollapsed?: boolean; children: ReactNode }) {
+export async function Shell({ user, notices = { unread: 0, latest: null }, brand = null, railCollapsed = false, children }: { user: SessionUser; notices?: { unread: number; latest: string | null }; brand?: MunicipalityBrand | null; railCollapsed?: boolean; children: ReactNode }) {
   const initials = user.name.replace(/\([^)]*\)/g, " ").split(/\s+/).filter((part) => /^\p{L}/u.test(part) && !part.includes(".")).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || user.name[0];
   const links = getNavigation(user.role, user.studentIds);
   const home = links[0].href;
@@ -133,7 +133,7 @@ export function Shell({ user, notices = { unread: 0, latest: null }, brand = nul
       </div>
       <MobileNavigation links={links} />
       <ShellBars />
-      <AssistantPopup enabled={isAssistantEnabled()} suggestions={suggestionsFor(user.role)} />
+      <AssistantPopup enabled={await isAssistantEnabled()} suggestions={suggestionsFor(user.role)} />
     </div>
   );
 }

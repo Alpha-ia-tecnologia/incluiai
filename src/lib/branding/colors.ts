@@ -27,7 +27,7 @@ export async function suggestBrandColors(logo: Logo, municipalityName: string): 
   const swatches = await extractSwatches(logo);
   const rules = chooseByRules(swatches);
   const byRules = (note: string): BrandSuggestion => ({ colors: rules.colors, swatches, source: "regras", note });
-  if (!swatches.some((swatch) => isSaturated(swatch.hex)) || !canReadFiles()) return byRules(rules.note);
+  if (!swatches.some((swatch) => isSaturated(swatch.hex)) || !(await canReadFiles())) return byRules(rules.note);
   const hexes = swatches.map((swatch) => swatch.hex) as [string, ...string[]];
   try {
     const answer = await claudeAgentModel({

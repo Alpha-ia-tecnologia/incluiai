@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { AgentOutputError, type AgentModel, type AgentRequest } from "./types";
 import { deepseekSettings } from "../env-config";
+import { recordAiUse } from "../ai-usage";
 
 // DeepSeek, pela API HTTP no formato OpenAI (https://api-docs.deepseek.com).
 // Atenção (LGPD): a DeepSeek processa e armazena dados na China.
@@ -62,6 +63,7 @@ async function callOnce<T>(request: AgentRequest<T>, schema: string): Promise<T>
   console.info(
     `[agentes] ${request.agent} (${data.model ?? DEEPSEEK_MODEL}): ${data.usage?.prompt_tokens ?? 0} tokens de entrada, ${data.usage?.completion_tokens ?? 0} de saída`,
   );
+  await recordAiUse(data.model ?? DEEPSEEK_MODEL, { input: data.usage?.prompt_tokens, output: data.usage?.completion_tokens });
   const choice = data.choices?.[0];
   if (choice?.finish_reason === "length") {
     throw new AgentOutputError(`${request.agent}: a resposta do DeepSeek foi interrompida antes do fim.`);
