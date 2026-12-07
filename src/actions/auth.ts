@@ -10,12 +10,12 @@ import { runWithoutSession } from "@/lib/server-action";
 import { homeAfterLogin, rememberReturn } from "@/lib/tenant";
 import { safeReturnPath } from "@/lib/login-return";
 
-const credentials = z.object({ email: formField.text(), password: z.string().catch("") });
+const credentials = z.object({ email: formField.text(), password: z.string().catch(""), lembrar: formField.checkbox() });
 
 export async function login(_previous: unknown, formData: FormData): Promise<ActionResult> {
   return runWithoutSession(async () => {
-    const { email, password } = readForm(formData, credentials);
-    const step = await signIn(email, password);
+    const { email, password, lembrar } = readForm(formData, credentials);
+    const step = await signIn(email, password, { remember: lembrar });
     const returnTo = safeReturnPath(formData.get("voltar"));
     // Com mais um passo (nova senha, duas etapas), o lugar de volta espera num cookie curto.
     if (step) {

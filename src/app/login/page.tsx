@@ -12,6 +12,7 @@ import { param, type SearchParams } from "@/lib/search-params";
 import { PlatformLogin } from "@/components/plataforma/platform-login";
 import { roleLabel } from "@/lib/roles";
 import { demoAccounts } from "@/lib/accounts";
+import { passwordResetAvailable } from "@/lib/password-reset";
 import { DEMO_PASSWORD } from "../../../prisma/demo-data.mjs";
 
 // Contas de demonstração, uma por perfil, na cor de categoria de cada um.
@@ -38,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const user = await getCurrentUser();
   if (user) redirect(afterLoginPath(returnTo, { platform: false }));
   const brand = await currentBrand();
-  const accounts = await demoAccounts();
+  const [accounts, canReset] = await Promise.all([demoAccounts(), passwordResetAvailable()]);
   const fromCard = Boolean((await cookies()).get(PENDING_CARD_COOKIE)?.value);
   const cards = PROFILES.flatMap((profile) => {
     const account = accounts.find((item) => item.role === profile.role);
@@ -64,8 +65,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 <CircleCheck size={18} aria-hidden className="mt-0.5 shrink-0" /> Senha criada. Entre com o seu e-mail e a senha nova.
               </p>
             ) : null}
-            <div className="mt-8"><LoginForm returnTo={returnTo} /></div>
-            <p className="mt-6 text-sm leading-relaxed text-ink-soft">Primeiro acesso ou esqueceu a senha? Peça a quem criou a sua conta: a escola ou a Secretaria de Educação.</p>
+            <div className="mt-8"><LoginForm returnTo={returnTo} resetHref={canReset ? "/login/esqueci-senha" : undefined} remember /></div>
+            <p className="mt-6 text-sm leading-relaxed text-ink-soft">{canReset ? "Primeiro acesso?" : "Primeiro acesso ou esqueceu a senha?"} Peça a quem criou a sua conta: a escola ou a Secretaria de Educação.</p>
           </div>
         </section>
 

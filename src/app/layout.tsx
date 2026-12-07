@@ -4,7 +4,7 @@ import "./globals.css";
 import { TEXT_SCALE_SCRIPT } from "@/lib/text-scale";
 import { VLibras } from "@/components/vlibras";
 import { currentTenant } from "@/lib/prisma";
-import { brandOf } from "@/lib/tenant";
+import { brandOf, brandVersion } from "@/lib/tenant";
 import { brandCss, derivePalette } from "@/lib/branding/palette";
 import { TITLE_SUFFIX } from "@/lib/page-title";
 
@@ -31,7 +31,19 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = tenant.kind === "municipio" && tenant.municipality ? `IncluiEdu — ${tenant.municipality.name}`
     : tenant.kind === "plataforma" ? "IncluiEdu — Administração da plataforma"
     : "IncluiEdu — Inteligência Municipal para Educação Inclusiva";
-  return { title: { default: site, template: `%s · ${TITLE_SUFFIX}` }, description: DESCRIPTION };
+  const title = { default: site, template: `%s · ${TITLE_SUFFIX}` };
+  const municipality = tenant.kind === "municipio" ? tenant.municipality : null;
+  // O ícone da tela inicial é o do município; o painel da plataforma e os endereços neutros não têm.
+  if (tenant.kind !== "unico" && !municipality) return { title, description: DESCRIPTION, icons: { icon: "/icone.svg" } };
+  const version = municipality ? `?${brandVersion(municipality)}` : "";
+  return {
+    title,
+    description: DESCRIPTION,
+    manifest: `/marca/manifesto${version}`,
+    icons: { icon: municipality?.logoType ? `/marca/icone/48${version}` : "/icone.svg", apple: { url: `/marca/icone/180${version}`, sizes: "180x180" } },
+    // Sem "capable": no iPhone o ícone abre no Safari, com o voltar dele.
+    appleWebApp: { title: "IncluiEdu", capable: false },
+  };
 }
 
 export default async function RootLayout({

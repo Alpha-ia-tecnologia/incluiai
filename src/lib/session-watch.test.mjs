@@ -18,9 +18,16 @@ test("o fim da sessão é o que vier primeiro: 2 horas sem uso ou o limite de 8 
   assert.deepEqual(sessionDeadline({ expiresAt: T0 + 30 * MIN, lastSeenAt: T0 }), { at: T0 + 30 * MIN, kind: "limite" });
 });
 
+test("no celular lembrado, só o limite de 30 dias encerra", () => {
+  assert.deepEqual(sessionDeadline({ expiresAt: T0 + 6 * 60 * MIN, lastSeenAt: T0, remembered: true }), { at: T0 + 360 * MIN, kind: "lembrada" });
+  assert.deepEqual(sessionNotice({ at: T0, kind: "lembrada" }, T0 - 30 * 1000), { kind: "lembrada", minutes: 1, at: T0 });
+  assert.equal(SESSION_TEXT.lembrada("18:40"), "Os 30 dias deste celular terminam às 18:40. Depois, entre de novo com a senha.");
+});
+
 test("o relógio do servidor vira o do navegador, para um relógio adiantado não errar o aviso", () => {
   const server = { expiresAt: T0 + 60 * MIN, lastSeenAt: T0 - 10 * MIN, now: T0 };
-  assert.deepEqual(toClientClock(server, T0 + 3 * MIN), { expiresAt: T0 + 63 * MIN, lastSeenAt: T0 - 7 * MIN });
+  assert.deepEqual(toClientClock(server, T0 + 3 * MIN), { expiresAt: T0 + 63 * MIN, lastSeenAt: T0 - 7 * MIN, remembered: false });
+  assert.equal(toClientClock({ ...server, remembered: true }, T0).remembered, true);
 });
 
 test("sem aviso longe do fim; 5 minutos antes, quanto falta; depois do fim, encerrada", () => {

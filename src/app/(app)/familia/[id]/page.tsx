@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, ChevronDown, CircleCheck, FileText, HandHeart, Home, NotebookPen, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
 import { weekStart, formatDate } from "@/lib/dates";
+import { sessionClock } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { requireFamilyPortal } from "@/lib/page-context";
 import { familyActivityWhere, familyMaterialWhere, isFamilyOf } from "@/lib/policy";
@@ -19,6 +20,7 @@ import { CONTENT_ID } from "@/lib/landmarks";
 import { JourneyProgress } from "@/components/journey-ui";
 import { PendingButton } from "@/components/pending-button";
 import { ActionForm } from "@/components/action-form";
+import { FamilyDevice } from "@/components/family-device";
 import { ReadAloud } from "@/components/read-aloud";
 import { TextSizeControl } from "@/components/text-size-control";
 import { PageHero, Card, SectionTitle } from "@/components/ui";
@@ -69,10 +71,11 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
     },
   });
   const isFamily = isFamilyOf(user, student.id);
-  const [reports, prefs, checkIn] = await Promise.all([
+  const [reports, prefs, checkIn, session] = await Promise.all([
     prisma.studentReport.findMany({ where: { studentId: student.id, status: "validado" }, orderBy: { periodEnd: "desc" }, take: 6, select: { id: true, data: true, validatedAt: true } }),
     isFamily ? prisma.user.findUnique({ where: { id: user.id }, select: { weeklyCheckIn: true } }) : null,
     prisma.familyCheckIn.findUnique({ where: { studentId_weekStart: { studentId: student.id, weekStart: weekStart() } }, select: { answers: true, note: true } }),
+    isFamily ? sessionClock() : null,
   ]);
   if (isFamily) await recordJourneyMark(user.id, "familia_inicio");
   const journey = isFamily ? await loadJourney(user) : null;
@@ -269,6 +272,8 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
             />
           </Card>
         ) : null}
+
+        {session ? <FamilyDevice rememberedUntil={session.remembered ? new Date(session.expiresAt) : null} /> : null}
 
         {journey ? <JourneyProgress journey={journey} layout="strip" /> : null}
       </div>

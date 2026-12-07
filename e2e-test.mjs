@@ -102,6 +102,59 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  await section("entrar sem atrito: lembrar no celular da família e ícone na tela inicial", async () => {
+    const cookieDays = async (page) => {
+      const cookie = (await page.cookies()).find(({ name }) => name === SESSION_COOKIE);
+      return cookie ? (cookie.expires * 1000 - Date.now()) / 86400000 : 0;
+    };
+    const enter = async (page, who) => {
+      await page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+      await page.click('input[name="lembrar"]');
+      await fill(page, "#email", emailOf(who));
+      await fill(page, "#password", DEMO_PASSWORD);
+      await page.click('form:has(#password) button[type="submit"]');
+      await until(page, () => location.pathname !== "/login", { timeout: 30000 });
+      await settle(page);
+    };
+    // Na conta da família, 30 dias; na da equipe, o mesmo limite de 8 horas, marque-se ou não.
+    const team = await newSession();
+    await enter(team.page, "professor_aee");
+    const teamDays = await cookieDays(team.page);
+    await team.ctx.close();
+    const { ctx, page, errors } = await newSession();
+    await enter(page, "familia");
+    const familyDays = await cookieDays(page);
+    check("lembrar no celular: 30 dias só na conta da família", teamDays > 0 && teamDays < 0.5 && familyDays > 29 && familyDays <= 30, JSON.stringify({ teamDays, familyDays }));
+    const portal = await page.$eval('a[href$="/privacidade"]', (link) => link.getAttribute("href").replace(/\/privacidade$/, "")).catch(() => page.evaluate(() => location.pathname));
+    await page.goto(`${BASE}${portal}`, { waitUntil: "networkidle2" });
+    const device = () => page.$eval("#celular", (card) => card.innerText).catch(() => "");
+    const remembered = await device();
+    await clickByText(page, "Esquecer este aparelho");
+    const forgot = await until(page, () => document.querySelector("#celular")?.innerText.includes("Lembrar neste celular"));
+    const forgotDays = await cookieDays(page);
+    check("lembrar no celular: a família vê até quando e pode esquecer o aparelho", /entra sem a senha até \d{2} de /.test(remembered) && forgot && forgotDays < 0.5, JSON.stringify({ remembered, forgot, forgotDays }));
+    await clickByText(page, "Lembrar neste celular");
+    const again = await until(page, () => document.querySelector("#celular")?.innerText.includes("entra sem a senha até"));
+    check("lembrar no celular: liga também de dentro do portal", again && (await cookieDays(page)) > 29, await device());
+    const home = await page.evaluate(async () => {
+      const link = document.querySelector('link[rel="manifest"]')?.getAttribute("href");
+      const manifest = link ? await (await fetch(link)).json() : null;
+      const icon = manifest ? await fetch(manifest.icons[0].src) : null;
+      const apple = document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href");
+      const appleIcon = apple ? await fetch(apple) : null;
+      return { link, name: manifest?.name, display: manifest?.display, icon: icon && [icon.status, icon.headers.get("content-type")], apple: appleIcon && [appleIcon.status, appleIcon.headers.get("content-type")], wrong: (await fetch("/marca/icone/4000")).status };
+    });
+    check("tela inicial: manifesto e ícones", home.name === "IncluiEdu" && home.display === "minimal-ui" && home.icon?.join() === "200,image/png" && home.apple?.join() === "200,image/png" && home.wrong === 404 && errors.length === 0, JSON.stringify({ home, errors }));
+    // Este servidor não tem e-mail: o link não aparece e a página volta à entrada (o e2e de municípios confere o envio).
+    const guest = await newSession();
+    await guest.page.goto(`${BASE}/login/esqueci-senha`, { waitUntil: "networkidle2" });
+    const offline = new URL(guest.page.url()).pathname === "/login" && !(await guest.page.$('a[href="/login/esqueci-senha"]'));
+    if (process.env.SMTP_URL) warn("senha por e-mail: sem servidor de e-mail, a entrada não oferece", offline, "este servidor tem e-mail");
+    else check("senha por e-mail: sem servidor de e-mail, a entrada não oferece", offline, guest.page.url());
+    await guest.ctx.close();
+    await ctx.close();
+  });
+
   await section("login de produto", async () => {
     // V10: marca, "Entrar", e-mail, senha com olho e uma frase de ajuda; sem slogans nem seta de enfeite.
     // Este banco é de demonstração: o painel das contas aparece (fora dele, o e2e de municípios confere que some).

@@ -1,6 +1,6 @@
 import "server-only";
 import { db, isPlatformArea } from "./prisma";
-import { createSession, currentSessionId, getAccountUser, getPendingLogin, loginStep, twoFactorRequired, upgradeSession, type SessionUser } from "./auth";
+import { canRememberDevice, createSession, currentSessionId, getAccountUser, getPendingLogin, loginStep, twoFactorRequired, upgradeSession, type SessionUser } from "./auth";
 import { hashPassword, verifyPassword, verifyPasswordOrDummy } from "./passwords";
 import { isPlatformRole } from "./roles";
 import { LOGIN_WINDOW_MS, loginBlocked } from "./session-core";
@@ -20,6 +20,7 @@ export const ACCOUNT_EVENT = {
   deactivated: "desativou a conta",
   ownPasswordCreated: "criou a própria senha",
   passwordChanged: "trocou a senha",
+  passwordRecovered: "criou uma senha nova pelo e-mail",
   recoveryCodeUsed: "entrou com um código de recuperação",
   twoFactorOn: "ligou as duas etapas",
   twoFactorOff: "desligou as duas etapas",
@@ -76,7 +77,8 @@ export async function resetTwoFactor(userId: string): Promise<void> {
 
 type LoginStep = ReturnType<typeof loginStep>;
 
-export async function signIn(emailInput: string, password: string): Promise<LoginStep> {
+/** `remember`: lembrar neste celular; fora da conta da família, não vale. */
+export async function signIn(emailInput: string, password: string, { remember = false } = {}): Promise<LoginStep> {
   const prisma = await db();
   const email = normalizeEmail(emailInput);
   if (!email || !password) throw new UserError("Preencha o e-mail e a senha.");
@@ -89,7 +91,7 @@ export async function signIn(emailInput: string, password: string): Promise<Logi
   if (!user) throw new UserError("E-mail ou senha inválidos.");
   if (user.deactivatedAt) throw new UserError("Esta conta está desativada. Fale com a coordenação da escola ou com a Secretaria.");
   const step = loginStep(user);
-  await createSession(user.id, { pending: Boolean(step) });
+  await createSession(user.id, { pending: Boolean(step), remembered: remember && canRememberDevice(user.role) });
   return step;
 }
 

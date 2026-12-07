@@ -8,7 +8,10 @@ import { RETURN_COOKIE, RETURN_COOKIE_MAX_AGE_S, afterLoginPath } from "./login-
 
 export type MunicipalityBrand = { name: string; logoUrl: string | null; colors: BrandColors };
 
-export const versioned = (path: string, updatedAt: Date) => `${path}?v=${updatedAt.getTime()}`;
+/** A versão da marca, para o navegador trocar o logo e o ícone guardados quando ela muda. */
+export const brandVersion = ({ updatedAt }: { updatedAt: Date }) => `v=${updatedAt.getTime()}`;
+
+export const versioned = (path: string, updatedAt: Date) => `${path}?${brandVersion({ updatedAt })}`;
 
 export function brandOf(municipality: MunicipalityRecord): MunicipalityBrand {
   return {

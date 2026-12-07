@@ -5,10 +5,12 @@
 //   PLATFORM_DOMAIN=localhost DATABASE_URL="file:./e2e-plataforma.db" MUNICIPIO_DATABASE_URL="file:./{banco}.db" \
 //     SESSION_COOKIE_SECURE=0 npx next start -p 3214
 //   node e2e-multimunicipio.mjs
-// Variáveis: E2E_DOMAIN (localhost), E2E_PORT (3214), CHROME_PATH.
+// Variáveis: E2E_DOMAIN (localhost), E2E_PORT (3214), CHROME_PATH. Para conferir a senha por e-mail, o
+// servidor sobe com SMTP_URL=smtp://127.0.0.1:2526 EMAIL_FROM=incluiedu@teste.local, e a suíte com
+// E2E_SMTP_PORT=2526 (ela mesma recebe as mensagens).
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { clickByText, fill, launchChrome, login, newSession as openSession, report, studentHref, textOf, until } from "./e2e-support.mjs";
+import { clickByText, fill, launchChrome, login, newSession as openSession, report, startMailbox, studentHref, textOf, until } from "./e2e-support.mjs";
 import { DEMO_ACCOUNTS, DEMO_STUDENTS, PLATFORM_DEMO_ACCOUNT } from "./prisma/demo-data.mjs";
 import { SESSION_COOKIE } from "./src/lib/session-core.ts";
 import { TEMPORARY_PASSWORD_PATTERN } from "./src/lib/accounts-core.ts";
@@ -29,6 +31,7 @@ const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const { check, finish } = report();
+const mailbox = process.env.E2E_SMTP_PORT ? await startMailbox(Number(process.env.E2E_SMTP_PORT)) : null;
 
 const browser = await launchChrome({ args: [`--host-resolver-rules=MAP *.${DOMAIN} 127.0.0.1, MAP ${DOMAIN} 127.0.0.1`] });
 const newSession = () => openSession(browser, { width: 1280, height: 900 });
@@ -292,6 +295,84 @@ let cityCookies = [];
   await ctx.close();
 }
 
+// ---------- 6d. Senha esquecida, por e-mail ----------
+if (mailbox) {
+  const EMAIL = DEMO_ACCOUNTS.familia.email;
+  const NEW_PASSWORD = "pé de manga carregado";
+  const ask = async (page, base, email) => {
+    await page.goto(`${base}/login`, { waitUntil: "networkidle2" });
+    const offered = Boolean(await page.$('a[href="/login/esqueci-senha"]'));
+    await page.goto(`${base}/login/esqueci-senha`, { waitUntil: "networkidle2" });
+    if (!(await page.$("#email"))) return { offered, answer: "" };
+    await fill(page, "#email", email);
+    await clickByText(page, "Mandar o e-mail");
+    const said = () => [...document.querySelectorAll('[role="status"]')].map((item) => item.textContent.trim()).find((text) => text.includes("mensagem chega")) ?? "";
+    await until(page, said);
+    return { offered, answer: await page.evaluate(said) };
+  };
+  const { ctx, page, errors } = await newSession();
+  const unknown = await ask(page, DEMO, `ninguem-${STAMP}@teste.edu.br`);
+  const known = await ask(page, DEMO, EMAIL);
+  check("senha por e-mail: a resposta é a mesma, exista a conta ou não", known.offered && known.answer.startsWith("Se este e-mail tem uma conta") && known.answer === unknown.answer, JSON.stringify({ known, unknown }));
+  const mail = await mailbox.arrives(EMAIL);
+  const link = /https?:\/\/\S+/.exec(mail?.text ?? "")?.[0] ?? "";
+  check("senha por e-mail: o endereço é o do município", link.startsWith(`${DEMO}/login/senha/`) && mailbox.count(`ninguem-${STAMP}@teste.edu.br`) === 0, JSON.stringify({ mail, link }));
+  // O mesmo endereço não abre em outro município: cada um tem o seu banco.
+  await page.goto(link.replace(DEMO, CITY), { waitUntil: "networkidle2" });
+  check("senha por e-mail: não vale em outro município", (await textOf(page)).includes("Este endereço não vale mais"), page.url());
+  const before = await newSession();
+  await login(before.page, "familia", { base: DEMO });
+  await page.goto(link, { waitUntil: "networkidle2" });
+  for (const name of ["password", "confirm"]) await fill(page, `input[name="${name}"]`, NEW_PASSWORD);
+  await clickByText(page, "Salvar a senha");
+  await until(page, () => location.pathname === "/login");
+  check("senha por e-mail: senha criada, a pessoa vai para a entrada", pathOf(page) === "/login" && (await textOf(page)).includes("Senha criada."), page.url());
+  await before.page.reload({ waitUntil: "networkidle2" });
+  check("senha por e-mail: as sessões de antes caem", pathOf(before.page) === "/login", before.page.url());
+  await before.ctx.close();
+  const notice = await mailbox.arrives(EMAIL, { after: 1 });
+  check("senha por e-mail: um aviso conta que a senha mudou", Boolean(notice?.text.includes("acabou de ser trocada")) && !/https?:/.test(notice.text), JSON.stringify(notice));
+  await page.goto(link, { waitUntil: "networkidle2" });
+  check("senha por e-mail: o endereço serve uma vez só", (await textOf(page)).includes("já foi usado"));
+  await login(page, "familia", { base: DEMO, password: NEW_PASSWORD });
+  check("senha por e-mail: entra com a senha nova", !pathOf(page).startsWith("/login"), page.url());
+  for (let turn = 0; turn < 4; turn += 1) await ask(await ctx.newPage(), DEMO, DEMO_ACCOUNTS.terapeuta.email);
+  await mailbox.arrives(DEMO_ACCOUNTS.terapeuta.email, { after: 2 });
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  check("senha por e-mail: no máximo 3 mensagens por hora", mailbox.count(DEMO_ACCOUNTS.terapeuta.email) === 3, String(mailbox.count(DEMO_ACCOUNTS.terapeuta.email)));
+  await page.goto(`${ADMIN}/login/esqueci-senha`, { waitUntil: "networkidle2" });
+  check("senha por e-mail: o painel da plataforma não oferece", pathOf(page) === "/login", page.url());
+  check("senha por e-mail: sem erros de cliente", errors.length === 0, errors.join("; "));
+  await ctx.close();
+  await audit("esqueci a senha", `${DEMO}/login/esqueci-senha`);
+} else console.log("AVISO senha por e-mail: sem E2E_SMTP_PORT, não dá para conferir a mensagem");
+
+// ---------- 6e. O ícone da tela inicial é o do município ----------
+{
+  const { ctx, page } = await newSession();
+  const homeScreen = async (base) => {
+    await page.goto(`${base}/login`, { waitUntil: "networkidle2" });
+    return page.evaluate(async () => {
+      const href = document.querySelector('link[rel="manifest"]')?.getAttribute("href");
+      if (!href) return null;
+      const manifest = await (await fetch(href)).json();
+      const icon = await fetch(manifest.icons[0].src);
+      const bitmap = await createImageBitmap(await icon.blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      return { name: manifest.name, theme: manifest.theme_color, side: bitmap.width, corner: [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(), middle: [...context.getImageData(bitmap.width / 2, bitmap.height / 2, 1, 1).data.slice(0, 3)].join() };
+    });
+  };
+  const city = await homeScreen(CITY);
+  const demo = await homeScreen(DEMO);
+  const admin = await homeScreen(ADMIN);
+  check("tela inicial: o nome, a cor e o logo do município", city?.name === `IncluiEdu · ${CITY_NAME}` && city.theme === MENU && city.side === 192 && city.corner === "255,255,255" && city.middle !== "255,255,255", JSON.stringify(city));
+  check("tela inicial: sem logo, o broto na cor da marca", demo?.name === "IncluiEdu · Município Demonstração" && demo.corner === "10,106,154", JSON.stringify(demo));
+  check("tela inicial: o painel da plataforma não tem", admin === null, JSON.stringify(admin));
+  await ctx.close();
+}
+
 // ---------- 7. Acessibilidade das telas da plataforma ----------
 await audit("login do admin", `${ADMIN}/login`);
 await audit("lista de municípios", `${ADMIN}/plataforma`, adminCookies);
@@ -350,4 +431,5 @@ await audit("login com a marca do município", `${CITY}/login`);
 }
 
 await browser.close();
+mailbox?.close();
 process.exit(finish());

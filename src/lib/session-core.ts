@@ -1,9 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { SESSION_IDLE_MS, SESSION_MAX_AGE_MS, SESSION_TOUCH_MS } from "./session-times.ts";
+import { SESSION_IDLE_MS, SESSION_MAX_AGE_MS, SESSION_REMEMBER_MS, SESSION_TOUCH_MS } from "./session-times.ts";
 
-export { SESSION_MAX_AGE_MS, SESSION_TOUCH_MS };
 export const SESSION_COOKIE = "incluiedu_session";
-export const MFA_PENDING_MS = 10 * 60 * 1000;
+const MFA_PENDING_MS = 10 * 60 * 1000;
 
 export const LOGIN_MAX_FAILURES = 5;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -18,8 +17,13 @@ export function hashSessionToken(token: string): string {
 
 export type SessionState = "valida" | "expirada" | "ociosa";
 
-export function sessionState(session: { expiresAt: Date; lastSeenAt: Date }, now: Date = new Date()): SessionState {
+export function sessionExpiry({ pending, remembered }: { pending: boolean; remembered: boolean }, now: Date = new Date()): Date {
+  return new Date(now.getTime() + (pending ? MFA_PENDING_MS : remembered ? SESSION_REMEMBER_MS : SESSION_MAX_AGE_MS));
+}
+
+export function sessionState(session: { expiresAt: Date; lastSeenAt: Date; remembered?: boolean }, now: Date = new Date()): SessionState {
   if (session.expiresAt.getTime() <= now.getTime()) return "expirada";
+  if (session.remembered) return "valida";
   if (now.getTime() - session.lastSeenAt.getTime() >= SESSION_IDLE_MS) return "ociosa";
   return "valida";
 }

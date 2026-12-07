@@ -120,6 +120,68 @@ export function totpCodes() {
   };
 }
 
+/**
+ * Uma caixa de correio de mentira: um servidor SMTP que guarda o que chega (`SMTP_URL=smtp://127.0.0.1:<porta>`
+ * no servidor testado). `arrives` espera a próxima mensagem para um endereço.
+ */
+export async function startMailbox(port) {
+  const { createServer } = await import("node:net");
+  const messages = [];
+  const quotedPrintable = (text) => Buffer.from(text.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))), "latin1").toString("utf8");
+  const read = (raw, to) => {
+    const [head, ...rest] = raw.split("\r\n\r\n");
+    const body = rest.join("\r\n\r\n");
+    const encoding = /^content-transfer-encoding:\s*(\S+)/im.exec(head)?.[1]?.toLowerCase();
+    messages.push({ to, head, text: encoding === "base64" ? Buffer.from(body, "base64").toString("utf8") : encoding === "quoted-printable" ? quotedPrintable(body) : body });
+  };
+  const server = createServer((socket) => {
+    let buffer = "";
+    let data = null;
+    let to = "";
+    const answer = (line) => socket.write(`${line}\r\n`);
+    answer("220 teste");
+    socket.on("error", () => {});
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("latin1");
+      for (let end = buffer.indexOf("\r\n"); end >= 0; end = buffer.indexOf("\r\n")) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (data !== null) {
+          if (line === ".") {
+            read(data.join("\r\n"), to);
+            data = null;
+            answer("250 ok");
+          } else data.push(line.startsWith("..") ? line.slice(1) : line);
+        } else if (/^RCPT TO:/i.test(line)) {
+          to = /<([^>]*)>/.exec(line)?.[1] ?? "";
+          answer("250 ok");
+        } else if (/^DATA/i.test(line)) {
+          data = [];
+          answer("354 pode mandar");
+        } else if (/^QUIT/i.test(line)) {
+          answer("221 tchau");
+          socket.end();
+        } else answer("250 ok");
+      }
+    });
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", resolve);
+  });
+  return {
+    count: (to) => messages.filter((message) => message.to === to).length,
+    async arrives(to, { after = 0, timeout = 15000 } = {}) {
+      for (const limit = Date.now() + timeout; Date.now() < limit; await new Promise((resolve) => setTimeout(resolve, 200))) {
+        const found = messages.filter((message) => message.to === to)[after];
+        if (found) return found;
+      }
+      return null;
+    },
+    close: () => server.close(),
+  };
+}
+
 export function report() {
   const results = [];
   const warnings = [];

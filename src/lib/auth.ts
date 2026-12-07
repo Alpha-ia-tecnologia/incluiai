@@ -3,34 +3,32 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { db, isPlatformArea } from "./prisma";
-import { MFA_PENDING_MS, SESSION_COOKIE, SESSION_MAX_AGE_MS, hashSessionToken, newSessionToken, sessionState, shouldTouchSession } from "./session-core";
+import { SESSION_COOKIE, hashSessionToken, newSessionToken, sessionExpiry, sessionState, shouldTouchSession } from "./session-core";
 import { can, isLinkedRole, isPlatformRole, isRole, type Role } from "./roles";
 import { canWorkWithStudent, linkedStudentIds } from "./policy";
 import { UserError } from "./user-error";
 import { requireTwoFactor, secureCookies } from "./env-config";
 import { redirectToLogin } from "./login-redirect";
 
-export async function createSession(userId: string, { pending = false }: { pending?: boolean } = {}): Promise<void> {
+async function writeSessionCookie(token: string, expires: Date): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: secureCookies(), path: "/", expires });
+}
+
+export async function createSession(userId: string, { pending = false, remembered = false }: { pending?: boolean; remembered?: boolean } = {}): Promise<void> {
   const prisma = await db();
   const token = newSessionToken();
-  const expiresAt = new Date(Date.now() + (pending ? MFA_PENDING_MS : SESSION_MAX_AGE_MS));
-  await prisma.session.create({ data: { tokenHash: hashSessionToken(token), userId, expiresAt, mfaPending: pending } });
+  const expiresAt = sessionExpiry({ pending, remembered });
+  await prisma.session.create({ data: { tokenHash: hashSessionToken(token), userId, expiresAt, mfaPending: pending, remembered } });
   if (!pending) await prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
   await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-  const store = await cookies();
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookies(),
-    path: "/",
-    expires: expiresAt,
-  });
+  await writeSessionCookie(token, expiresAt);
 }
 
 export async function upgradeSession(pendingSessionId: string, userId: string): Promise<void> {
   const prisma = await db();
+  const pending = await prisma.session.findFirst({ where: { id: pendingSessionId, mfaPending: true }, select: { remembered: true } });
   await prisma.session.deleteMany({ where: { id: pendingSessionId, mfaPending: true } });
-  await createSession(userId);
+  await createSession(userId, { remembered: pending?.remembered });
 }
 
 async function sessionFromCookie() {
@@ -116,13 +114,28 @@ const sessionUser = cache(async (): Promise<SessionUser | null> => {
 });
 
 /** Os horários da sessão (em ms), com o "agora" do servidor, para o navegador descontar a diferença do relógio dele. */
-export type ServerSessionClock = { expiresAt: number; lastSeenAt: number; now: number };
+export type ServerSessionClock = { expiresAt: number; lastSeenAt: number; remembered: boolean; now: number };
 
 /** Os horários da sessão em uso, sem renovar: o navegador pergunta antes de avisar que ela vai terminar. */
 export async function sessionClock(): Promise<ServerSessionClock | null> {
   const now = new Date();
   const session = await usableSession(now);
-  return session ? { expiresAt: session.expiresAt.getTime(), lastSeenAt: session.lastSeenAt.getTime(), now: now.getTime() } : null;
+  return session ? { expiresAt: session.expiresAt.getTime(), lastSeenAt: session.lastSeenAt.getTime(), remembered: session.remembered, now: now.getTime() } : null;
+}
+
+/** "Lembrar neste celular": 30 dias sem digitar a senha, só na conta da família, que usa o próprio aparelho. */
+export const canRememberDevice = (role: string): boolean => can(role, "familyPortal");
+
+/** Lembra ou esquece o aparelho em uso: a sessão aberta ganha (ou perde) os 30 dias. */
+export async function setDeviceRemembered(remembered: boolean): Promise<void> {
+  const now = new Date();
+  const session = await usableSession(now);
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!session || !token || !canRememberDevice(session.user.role)) throw new UserError("Só a conta da família pode ficar aberta neste aparelho.", "forbidden");
+  const prisma = await db();
+  const expiresAt = sessionExpiry({ pending: false, remembered }, now);
+  await prisma.session.update({ where: { id: session.id }, data: { remembered, expiresAt, lastSeenAt: now } });
+  await writeSessionCookie(token, expiresAt);
 }
 
 /** Renova a sessão agora (a pessoa está digitando ou pediu para continuar); o limite de 8 horas não muda. */
@@ -132,7 +145,7 @@ export async function keepSessionAlive(): Promise<ServerSessionClock | null> {
   if (!session) return null;
   const prisma = await db();
   await prisma.session.update({ where: { id: session.id }, data: { lastSeenAt } });
-  return { expiresAt: session.expiresAt.getTime(), lastSeenAt: lastSeenAt.getTime(), now: lastSeenAt.getTime() };
+  return { expiresAt: session.expiresAt.getTime(), lastSeenAt: lastSeenAt.getTime(), remembered: session.remembered, now: lastSeenAt.getTime() };
 }
 
 export async function getCurrentUser(): Promise<SessionUser | null> {

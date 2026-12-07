@@ -88,12 +88,12 @@ export function SessionWatch({ initial }: { initial: SessionClock & { now: numbe
       <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 text-sm leading-relaxed text-ink">
         {over ? <LogIn size={17} aria-hidden className="mt-0.5 shrink-0 text-coral" /> : <Clock size={17} aria-hidden className="mt-0.5 shrink-0 text-amber" />}
         <span>
-          {notice.kind === "ociosa" ? SESSION_TEXT.ociosa(notice.minutes) : notice.kind === "limite" ? SESSION_TEXT.limite(formatTime(new Date(notice.at))) : `${SESSION_TEXT.encerrada} ${SESSION_TEXT.depois}`}
+          {notice.kind === "ociosa" ? SESSION_TEXT.ociosa(notice.minutes) : notice.kind === "limite" ? SESSION_TEXT.limite(formatTime(new Date(notice.at))) : notice.kind === "lembrada" ? SESSION_TEXT.lembrada(formatTime(new Date(notice.at))) : `${SESSION_TEXT.encerrada} ${SESSION_TEXT.depois}`}
         </span>
       </p>
       {notice.kind === "ociosa" ? (
         <button type="button" onClick={() => void watch.keepAlive()} className={BUTTON_CLS.primary}>{SESSION_TEXT.continuar}</button>
-      ) : notice.kind === "limite" ? (
+      ) : notice.kind === "limite" || notice.kind === "lembrada" ? (
         <button type="button" onClick={() => watch.dismiss()} className={BUTTON_CLS.secondary}>{SESSION_TEXT.entendi}</button>
       ) : (
         <SessionEndedLink />

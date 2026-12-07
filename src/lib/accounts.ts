@@ -156,6 +156,7 @@ export async function updateAccount(manager: SessionUser, id: string, raw: Accou
   if (accessChanged(before, after)) {
     await endAllSessions(id);
     await prisma.accountInvite.deleteMany({ where: { userId: id } });
+    await prisma.passwordReset.deleteMany({ where: { userId: id } });
   }
   await recordAccountEvent(id, manager, ACCOUNT_EVENT.changed, changes.join("; "));
 }
@@ -165,7 +166,7 @@ export async function resetAccountPassword(manager: SessionUser, id: string): Pr
   const account = await accountFor(manager, id);
   if (account.deactivatedAt) throw new UserError("Reative a conta antes de redefinir a senha.");
   const password = temporaryPassword();
-  await prisma.user.update({ where: { id }, data: { passwordHash: hashPassword(password), mustChangePassword: true, invites: { deleteMany: {} } } });
+  await prisma.user.update({ where: { id }, data: { passwordHash: hashPassword(password), mustChangePassword: true, invites: { deleteMany: {} }, passwordResets: { deleteMany: {} } } });
   await endAllSessions(id);
   await recordAccountEvent(id, manager, ACCOUNT_EVENT.passwordReset, "Senha temporária entregue pela gestão; a pessoa cria a própria no próximo acesso");
   return password;
@@ -183,7 +184,7 @@ export async function setAccountActive(manager: SessionUser, id: string, active:
   const prisma = await db();
   const account = await accountFor(manager, id);
   if (active === !account.deactivatedAt) return;
-  await prisma.user.update({ where: { id }, data: { deactivatedAt: active ? null : new Date(), invites: { deleteMany: {} } } });
+  await prisma.user.update({ where: { id }, data: { deactivatedAt: active ? null : new Date(), invites: { deleteMany: {} }, passwordResets: { deleteMany: {} } } });
   if (!active) await endAllSessions(id);
   await recordAccountEvent(id, manager, active ? ACCOUNT_EVENT.reactivated : ACCOUNT_EVENT.deactivated, active ? undefined : "As sessões abertas foram encerradas; o histórico fica guardado");
 }

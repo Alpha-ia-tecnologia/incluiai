@@ -1,17 +1,19 @@
 import { SESSION_IDLE_MS, SESSION_TOUCH_MS, SESSION_WARN_MS } from "./session-times.ts";
 
 /**
- * O fim da sessão visto do navegador: o que vier primeiro entre 2 horas sem uso e o limite de 8 horas.
+ * O fim da sessão visto do navegador: o que vier primeiro entre 2 horas sem uso e o limite de 8 horas;
+ * no celular que a família pediu para lembrar, só os 30 dias.
  * Digitar renova a sessão; 5 minutos antes do fim, um aviso; depois, entrar de novo em outra aba
  * sem perder o que está na tela.
  */
 
 /** Horários em milissegundos, no relógio do navegador. */
-export type SessionClock = { expiresAt: number; lastSeenAt: number };
-export type SessionDeadline = { at: number; kind: "ociosa" | "limite" };
-export type SessionNotice = { kind: "ociosa" | "limite" | "encerrada"; minutes: number; at: number };
+export type SessionClock = { expiresAt: number; lastSeenAt: number; remembered?: boolean };
+export type SessionDeadline = { at: number; kind: "ociosa" | "limite" | "lembrada" };
+export type SessionNotice = { kind: SessionDeadline["kind"] | "encerrada"; minutes: number; at: number };
 
-export function sessionDeadline({ expiresAt, lastSeenAt }: SessionClock): SessionDeadline {
+export function sessionDeadline({ expiresAt, lastSeenAt, remembered }: SessionClock): SessionDeadline {
+  if (remembered) return { at: expiresAt, kind: "lembrada" };
   const idle = lastSeenAt + SESSION_IDLE_MS;
   return expiresAt <= idle ? { at: expiresAt, kind: "limite" } : { at: idle, kind: "ociosa" };
 }
@@ -19,7 +21,7 @@ export function sessionDeadline({ expiresAt, lastSeenAt }: SessionClock): Sessio
 /** O servidor manda os horários e o seu "agora"; a diferença para o relógio do navegador é descontada. */
 export function toClientClock(server: SessionClock & { now: number }, clientNow: number): SessionClock {
   const offset = clientNow - server.now;
-  return { expiresAt: server.expiresAt + offset, lastSeenAt: server.lastSeenAt + offset };
+  return { expiresAt: server.expiresAt + offset, lastSeenAt: server.lastSeenAt + offset, remembered: Boolean(server.remembered) };
 }
 
 export function sessionNotice(deadline: SessionDeadline, now: number): SessionNotice | null {
@@ -38,6 +40,7 @@ export const afterContact = (lastSeenAt: number, at: number) => Math.max(lastSee
 export const SESSION_TEXT = {
   ociosa: (minutes: number) => `Sua sessão vai terminar em ${minutes} ${minutes === 1 ? "minuto" : "minutos"} por falta de uso.`,
   limite: (time: string) => `Sua sessão termina às ${time}, no limite de 8 horas seguidas. Salve o que está fazendo; depois, entre de novo para continuar daqui.`,
+  lembrada: (time: string) => `Os 30 dias deste celular terminam às ${time}. Depois, entre de novo com a senha.`,
   encerrada: "Sua sessão terminou. O que está nesta tela continua aqui.",
   depois: "Depois de entrar, volte a esta aba para salvar.",
   continuar: "Continuar conectado",
@@ -79,7 +82,7 @@ export function createSessionWatch({ ask, now }: { ask: (method: "GET" | "POST")
     if (!deadline || !current) return null;
     const pending = sessionNotice(deadline, current);
     if (!pending || !near(confirmed, deadline.at)) return null;
-    return pending.kind === "limite" && near(dismissed, deadline.at) ? null : pending;
+    return (pending.kind === "limite" || pending.kind === "lembrada") && near(dismissed, deadline.at) ? null : pending;
   }
 
   function emit() {

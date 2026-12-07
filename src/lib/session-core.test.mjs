@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hashSessionToken, loginBlocked, newSessionToken, sessionState, shouldTouchSession } from "./session-core.ts";
+import { hashSessionToken, loginBlocked, newSessionToken, sessionExpiry, sessionState, shouldTouchSession } from "./session-core.ts";
+import { SESSION_REMEMBER_MS } from "./session-times.ts";
 
 const now = new Date("2026-10-18T10:00:00-03:00");
 const ago = (ms) => new Date(now.getTime() - ms);
@@ -22,6 +23,20 @@ test("sessão vale até a validade e cai depois de 2 horas sem uso", () => {
   assert.equal(sessionState({ expiresAt: ago(1), lastSeenAt: ago(minutes(1)) }, now), "expirada");
   assert.equal(sessionState({ expiresAt: future, lastSeenAt: ago(minutes(119)) }, now), "valida");
   assert.equal(sessionState({ expiresAt: future, lastSeenAt: ago(minutes(120)) }, now), "ociosa");
+});
+
+test("no celular que a família pediu para lembrar, 2 horas sem uso não encerram; os 30 dias, sim", () => {
+  const future = new Date(now.getTime() + minutes(60));
+  assert.equal(SESSION_REMEMBER_MS, 30 * 24 * 60 * minutes(1));
+  assert.equal(sessionState({ expiresAt: future, lastSeenAt: ago(minutes(60 * 24 * 10)), remembered: true }, now), "valida");
+  assert.equal(sessionState({ expiresAt: ago(1), lastSeenAt: ago(minutes(1)), remembered: true }, now), "expirada");
+  assert.equal(sessionState({ expiresAt: future, lastSeenAt: ago(minutes(121)), remembered: false }, now), "ociosa");
+});
+
+test("a validade: 10 minutos até o código, 8 horas, ou 30 dias no celular lembrado", () => {
+  assert.equal(sessionExpiry({ pending: false, remembered: false }, now).getTime() - now.getTime(), minutes(8 * 60));
+  assert.equal(sessionExpiry({ pending: false, remembered: true }, now).getTime() - now.getTime(), SESSION_REMEMBER_MS);
+  assert.equal(sessionExpiry({ pending: true, remembered: true }, now).getTime() - now.getTime(), minutes(10));
 });
 
 test("último uso só é gravado depois de 5 minutos", () => {
