@@ -2,7 +2,6 @@ import { Building2, Database, Palette, ShieldCheck, Sprout } from "lucide-react"
 import { platformDb } from "@/lib/prisma";
 import { PLATFORM_ROLE } from "@/lib/tenancy-core";
 import { LoginForm } from "@/components/login-form";
-import { Character } from "@/components/character";
 import { DEMO_PASSWORD } from "../../../prisma/demo-data.mjs";
 
 const POINTS = [
@@ -32,10 +31,7 @@ export async function PlatformLogin({ returnTo }: { returnTo: string | null }) {
           </div>
         </section>
         <aside className="surface-navy flex flex-col rounded-2xl px-5 py-8 sm:rounded-3xl sm:px-8 sm:py-10 xl:px-10" aria-labelledby="plataforma-titulo">
-          <div className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
-            <p className="font-display text-3xl font-bold leading-[1.14] tracking-[-0.045em] text-on-navy sm:text-4xl">Cada município, um ambiente.</p>
-            <Character variant="planning" className="w-full" preload />
-          </div>
+          <p className="font-display text-3xl font-bold leading-[1.14] tracking-[-0.045em] text-on-navy sm:text-4xl">Cada município, um ambiente.</p>
           <h2 id="plataforma-titulo" className="mb-4 mt-9 text-sm font-medium text-on-navy">O que cada município recebe</h2>
           <ul className="grid gap-2.5">
             {POINTS.map(({ icon: Icon, text }) => (
@@ -47,7 +43,7 @@ export async function PlatformLogin({ returnTo }: { returnTo: string | null }) {
           </ul>
           <p className="mt-5 text-xs leading-relaxed text-on-navy-soft">
             {demo
-              ? <>Conta de demonstração: <strong className="rounded-md bg-paper-raised px-1.5 py-0.5 font-mono font-medium text-ink">{demo.email}</strong>, senha <strong className="rounded-md bg-paper-raised px-1.5 py-0.5 font-mono font-medium text-ink">{DEMO_PASSWORD}</strong>. No primeiro acesso, ela liga a verificação em duas etapas.</>
+              ? <>Conta de demonstração: <strong className="rounded-md bg-paper-raised px-1.5 py-0.5 font-mono font-medium text-ink">{demo.email}</strong>, senha <strong className="rounded-md bg-paper-raised px-1.5 py-0.5 font-mono font-medium text-ink">{DEMO_PASSWORD}</strong>.</>
               : "Os dados dos estudantes ficam só no banco de cada município: a administração da plataforma não os vê."}
           </p>
         </aside>

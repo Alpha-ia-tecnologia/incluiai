@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod/v4";
 import type { ActionResult } from "@/lib/action-result";
@@ -8,7 +7,8 @@ import { getPendingLogin } from "@/lib/auth";
 import * as security from "@/lib/account-security";
 import { redeemInvite } from "@/lib/account-invites";
 import { readForm } from "@/lib/form-data";
-import { runFormAction, runWithoutSession } from "@/lib/server-action";
+import { runAccountFormAction, runWithoutSession } from "@/lib/server-action";
+import { revalidateAccount } from "@/lib/invalidate";
 import { homeAfterLogin } from "@/lib/tenant";
 
 const newPassword = z.object({ password: z.string().catch(""), confirm: z.string().catch("") });
@@ -33,8 +33,8 @@ export async function acceptInvite(token: string, _previous: unknown, formData: 
 }
 
 export async function changeOwnPassword(_previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runFormAction(formData, passwordChange, async (user, data) => {
+  return runAccountFormAction(formData, passwordChange, async (user, data) => {
     await security.changeOwnPassword(user, data);
-    revalidatePath("/conta/seguranca");
+    revalidateAccount();
   });
 }

@@ -9,3 +9,9 @@ export function invalidateStudent(studentId: string): void {
   revalidatePath(`/familia/${studentId}/privacidade`);
   revalidatePath("/terapeuta");
 }
+
+/** A página da própria conta: a da rede e a de quem administra a plataforma. */
+export function revalidateAccount(): void {
+  revalidatePath("/conta/seguranca");
+  revalidatePath("/plataforma/conta");
+}

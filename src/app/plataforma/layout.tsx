@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Building2, ChartColumn, LogOut, Plus, Sprout } from "lucide-react";
+import { Building2, ChartColumn, CircleUser, LogOut, Plus, Sprout } from "lucide-react";
 import { requirePlatformUser } from "@/lib/auth";
 import { roleLabel } from "@/lib/roles";
 import { logout } from "@/actions/auth";
@@ -24,7 +24,8 @@ export default async function PlatformLayout({ children }: { children: ReactNode
         <div className="mt-6 border-t border-navy-line pt-4">
           <p className="truncate text-base font-medium">{user.name}</p>
           <p className="mt-1 text-sm text-on-navy-soft">{roleLabel(user.role)}</p>
-          <form action={logout} className="mt-3"><button type="submit" className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-base text-on-navy-soft hover:bg-navy-hover hover:text-on-navy"><LogOut size={20} aria-hidden /> Sair da plataforma</button></form>
+          <Link href="/plataforma/conta" className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-base text-on-navy-soft hover:bg-navy-hover hover:text-on-navy"><CircleUser size={20} aria-hidden /> Minha conta</Link>
+          <form action={logout}><button type="submit" className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-base text-on-navy-soft hover:bg-navy-hover hover:text-on-navy"><LogOut size={20} aria-hidden /> Sair da plataforma</button></form>
         </div>
       </aside>
       <div className="app-content">
@@ -34,6 +35,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
             <Link href="/plataforma" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Municípios</Link>
             <Link href="/plataforma/consumo" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Consumo</Link>
             <Link href="/plataforma/novo" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Novo município</Link>
+            <Link href="/plataforma/conta" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy">Minha conta</Link>
             <form action={logout}><button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-on-navy-soft hover:bg-navy-hover hover:text-on-navy"><LogOut size={18} aria-hidden /> Sair</button></form>
           </nav>
         </div>

@@ -98,6 +98,7 @@ A mesma implantação pode atender vários municípios: cada um com o **próprio
 - **Consumo** (`/plataforma/consumo`): por município, as contas ativas, quem entrou no mês e o uso da IA, com o custo estimado (em reais, com a cotação do dólar cadastrada). Cada chamada de IA soma os tokens no banco do próprio município, por mês e por modelo, sem texto nem nome de estudante. Os preços por milhão de tokens e a cotação do dólar se ajustam na mesma tela; o valor é uma estimativa, e a conta que vale é a do provedor.
 - **Plano com ou sem IA**: na página de cada município. Sem IA, o endereço funciona como uma implantação sem as chaves: planos, atividades e materiais saem pelas regras da plataforma, e o assistente e as imagens não aparecem. Vale em poucos segundos.
 - **Novo acesso da Secretaria**: na página do município, cria uma conta da Secretaria ou dá nova senha temporária a uma que já existe (para quando quem cuidava do município saiu ou perdeu o acesso). A senha aparece uma vez, as sessões antigas caem e o histórico guarda quem fez.
+- A conta da plataforma troca a própria senha e cuida das duas etapas em **Minha conta** (`/plataforma/conta`).
 - O monitor do Censo roda em cada município ativo.
 
 **Implantação no EasyPanel**

@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { headers } from "next/headers";
 import { PLATFORM_HEADER, TENANT_HEADER, municipalityDatabaseUrl, parseHost, requestHost, sqliteFile, type MunicipalityStatus } from "./tenancy-core";
 import { isProduction, municipalityDatabaseTemplate, platformDomain } from "./env-config";
+import { UserError } from "./user-error";
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -18,7 +19,9 @@ if (!isProduction()) {
 }
 
 const MUNICIPALITY_CONNECTIONS = 5;
-const REGISTRY_TTL_MS = 30_000;
+// O cadastro do município (situação, marca, plano) vale por pouco tempo: a mudança feita num
+// servidor chega aos outros em até cinco segundos.
+const REGISTRY_TTL_MS = 5_000;
 const REGISTRY_MAX = 500;
 const clients = (globalForPrisma.municipalityClients ??= new Map());
 const registry = (globalForPrisma.municipalityRegistry ??= new Map());
@@ -112,7 +115,8 @@ export async function isPlatformArea(): Promise<boolean> {
   return (await currentTenant()).kind === "plataforma";
 }
 
-export class MunicipalityUnavailableError extends Error {
+/** Um UserError: numa ação, a mensagem vai para o formulário e o que a pessoa escreveu fica na tela. */
+export class MunicipalityUnavailableError extends UserError {
   readonly status: 404 | 503;
   constructor(tenant: Tenant) {
     const municipality = tenant.kind === "municipio" ? tenant.municipality : null;

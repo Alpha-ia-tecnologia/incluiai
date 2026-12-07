@@ -1,12 +1,11 @@
-import Image from "next/image";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { BookOpen, Building2, CircleCheck, GraduationCap, Heart, IdCard, School, Sprout, Users } from "lucide-react";
+import { BookOpen, Building2, CircleCheck, GraduationCap, Heart, IdCard, School, Users } from "lucide-react";
 import { PENDING_CARD_COOKIE } from "@/lib/student-card";
 import { getCurrentUser, getPlatformUser } from "@/lib/auth";
 import { isPlatformArea } from "@/lib/prisma";
 import { currentBrand } from "@/lib/tenant";
+import { LoginBrand } from "@/components/login-brand";
 import { LoginForm } from "@/components/login-form";
 import { afterLoginPath, safeReturnPath } from "@/lib/login-return";
 import { param, type SearchParams } from "@/lib/search-params";
@@ -51,23 +50,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main data-login className="flex min-h-screen items-center justify-center bg-canvas p-3 sm:p-6 lg:p-8">
       <div className={`grid w-full overflow-hidden rounded-3xl bg-paper p-2 shadow-frame sm:p-3 ${demo ? "max-w-[1180px] lg:grid-cols-2" : "max-w-[520px]"}`}>
         <section className="flex flex-col px-5 py-6 sm:px-10 sm:py-9 xl:px-16">
-          {brand ? (
-            <Link href="/login" className="inline-flex w-fit min-w-0 items-center gap-3 text-ink">
-              {brand.logoUrl ? (
-                <Image src={brand.logoUrl} alt="" width={48} height={48} unoptimized className="size-12 shrink-0 rounded-2xl border border-line bg-white object-contain p-1" />
-              ) : (
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-paper"><Sprout size={23} strokeWidth={1.7} aria-hidden="true" /></span>
-              )}
-              <span className="min-w-0"><span className="block font-display text-xl font-semibold leading-tight tracking-tight">{brand.name}</span><span className="block text-sm text-ink-soft">IncluiEdu</span></span>
-            </Link>
-          ) : (
-            <Link href="/login" className="inline-flex w-fit items-center gap-3 text-ink">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-brand text-paper">
-                <Sprout size={23} strokeWidth={1.7} aria-hidden="true" />
-              </span>
-              <span className="font-display text-2xl font-semibold tracking-tight">IncluiEdu<span className="text-ink-soft">.</span></span>
-            </Link>
-          )}
+          <LoginBrand brand={brand} />
 
           <div className="mx-auto w-full max-w-[400px] py-10 sm:py-14">
             <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">Entrar</h1>

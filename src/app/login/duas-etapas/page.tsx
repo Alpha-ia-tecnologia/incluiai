@@ -54,7 +54,7 @@ export default async function SecondStepPage() {
                   button="Entrar com o código de recuperação"
                   pendingLabel="Conferindo…"
                 />
-                <p className="mt-4 text-sm leading-relaxed text-ink-soft">Sem o celular e sem os códigos? Peça à coordenação ou à Secretaria para desligar as duas etapas da sua conta.</p>
+                <p className="mt-4 text-sm leading-relaxed text-ink-soft">Sem o celular e sem os códigos? {isPlatformRole(user.role) ? "Peça à equipe técnica da plataforma" : "Peça à coordenação ou à Secretaria"} para desligar as duas etapas da sua conta.</p>
               </div>
             </details>
           </div>

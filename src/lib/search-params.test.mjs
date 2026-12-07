@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECOVERY_CODE_USED_HREF, objectiveAdjustHref, activitiesBatchHref, activityAdjustHref, activityNoticeHref, readActivityNotice, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
+  recoveryCodeUsedHref, objectiveAdjustHref, activitiesBatchHref, activityAdjustHref, activityNoticeHref, readActivityNotice, assessmentObjectiveHref, caseStudyHref, censusAppliedHref, diaryEditHref, diaryNoticeHref, healthReportsHref, levelsHref, materialCreatedHref, param, planHref, profileSavedHref,
   readActivitiesBatch, readAssessmentSuggestion, readCaseStudy, readCensusApplied, readDiaryNotice, readHealthReportNotice, readLevelsBatch, readMaterialCreated, readPlanNotice, readProfileSaved, readRecoveryCodeUsed,
 } from "./search-params.ts";
 
@@ -27,7 +27,9 @@ test("o endereço que a ação monta é o que a página lê", () => {
   assert.deepEqual(readCaseStudy(caseStudy.query), { editing: true, saved: false, concluded: true, missingAee: false });
   assert.equal(readHealthReportNotice(parse(healthReportsHref("e1", "r1", "revisado")).query, "revisado"), true);
   assert.equal(parse(healthReportsHref("e1")).path, "/estudantes/e1/estudo-de-caso/laudos");
-  assert.equal(readRecoveryCodeUsed(parse(RECOVERY_CODE_USED_HREF).query), true);
+  assert.equal(readRecoveryCodeUsed(parse(recoveryCodeUsedHref(false)).query), true);
+  assert.equal(readRecoveryCodeUsed(parse(recoveryCodeUsedHref(true)).query), true);
+  assert.ok(recoveryCodeUsedHref(true).startsWith("/plataforma/conta?"));
   assert.deepEqual(parse(planHref("e1", "salvo")), { path: "/estudantes/e1/ppi", hash: "", query: { aviso: "salvo" } });
   assert.deepEqual(readPlanNotice(parse(planHref("e1", "salvo")).query), { notice: "salvo", objective: null });
   // O aviso de um objetivo leva a página até ele.

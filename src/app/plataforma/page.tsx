@@ -7,7 +7,7 @@ import { platformDb } from "@/lib/prisma";
 import { addressOf, versioned } from "@/lib/tenant";
 import { STATUS_LABELS, STATUS_TONES, type MunicipalityStatus } from "@/lib/tenancy-core";
 import { formatDate } from "@/lib/dates";
-import { Badge, EmptyState, PageHero } from "@/components/ui";
+import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { linkCls, BUTTON_CLS } from "@/components/form-styles";
 
 export const metadata: Metadata = { title: "Municípios" };
@@ -21,11 +21,9 @@ export default async function MunicipalitiesPage() {
   const addresses = await Promise.all(municipalities.map((municipality) => addressOf(municipality.slug)));
   return (
     <>
-      <PageHero
+      <PageHeader
         title="Municípios"
-        lede="Cada município tem o próprio endereço, o próprio banco de dados e a própria marca. Daqui você cadastra, acompanha a preparação e suspende ou reativa o acesso. Os dados dos estudantes ficam só no ambiente de cada município."
-        character="planning"
-        preload
+        lede="Cada um com o próprio endereço, banco de dados e marca. Os dados dos estudantes ficam só no ambiente do município."
         actions={<Link href="/plataforma/novo" className={BUTTON_CLS.primary}><Plus size={16} aria-hidden /> Novo município</Link>}
       />
       {municipalities.length === 0 ? (

@@ -90,5 +90,5 @@ export const healthReportsHref = (studentId: string, reportId?: string, notice?:
   withQuery(`/estudantes/${studentId}/estudo-de-caso/laudos${reportId ? `/${reportId}` : ""}`, notice ? { [notice]: "1" } : {});
 export const readHealthReportNotice = (query: SearchParams, notice: HealthReportNotice) => flag(query, notice);
 
-export const RECOVERY_CODE_USED_HREF = withQuery("/conta/seguranca", { aviso: "recuperacao" });
+export const recoveryCodeUsedHref = (platform: boolean) => withQuery(platform ? "/plataforma/conta" : "/conta/seguranca", { aviso: "recuperacao" });
 export const readRecoveryCodeUsed = (query: SearchParams) => param(query.aviso) === "recuperacao";

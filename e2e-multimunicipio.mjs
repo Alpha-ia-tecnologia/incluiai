@@ -9,7 +9,7 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { clickByText, fill, launchChrome, login, newSession as openSession, report, studentHref, textOf, until } from "./e2e-support.mjs";
-import { DEMO_STUDENTS, PLATFORM_DEMO_ACCOUNT } from "./prisma/demo-data.mjs";
+import { DEMO_ACCOUNTS, DEMO_STUDENTS, PLATFORM_DEMO_ACCOUNT } from "./prisma/demo-data.mjs";
 import { SESSION_COOKIE } from "./src/lib/session-core.ts";
 import { TEMPORARY_PASSWORD_PATTERN } from "./src/lib/accounts-core.ts";
 
@@ -94,6 +94,7 @@ let cityTemp = "";
   const panel = await until(page, () => location.pathname === "/plataforma");
   check("plataforma: a senha abre o painel, sem as duas etapas", panel && (await textOf(page)).includes("Municípios"), page.url());
   check("plataforma: o município demo aparece na lista", (await textOf(page)).includes(`demo.${DOMAIN}`));
+  check("plataforma: o painel não tem personagens", !(await page.$('img[src*="characters"]')));
   adminCookies = (await page.cookies()).filter(isSession);
 
   // ---------- 4. Novo município com logo ----------
@@ -145,6 +146,7 @@ let cityCookies = [];
   check("município novo: título do login com o nome do município", (await page.title()) === `IncluiEdu — ${CITY_NAME}`, await page.title());
   await login(page, ADMIN_EMAIL, { base: CITY, password: cityTemp });
   check("município novo: senha temporária leva a criar a própria", pathOf(page) === "/login/nova-senha", page.url());
+  check("município novo: a tela da senha nova tem o logo e o nome do município", await page.evaluate((name) => Boolean(document.querySelector('main img[src^="/marca/logo"]')) && document.querySelector("main").innerText.includes(name), CITY_NAME));
   for (const name of ["password", "confirm"]) await fill(page, `input[name="${name}"]`, "girassol na varanda azul");
   await clickByText(page, "Salvar a senha e continuar");
   await until(page, () => !location.pathname.startsWith("/login") && Boolean(document.querySelector("h1")));
@@ -269,11 +271,33 @@ let cityCookies = [];
   await ctx.close();
 }
 
+// ---------- 6c. A conta de quem administra a plataforma ----------
+{
+  const { ctx, page, errors } = await newSession();
+  await page.setCookie(...adminCookies);
+  await page.goto(`${ADMIN}/plataforma`, { waitUntil: "networkidle2" });
+  await Promise.all([until(page, () => location.pathname === "/plataforma/conta"), page.click('aside a[href="/plataforma/conta"]')]);
+  await until(page, () => document.querySelector("h1")?.textContent === "Minha conta");
+  check("minha conta: no menu do painel, com senha e duas etapas", (await headingOf(page)) === "Minha conta" && (await textOf(page)).includes("Verificação em duas etapas"), page.url());
+  await page.evaluate(() => document.querySelectorAll("details").forEach((item) => { item.open = true; }));
+  await fill(page, 'input[name="current"]', "senha errada mesmo");
+  for (const name of ["password", "confirm"]) await fill(page, `input[name="${name}"]`, "girassol na varanda azul");
+  await clickByText(page, "Trocar a senha", "button");
+  check("minha conta: trocar a senha confere a atual", await until(page, () => document.body.innerText.includes("A senha atual não confere")));
+  await clickByText(page, "Ligar a verificação em duas etapas");
+  check("minha conta: as duas etapas mostram o QR code", await until(page, () => Boolean(document.querySelector("#totp-secret"))));
+  await clickByText(page, "Cancelar");
+  check("minha conta: dá para cancelar", await until(page, () => !document.querySelector("#totp-secret")));
+  check("minha conta: sem erros de cliente", errors.length === 0, errors.join("; "));
+  await ctx.close();
+}
+
 // ---------- 7. Acessibilidade das telas da plataforma ----------
 await audit("login do admin", `${ADMIN}/login`);
 await audit("lista de municípios", `${ADMIN}/plataforma`, adminCookies);
 await audit("novo município", `${ADMIN}/plataforma/novo`, adminCookies);
 await audit("consumo", `${ADMIN}/plataforma/consumo`, adminCookies);
+await audit("minha conta", `${ADMIN}/plataforma/conta`, adminCookies);
 await audit("página do município", `${ADMIN}/plataforma/municipios/${SLUG}`, adminCookies);
 await audit("página neutra", `${origin("")}/`);
 await audit("login com a marca do município", `${CITY}/login`);
@@ -281,12 +305,26 @@ await audit("login com a marca do município", `${CITY}/login`);
 // ---------- 8. Suspender e reativar ----------
 {
   const { ctx, page, errors } = await newSession();
+  // Uma pessoa com um formulário aberto quando o acesso é suspenso.
+  const typing = await newSession();
+  await typing.page.setCookie(...cityCookies);
+  await typing.page.goto(`${CITY}/cadastros`, { waitUntil: "networkidle2" });
+  await typing.page.type("#school-name", "Escola Escrita Antes");
+  const region = await typing.page.$("#nova-escola select");
+  await region.select(await region.evaluate((select) => [...select.options].find((option) => option.value)?.value ?? ""));
   await page.setCookie(...adminCookies);
   await page.goto(`${ADMIN}/plataforma/municipios/${SLUG}`, { waitUntil: "networkidle2" });
   await page.type("#motivo-suspensao", "Teste automático");
   await clickByText(page, "Suspender o acesso");
   await until(page, () => document.body.innerText.includes("Reativar o acesso"));
   check("suspender: o painel mostra Suspenso e o histórico", (await textOf(page)).includes("Suspenso") && (await textOf(page)).includes("suspendeu o acesso"));
+
+  await clickByText(typing.page, "Salvar escola");
+  await until(typing.page, () => document.body.innerText.includes("está suspenso"));
+  const refused = await typing.page.evaluate(() => ({ text: document.querySelector('#nova-escola [role="alert"]')?.innerText ?? document.body.innerText.slice(0, 200), name: document.querySelector("#school-name")?.value }));
+  check("suspender: quem estava escrevendo lê o motivo e não perde o texto", refused.text.includes(`O acesso de ${CITY_NAME} está suspenso`) && refused.name === "Escola Escrita Antes", JSON.stringify(refused));
+  errors.push(...typing.errors);
+  await typing.ctx.close();
 
   const visitor = await newSession();
   await visitor.page.setCookie(...cityCookies);

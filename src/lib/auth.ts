@@ -140,6 +140,11 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return user && !isPlatformRole(user.role) ? user : null;
 }
 
+/** Quem está na sessão, da rede ou da plataforma: só para cuidar da própria conta. */
+export async function getAccountUser(): Promise<SessionUser | null> {
+  return sessionUser();
+}
+
 export async function getPlatformUser(): Promise<SessionUser | null> {
   const user = await sessionUser();
   return user && isPlatformRole(user.role) ? user : null;

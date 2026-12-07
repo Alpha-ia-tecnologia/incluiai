@@ -1,6 +1,6 @@
 import "server-only";
 import { db, isPlatformArea } from "./prisma";
-import { createSession, currentSessionId, getCurrentUser, getPendingLogin, loginStep, twoFactorRequired, upgradeSession, type SessionUser } from "./auth";
+import { createSession, currentSessionId, getAccountUser, getPendingLogin, loginStep, twoFactorRequired, upgradeSession, type SessionUser } from "./auth";
 import { hashPassword, verifyPassword, verifyPasswordOrDummy } from "./passwords";
 import { isPlatformRole } from "./roles";
 import { LOGIN_WINDOW_MS, loginBlocked } from "./session-core";
@@ -144,7 +144,7 @@ export async function confirmSecondStep(pending: PendingLogin, code: string): Pr
 export type SetupUser = { id: string; name: string; role: string; pendingSessionId: string | null };
 
 export async function twoFactorSetupUser(): Promise<SetupUser | null> {
-  const user = await getCurrentUser();
+  const user = await getAccountUser();
   if (user) return { id: user.id, name: user.name, role: user.role, pendingSessionId: null };
   const pending = await getPendingLogin();
   if (pending && !pending.user.totpEnabledAt && !pending.user.mustChangePassword) {

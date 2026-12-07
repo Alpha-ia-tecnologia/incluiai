@@ -12,7 +12,7 @@ import { lastMonths, moneyText, monthLabel } from "@/lib/ai-usage-core";
 import { plural } from "@/lib/format";
 import { changeMunicipalityPlan, changeMunicipalityStatus } from "@/actions/platform";
 import { ActionForm } from "@/components/action-form";
-import { Badge, Card, PageHero, SectionTitle } from "@/components/ui";
+import { Badge, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { PendingButton } from "@/components/pending-button";
 import { BUTTON_CLS, inputCls, labelCls, linkCls } from "@/components/form-styles";
 import { MunicipalityEditForm, RetryProvisioningForm } from "@/components/plataforma/municipality-edit";
@@ -44,13 +44,13 @@ export default async function MunicipalityPage({ params }: { params: Promise<{ s
   return (
     <>
       <Link href="/plataforma" className={`mb-4 inline-flex min-h-11 items-center gap-2 text-sm ${linkCls}`}><ArrowLeft size={16} aria-hidden /> Municípios</Link>
-      <PageHero
-        eyebrow={<Badge tone={STATUS_TONES[status] ?? "neutral"}>{STATUS_LABELS[status] ?? status}</Badge>}
+      <PageHeader
         title={`${municipality.name} (${municipality.uf})`}
         lede={<>Cadastrado em {formatDate(municipality.createdAt)}. Banco <span className="font-mono">{municipality.dbName}</span>.</>}
-        character="planning"
         actions={status === "ativo" ? <a href={address} className={BUTTON_CLS.primary}>Abrir {address.replace(/^https?:\/\//, "")} <ExternalLink size={16} aria-hidden /></a> : null}
-      />
+      >
+        <Badge tone={STATUS_TONES[status] ?? "neutral"}>{STATUS_LABELS[status] ?? status}</Badge>
+      </PageHeader>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="grid min-w-0 content-start gap-6">
@@ -108,7 +108,7 @@ export default async function MunicipalityPage({ params }: { params: Promise<{ s
                 <form action={changeMunicipalityStatus} className="grid gap-3">
                   <input type="hidden" name="slug" value={municipality.slug} />
                   <input type="hidden" name="status" value="suspenso" />
-                  <p className="text-sm leading-relaxed text-ink-soft">Suspender fecha o endereço do município para todos, na hora. Os registros continuam guardados e o acesso volta ao reativar.</p>
+                  <p className="text-sm leading-relaxed text-ink-soft">Suspender fecha o endereço do município para todos, em poucos segundos. Os registros continuam guardados e o acesso volta ao reativar.</p>
                   <div>
                     <label htmlFor="motivo-suspensao" className={labelCls}>Motivo (fica no histórico)</label>
                     <input id="motivo-suspensao" name="reason" maxLength={300} autoComplete="off" className={inputCls} />

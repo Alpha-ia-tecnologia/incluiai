@@ -1,9 +1,10 @@
 import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod/v4";
-import { getCurrentUser, type SessionUser } from "./auth";
+import { getAccountUser, getCurrentUser, type SessionUser } from "./auth";
 import { FALLBACK, SESSION_ENDED, failureOf, type ActionResult } from "./action-result";
 import { readForm } from "./form-data";
+import { UserError } from "./user-error";
 
 export async function runWithoutSession<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
   try {
@@ -17,12 +18,30 @@ export async function runWithoutSession<T>(work: () => Promise<T>): Promise<Acti
   }
 }
 
-export async function runAction<T>(work: (user: SessionUser) => Promise<T>): Promise<ActionResult<T>> {
-  const user = await getCurrentUser();
-  if (!user) return { ok: false, message: SESSION_ENDED };
-  return runWithoutSession(() => work(user));
+type Work<T> = (user: SessionUser) => Promise<T>;
+
+// Quem está na sessão se descobre dentro do runWithoutSession: num município suspenso, é aí que a
+// plataforma recusa, e a recusa volta como mensagem do formulário.
+const withUser = <T>(load: () => Promise<SessionUser | null>, work: Work<T>): Promise<ActionResult<T>> =>
+  runWithoutSession(async () => {
+    const user = await load();
+    if (!user) throw new UserError(SESSION_ENDED);
+    return work(user);
+  });
+
+export async function runAction<T>(work: Work<T>): Promise<ActionResult<T>> {
+  return withUser(getCurrentUser, work);
+}
+
+/** A própria conta (senha, duas etapas): vale também para quem administra a plataforma. */
+export async function runAccountAction<T>(work: Work<T>): Promise<ActionResult<T>> {
+  return withUser(getAccountUser, work);
 }
 
 export function runFormAction<S extends z.ZodObject, T>(formData: FormData, schema: S, work: (user: SessionUser, data: z.output<S>) => Promise<T>): Promise<ActionResult<T>> {
   return runAction((user) => work(user, readForm(formData, schema)));
+}
+
+export function runAccountFormAction<S extends z.ZodObject, T>(formData: FormData, schema: S, work: (user: SessionUser, data: z.output<S>) => Promise<T>): Promise<ActionResult<T>> {
+  return runAccountAction((user) => work(user, readForm(formData, schema)));
 }
