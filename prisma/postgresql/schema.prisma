@@ -89,6 +89,7 @@ model Student {
   formDrafts         FormDraft[]
   enrollment         EnrollmentEvent[]
   privacyRequests    PrivacyRequest[]
+  guidanceRequests   GuidanceRequest[]
 
   @@index([schoolId])
 }
@@ -294,6 +295,7 @@ model Consent {
   student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   aiUse         Boolean  @default(false)
   therapistLink Boolean  @default(false)
+  therapistGoals Boolean @default(false) // com a conexão: o terapeuta vê os objetivos do plano
   card          Boolean  @default(false) // carteirinha digital com foto e contato de emergência
   decidedVia    String   @default("portal") // portal | papel: a decisão da família no portal prevalece
   updatedBy     String?
@@ -485,6 +487,36 @@ model IntersectorReport {
   strategiesToTry String // estratégias que podem ser testadas
   sharedGoals     String // objetivos compartilhados entre escola e família
   createdAt       DateTime @default(now())
+  trials          GuidanceTrial[]
+
+  @@index([studentId, createdAt])
+}
+
+// O que a escola testou de cada orientação do terapeuta.
+model GuidanceTrial {
+  id       String            @id @default(cuid())
+  reportId String
+  report   IntersectorReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  item     String
+  outcome  String // testamos | ajudou | nao_ajudou
+  byName   String
+  byRole   String
+  at       DateTime          @default(now())
+
+  @@unique([reportId, item])
+}
+
+// Pedido de orientação da escola ao terapeuta; a orientação seguinte responde.
+model GuidanceRequest {
+  id         String    @id @default(cuid())
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  text       String
+  authorId   String
+  authorName String
+  authorRole String
+  createdAt  DateTime  @default(now())
+  answeredAt DateTime?
 
   @@index([studentId, createdAt])
 }

@@ -2,6 +2,7 @@ import { CASE_STUDY_SECTIONS, parseCaseStudy } from "./case-study.ts";
 import { calendarDay, formatDateNumeric as day, formatDateTime, isoToBr } from "./dates.ts";
 import { exitReason } from "./enrollment.ts";
 import { readList, splitItems, writeList } from "./format.ts";
+import { TRIAL_LABEL, type TrialOutcome } from "./guidance-core.ts";
 import { roleLabel } from "./roles.ts";
 import { ACTIVITY_STATUS, AEE_SESSION_STATUS, BARRIERS, CHANNELS, CRITERION_MET, DIMENSIONS, OBJECTIVE_STATUS, PARTICIPATION, SHIFTS, STAGES, labelOf, supportInfo } from "./scale.ts";
 
@@ -28,7 +29,8 @@ export type CopyStudent = {
   aeeSessions: { date: Date; status: string; reason: Text; note: Text; authorName: string }[];
   assessments: { kind: string; notes: Text; appliedAt: Date; appliedByName: string }[];
   reports: { periodStart: Date; periodEnd: Date; opinion: string; status: string }[];
-  intersectorReports: { createdAt: Date; authorName: string; communication: string; accessResources: string; positioning: Text; facilitators: string; schoolGuidance: string; strategiesToTry: string; sharedGoals: string }[];
+  intersectorReports: { createdAt: Date; authorName: string; communication: string; accessResources: string; positioning: Text; facilitators: string; schoolGuidance: string; strategiesToTry: string; sharedGoals: string; trials: { item: string; outcome: string; byName: string; at: Date }[] }[];
+  guidanceRequests: { createdAt: Date; authorName: string; text: string; answeredAt: Date | null }[];
   healthReports: { fileName: string; createdAt: Date; uploadedBy: string }[];
   paperConsents: { fileName: string; signedAt: Date; guardianName: string }[];
   materials: { title: string; status: string; createdAt: Date }[];
@@ -39,7 +41,7 @@ export type CopyStudent = {
   schoolMessages: { createdAt: Date; authorName: string; text: string; meetingAt: Date | null; place: Text }[];
   enrollment: { date: Date; kind: string; reason: Text; detail: Text }[];
   timeline: { date: Date; title: string; description: Text }[];
-  consent: { aiUse: boolean; therapistLink: boolean; card: boolean; updatedAt: Date; updatedBy: Text } | null;
+  consent: { aiUse: boolean; therapistLink: boolean; therapistGoals: boolean; card: boolean; updatedAt: Date; updatedBy: Text } | null;
   privacyRequests: { createdAt: Date; kind: string; text: Text; answer: Text }[];
   accessLogs: { actor: string; role: string; action: string; detail: Text; createdAt: Date }[];
 };
@@ -118,8 +120,10 @@ export function copySections(student: CopyStudent): CopySection[] {
     { title: "Relatórios do período", entries: single(newest(student.reports, (report) => report.periodEnd).filter((report) => report.status === "validado").flatMap((report) => lines([`${day(report.periodStart)} a ${day(report.periodEnd)}`, report.opinion]))) },
     { title: "Orientações do terapeuta", entries: newest(student.intersectorReports, (report) => report.createdAt).map((report) => ({
       title: `${day(report.createdAt)}, por ${report.authorName}`,
-      lines: lines(["Comunicação", items(report.communication)], ["Recursos", items(report.accessResources)], ["Posicionamento", items(report.positioning)], ["O que facilita", items(report.facilitators)], ["Orientações à escola", items(report.schoolGuidance)], ["Estratégias para testar", items(report.strategiesToTry)], ["Objetivos em comum", items(report.sharedGoals)]),
+      lines: lines(["Comunicação", items(report.communication)], ["Recursos", items(report.accessResources)], ["Posicionamento", items(report.positioning)], ["O que facilita", items(report.facilitators)], ["Orientações à escola", items(report.schoolGuidance)], ["Estratégias para testar", items(report.strategiesToTry)], ["Objetivos em comum", items(report.sharedGoals)],
+        ["O que a escola testou", report.trials.map((trial) => `${trial.item}: ${(TRIAL_LABEL[trial.outcome as TrialOutcome] ?? trial.outcome).toLowerCase()} (${trial.byName}, ${day(trial.at)})`).join("; ")]),
     })) },
+    { title: "Pedidos ao terapeuta", entries: newest(student.guidanceRequests, (request) => request.createdAt).map((request) => ({ title: `${day(request.createdAt)}, por ${request.authorName}`, lines: lines(["Pedido", request.text], ["Respondido em", request.answeredAt ? day(request.answeredAt) : null]) })) },
     { title: "O que a família contou", entries: told.map((item) => ({ title: `${day(item.date)}, por ${item.author}`, lines: item.lines })) },
     { title: "Recados da escola", entries: newest(student.schoolMessages, (message) => message.createdAt).map((message) => ({ title: `${day(message.createdAt)}, por ${message.authorName}`, lines: lines(["Reunião", message.meetingAt ? [formatDateTime(message.meetingAt), message.place].filter(Boolean).join(", ") : null], ["Recado", message.text]) })) },
     { title: "Linha do tempo", entries: single(newest(student.timeline, (event) => event.date).flatMap((event) => lines([day(event.date), [event.title, event.description].filter(Boolean).join(": ")]))) },
@@ -127,7 +131,7 @@ export function copySections(student: CopyStudent): CopySection[] {
       ...student.healthReports.flatMap((file) => lines(["Laudo ou relatório de saúde", `${file.fileName}, anexado em ${day(file.createdAt)} por ${file.uploadedBy}`])),
       ...student.paperConsents.flatMap((file) => lines(["Termo de autorização", `${file.fileName}, assinado por ${file.guardianName} em ${day(file.signedAt)}`])),
     ]) },
-    { title: "Autorizações", entries: student.consent ? single(lines(["Inteligência artificial", yesNo(student.consent.aiUse)], ["Conexão com o terapeuta", yesNo(student.consent.therapistLink)], ["Carteirinha digital", yesNo(student.consent.card)], ["Última decisão", [day(student.consent.updatedAt), student.consent.updatedBy ? `por ${student.consent.updatedBy}` : ""].filter(Boolean).join(", ")])) : [] },
+    { title: "Autorizações", entries: student.consent ? single(lines(["Inteligência artificial", yesNo(student.consent.aiUse)], ["Conexão com o terapeuta", yesNo(student.consent.therapistLink)], ["Objetivos do plano para o terapeuta", yesNo(student.consent.therapistLink && student.consent.therapistGoals)], ["Carteirinha digital", yesNo(student.consent.card)], ["Última decisão", [day(student.consent.updatedAt), student.consent.updatedBy ? `por ${student.consent.updatedBy}` : ""].filter(Boolean).join(", ")])) : [] },
     { title: "Pedidos sobre os dados", entries: newest(student.privacyRequests, (request) => request.createdAt).map((request) => ({ title: `${REQUEST[request.kind] ?? request.kind}, ${day(request.createdAt)}`, lines: lines(["Pedido", request.text ?? "Sem detalhes"], ["Resposta", request.answer]) })) },
     { title: "Quem acessou os dados", entries: single(newest(student.accessLogs, (log) => log.createdAt).flatMap((log) => lines([formatDateTime(log.createdAt), `${log.actor} (${roleLabel(log.role)}): ${[log.action, log.detail].filter(Boolean).join(", ")}`]))) },
   ];

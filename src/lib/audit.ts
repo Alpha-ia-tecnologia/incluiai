@@ -31,8 +31,9 @@ export const AUDIT_ACTION = {
 type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 
 export const SUMMARY_SECTION = "Resumo";
-// Os registros gravados antes da troca do nome da seção dizem "Visão geral do prontuário".
-const SUMMARY_VIEW_DETAILS = [SUMMARY_SECTION, "Visão geral do prontuário"];
+export const THERAPIST_SECTION = "Orientações do terapeuta";
+// Onde a equipe lê a orientação. Os registros gravados antes da troca do nome da seção dizem "Visão geral do prontuário".
+const SUMMARY_VIEW_DETAILS = [SUMMARY_SECTION, THERAPIST_SECTION, "Visão geral do prontuário"];
 
 export const PLAN_PROPOSAL_DETAIL = { ia: "Proposta de plano (agentes de IA)", regras: "Proposta de plano (regras)" } as const;
 

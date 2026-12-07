@@ -43,7 +43,7 @@ export function getNavigation(role: string, studentIds: string[] = []): Navigati
   }
   if (can(role, "intersectorReports")) {
     return [
-      { href: "/terapeuta", label: "Orientações para a escola", shortLabel: "Orientações", icon: "care", section: "routine", group: "dia" },
+      { href: "/terapeuta", label: "Orientações para a escola", shortLabel: "Orientações", railLabel: "Orientações", icon: "care", section: "routine", group: "dia" },
       journey,
       assistant,
       calendar,

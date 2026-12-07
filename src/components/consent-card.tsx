@@ -102,6 +102,19 @@ export function ConsentCard({ studentId, firstName, consent, canDecide, term = n
                   </PendingButton>
                 </ActionForm>
               ) : null}
+              {field === "therapistLink" && granted ? (
+                <div id="objetivos-terapeuta" className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl bg-surface-muted px-3.5 py-3">
+                  <p className="min-w-0 flex-1 basis-56 text-sm leading-snug text-ink">
+                    <span className="font-medium">{CONSENT_LABEL.therapistGoals}:</span>{" "}
+                    {consent.therapistGoals ? "autorizado. Ele vê o que a escola está trabalhando, sem os registros das aulas." : "não autorizado. Vocês podem mostrar também o que a escola está trabalhando."}
+                  </p>
+                  {canDecide ? (
+                    <ActionForm action={setFamilyConsent.bind(null, studentId, "therapistGoals", !consent.therapistGoals)}>
+                      <PendingButton className={BUTTON_CLS.quiet} pendingText="Salvando a decisão…">{consent.therapistGoals ? "Deixar de mostrar os objetivos" : "Mostrar os objetivos"}</PendingButton>
+                    </ActionForm>
+                  ) : null}
+                </div>
+              ) : null}
             </li>
           );
         })}

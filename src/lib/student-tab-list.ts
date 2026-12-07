@@ -13,6 +13,7 @@ const TABS: Section[] = [
   { slug: "", label: "Resumo", group: "resumo", need: "ler" },
   ...TRAIL_STEPS.map((step): Section => ({ slug: step.path, label: step.label, group: "trilha", need: STEP_NEED[step.path] })),
   { slug: "familia", label: "Família", group: "mais", need: "editar" },
+  { slug: "terapeuta", label: "Terapeuta", group: "mais", need: "editar" },
   { slug: "sondagem", label: "Sondagem", group: "mais", need: "ler" },
   { slug: "atendimentos-aee", label: "Atendimentos AEE", group: "mais", need: "editar" },
   { slug: "materiais", label: "Materiais de apoio", group: "mais", need: "ler" },

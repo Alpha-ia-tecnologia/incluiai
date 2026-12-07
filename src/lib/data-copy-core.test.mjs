@@ -8,7 +8,7 @@ const base = {
   hasAEE: true, aeeFrequency: "2x por semana", supportProfessional: false, guardianName: "Carla Lima", guardianPhone: null, accessibilityNotes: null, inepId: null, cpf: null,
   createdAt: at("2026-02-10"), school: { name: "EM Sol" },
   profile: null, caseStudy: null, plans: [], diaryEntries: [], aeeSessions: [], assessments: [], reports: [], intersectorReports: [], healthReports: [], paperConsents: [],
-  materials: [], activities: [], adaptedTasks: [], familyNotes: [], checkIns: [], schoolMessages: [], enrollment: [], timeline: [], consent: null, privacyRequests: [], accessLogs: [],
+  materials: [], activities: [], adaptedTasks: [], familyNotes: [], checkIns: [], schoolMessages: [], guidanceRequests: [], enrollment: [], timeline: [], consent: null, privacyRequests: [], accessLogs: [],
 };
 const section = (student, title) => copySections(student).find((item) => item.title === title);
 
@@ -54,4 +54,17 @@ test("documentos: só o nome e a data do arquivo", () => {
 test("acessos: quem, o que fez e quando", () => {
   const student = { ...base, accessLogs: [{ actor: "Secretaria", role: "secretaria", action: "acesso justificado", detail: "Auditoria: conferir o plano", createdAt: at("2026-07-01") }] };
   assert.deepEqual(section(student, "Quem acessou os dados").entries, [{ title: null, lines: [["01/07/2026, 12:00", "Secretaria (Secretaria de Educação): acesso justificado, Auditoria: conferir o plano"]] }]);
+});
+
+test("terapeuta: o pedido da escola, a orientação e o que a escola testou", () => {
+  const report = { createdAt: at("2026-05-10"), authorName: "Davi", communication: "Figuras", accessResources: "Prancha", positioning: null, facilitators: "Rotina", schoolGuidance: "Avisar antes", strategiesToTry: "Pausas curtas", sharedGoals: "Pedir ajuda", trials: [{ item: "Pausas curtas", outcome: "ajudou", byName: "Ana", at: at("2026-05-20") }] };
+  const student = { ...base, intersectorReports: [report], guidanceRequests: [{ createdAt: at("2026-05-01"), authorName: "Ana", text: "Como ajudar no recreio?", answeredAt: at("2026-05-10") }] };
+  const [guidance] = section(student, "Orientações do terapeuta").entries;
+  assert.deepEqual(guidance.lines.at(-1), ["O que a escola testou", "Pausas curtas: ajudou (Ana, 20/05/2026)"]);
+  assert.deepEqual(section(student, "Pedidos ao terapeuta").entries, [{ title: "01/05/2026, por Ana", lines: [["Pedido", "Como ajudar no recreio?"], ["Respondido em", "10/05/2026"]] }]);
+});
+
+test("autorizações: os objetivos do plano para o terapeuta", () => {
+  const student = { ...base, consent: { aiUse: false, therapistLink: true, therapistGoals: true, card: false, updatedAt: at("2026-05-10"), updatedBy: "Carla" } };
+  assert.ok(section(student, "Autorizações").entries[0].lines.some(([label, value]) => label === "Objetivos do plano para o terapeuta" && value === "Sim"));
 });

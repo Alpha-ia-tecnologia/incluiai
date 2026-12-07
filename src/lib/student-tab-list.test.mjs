@@ -10,13 +10,13 @@ const labels = (tabs, group) => tabs.filter((tab) => tab.group === group).map((t
 test("abas fixas: Resumo, os seis passos na ordem da trilha e o restante em Mais", () => {
   assert.deepEqual(labels(STUDENT_TABS, "resumo"), ["Resumo"]);
   assert.deepEqual(labels(STUDENT_TABS, "trilha"), TRAIL_STEPS.map((step) => step.label));
-  assert.deepEqual(labels(STUDENT_TABS, "mais"), ["Família", "Sondagem", "Atendimentos AEE", "Materiais de apoio", "Relatórios", "Dossiê", "Carteirinha"]);
+  assert.deepEqual(labels(STUDENT_TABS, "mais"), ["Família", "Terapeuta", "Sondagem", "Atendimentos AEE", "Materiais de apoio", "Relatórios", "Dossiê", "Carteirinha"]);
   assert.deepEqual(visibleTabs(team).map((tab) => tab.label), STUDENT_TABS.map((tab) => tab.label));
 });
 
 test("leitura com motivo: só o que não altera a ficha; a vista com DUA pede edição e DUA", () => {
   assert.deepEqual(visibleTabs(reader).map((tab) => tab.slug), ["", "estudo-de-caso", "ppi", "linha-do-tempo", "sondagem", "materiais", "relatorios", "dossie"]);
-  for (const slug of ["perfil", "atividades", "atividades/dua", "diario", "familia", "atendimentos-aee", "carteirinha"]) assert.equal(isTabVisible(slug, reader), false, slug);
+  for (const slug of ["perfil", "atividades", "atividades/dua", "diario", "familia", "terapeuta", "atendimentos-aee", "carteirinha"]) assert.equal(isTabVisible(slug, reader), false, slug);
   assert.equal(isTabVisible("atividades/dua", team), true);
   assert.equal(isTabVisible("atividades/dua", { edit: true, dua: false }), false);
   assert.equal(isTabVisible("atividades/dua", { edit: false, dua: true }), false);

@@ -23,7 +23,7 @@ const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
   aula: { label: "Ver registros", icon: PART_ICONS.registro },
   semana: { label: "Ver registros", icon: PART_ICONS.registro },
   conquista: { label: "Abrir ficha", icon: PART_ICONS.resumo },
-  orientacao: { label: "Abrir ficha", icon: PART_ICONS.resumo },
+  orientacao: { label: "Ver orientação", icon: AREA_ICONS.orientacoes },
 };
 const NETWORK_ACTION = { label: "Ver no painel", icon: AREA_ICONS.painel };
 const NETWORK_REQUESTS = { label: "Ver os pedidos", icon: AREA_ICONS.privacidade };

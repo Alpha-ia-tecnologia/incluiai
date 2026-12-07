@@ -26,6 +26,11 @@ export async function familyRecipients(studentId: string): Promise<Recipient[]> 
   return prisma.user.findMany({ where: { role: { in: rolesWith("familyPortal") }, studentLinks: { some: { studentId } }, deactivatedAt: null }, select: recipientFields });
 }
 
+export async function therapistRecipients(studentId: string): Promise<Recipient[]> {
+  const prisma = await db();
+  return prisma.user.findMany({ where: { role: { in: rolesWith("intersectorReports") }, studentLinks: { some: { studentId } }, deactivatedAt: null }, select: recipientFields });
+}
+
 export async function writeNotices(recipients: readonly Recipient[], notice: Notice): Promise<void> {
   if (!recipients.length) return;
   const prisma = await db();

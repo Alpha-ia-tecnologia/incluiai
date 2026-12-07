@@ -26,7 +26,7 @@ function WaitCard({ keyboardFocus, children }: { keyboardFocus: RefObject<boolea
 
 // Com mais de um botão no formulário (name e value, como "Salvar rascunho" e "Concluir"), todos travam durante
 // o envio, mas só o que foi apertado gira e diz o que está fazendo; o aviso vai depois de todos.
-export function PendingButton({ children, pendingText, className = "", disabled = false, wait, imagesField, name, value, formNoValidate }: {
+export function PendingButton({ children, pendingText, className = "", disabled = false, wait, imagesField, name, value, formNoValidate, ariaPressed }: {
   children: ReactNode;
   pendingText: string;
   className?: string;
@@ -36,6 +36,8 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   name?: string;
   value?: string;
   formNoValidate?: boolean;
+  /** Botão que liga e desliga: diz se está escolhido. */
+  ariaPressed?: boolean;
 }) {
   // Dentro de um ActionForm o envio vai pelo onSubmit, que o useFormStatus não enxerga.
   const status = useFormStatus();
@@ -63,7 +65,7 @@ export function PendingButton({ children, pendingText, className = "", disabled 
   }, [pending]);
   return (
     <>
-      <button ref={buttonRef} type="submit" name={name} value={value} formNoValidate={formNoValidate} disabled={pending || disabled} aria-busy={pressed} {...(wait ? { [OWN_WAIT_ATTRIBUTE]: "" } : {})} className={`${className} disabled:cursor-wait disabled:opacity-70${pressed && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
+      <button ref={buttonRef} type="submit" name={name} value={value} formNoValidate={formNoValidate} disabled={pending || disabled} aria-busy={pressed} aria-pressed={ariaPressed} {...(wait ? { [OWN_WAIT_ATTRIBUTE]: "" } : {})} className={`${className} disabled:cursor-wait disabled:opacity-70${pressed && !wait ? " [&>svg:not(.animate-spin)]:hidden" : ""}`}>
         {pressed && !wait ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
         {children}
       </button>

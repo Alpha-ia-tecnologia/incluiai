@@ -220,7 +220,8 @@ export async function saveIntersectorReport(user: SessionUser, studentId: string
     data: { studentId, type: "atendimento", title: "Relatório de Articulação Intersetorial", description: `Registrado por ${user.name} (rede de saúde).` },
   });
   await recordChange(user, studentId, AUDIT_ACTION.created, "Relatório de articulação intersetorial");
-  await notifyTeam(studentId, "terapeuta_relatorio", `/estudantes/${studentId}`);
+  await prisma.guidanceRequest.updateMany({ where: { studentId, answeredAt: null }, data: { answeredAt: new Date() } });
+  await notifyTeam(studentId, "terapeuta_relatorio", `/estudantes/${studentId}/terapeuta`);
   invalidateStudent(studentId);
   return report;
 }

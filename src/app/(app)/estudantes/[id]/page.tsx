@@ -22,6 +22,7 @@ import { guidanceForPlan, parseAccepted, reportStatus } from "@/lib/health-repor
 import { censusReference } from "@/lib/federal-guidance";
 import { PROFILE_SUPPORT_GROUPS } from "@/lib/functional-profile";
 import { Avatar, ButtonLink, Card, SectionHeading, SectionTitle, Badge, EmptyState } from "@/components/ui";
+import { linkCls } from "@/components/form-styles";
 import { PART_ICONS } from "@/components/icons";
 import type { AlertKind } from "@/lib/student-alerts";
 import { roleLabel } from "@/lib/roles";
@@ -384,6 +385,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
               <div><dt className="text-sm text-ink-soft">Estratégias a testar na escola</dt><dd className="text-ink">{intersector.strategiesToTry}</dd></div>
               <div><dt className="text-sm text-ink-soft">Como ajudar na escola</dt><dd className="text-ink">{intersector.schoolGuidance}</dd></div>
             </dl>
+            {can.edit ? <Link href={`/estudantes/${id}/terapeuta`} className={`${linkCls} mt-2 inline-flex min-h-11 items-center`}>Contar o que ajudou</Link> : null}
           </Card>
         ) : null}
       </div>

@@ -28,7 +28,7 @@ export default async function NewAccountPage({ searchParams }: { searchParams: P
   return (
     <>
       {student ? <BackLink href={`/estudantes/${student.id}`}>{student.name}</BackLink> : <BackLink href="/usuarios">Pessoas e acessos</BackLink>}
-      <PageHeader title={student ? "Acesso da família" : "Nova conta"} lede={student ? student.name : undefined} />
+      <PageHeader title={!student || !role ? "Nova conta" : can(role, "familyPortal") ? "Acesso da família" : `Acesso: ${roleLabel(role)}`} lede={student ? student.name : undefined} />
       <Steps
         label="Como a pessoa passa a entrar"
         className="mb-6"

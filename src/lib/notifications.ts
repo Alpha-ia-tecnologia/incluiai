@@ -6,7 +6,7 @@ import { isFamilyOf } from "./policy";
 import { emailConfigured, sendEmail } from "./email";
 import { cleanCheckIn, noticeEmail, noticeTitle, type NoticeKind } from "./family-contact";
 import { DAY_MS, weekStart } from "./dates";
-import { familyRecipients, networkRecipients, schoolRecipients, writeNotices, type Recipient } from "./notices";
+import { familyRecipients, networkRecipients, schoolRecipients, therapistRecipients, writeNotices, type Recipient } from "./notices";
 import { UserError } from "./user-error";
 import { firstName, writeList } from "./format";
 import { invalidateStudent } from "./invalidate";
@@ -63,6 +63,14 @@ export async function notifyPrivacyRequest(studentId: string) {
   if (!student) return;
   const [managers, network] = await Promise.all([schoolRecipients(student.schoolId, "management"), networkRecipients("configureAi")]);
   await deliver(onlyOnce([...managers, ...network]), studentId, "pedido_dados", "/privacidade");
+}
+
+/** O terapeuta do estudante. Com `onePending`, quem já tem um aviso igual por ler não recebe outro. */
+export async function notifyTherapists(studentId: string, kind: NoticeKind, href: string, { onePending = false } = {}) {
+  const prisma = await db();
+  const therapists = await therapistRecipients(studentId);
+  const waiting = onePending ? await prisma.notification.findMany({ where: { studentId, kind, readAt: null, userId: { in: therapists.map((person) => person.id) } }, select: { userId: true } }) : [];
+  await deliver(therapists.filter((person) => !waiting.some((notice) => notice.userId === person.id)), studentId, kind, href);
 }
 
 export async function unreadNotices(userId: string): Promise<{ unread: number; latest: string | null }> {

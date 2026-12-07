@@ -87,7 +87,8 @@ export async function recordPaperConsent(user: SessionUser, studentId: string, i
     prisma.consent.upsert({
       where: { studentId },
       create: { studentId, ...choices, updatedBy, decidedVia: "papel" },
-      update: { ...choices, updatedBy, decidedVia: "papel" },
+      // O termo não fala dos objetivos: sem a conexão, eles saem junto.
+      update: { ...choices, ...(choices.therapistLink ? {} : { therapistGoals: false }), updatedBy, decidedVia: "papel" },
     }),
     ...(logs.length ? logs : [auditEntry(user, AUDIT_ACTION.recorded, `Autorizações (${signed}, assinado por ${guardianName})`)]).map((data) => prisma.accessLog.create({ data: { studentId, ...data } })),
   ]);

@@ -63,6 +63,8 @@ async function chooseOther(page, label, text) {
 async function typeOther(page, legend, text) {
   const opened = await page.evaluate((l) => {
     const fieldset = [...document.querySelectorAll("fieldset")].find((item) => item.querySelector("legend")?.textContent.includes(l));
+    const folded = fieldset?.closest("details");
+    if (folded) folded.open = true;
     const button = fieldset?.querySelector("button[aria-expanded]");
     button?.click();
     return Boolean(button);
@@ -3711,6 +3713,106 @@ if (!ONLY_WAIT) {
     check("termo: sem erros de cliente", school.errors.length + network.errors.length === 0, [...school.errors, ...network.errors].join("; "));
     await school.ctx.close();
     await network.ctx.close();
+  });
+
+  if (danteHref) await section("terapeuta nos dois sentidos: pedido da escola, resposta, resultado e objetivos", async () => {
+    const STAMP = Date.now().toString(36).slice(-5);
+    const ASK = `Como ajudar na hora do recreio? ${STAMP}`;
+    const TRY = `Pausa curta antes do sinal ${STAMP}`;
+    const WARN = `Avisar a mudança de sala ${STAMP}`;
+    const PHONE = { width: 390, height: 844 };
+    const school = await newSession();
+    await login(school.page, "professor_aee");
+    await school.page.goto(`${BASE}${danteHref}/terapeuta`, { waitUntil: "networkidle2" });
+    await fill(school.page, "#pedido-orientacao", ASK);
+    await clickByText(school.page, "Pedir ao terapeuta");
+    const askRow = () => school.page.evaluate((text) => [...document.querySelectorAll("#pedir li")].find((item) => item.textContent.includes(text))?.innerText ?? "", ASK);
+    await until(school.page, (text) => [...document.querySelectorAll("#pedir li")].some((item) => item.textContent.includes(text)), {}, ASK);
+    const asked = await askRow();
+    check("terapeuta: a escola pede uma orientação e vê que está aguardando", asked.includes("Aguardando") && asked.includes("Apagar o pedido"), asked);
+
+    const therapist = await newSession();
+    const own = therapist.page;
+    await own.setViewport(PHONE);
+    await login(own, "terapeuta");
+    await own.goto(`${BASE}/terapeuta`, { waitUntil: "networkidle2" });
+    await own.evaluate(() => [...document.querySelectorAll("main button")].find((item) => item.textContent.trim() === "Agora não")?.click());
+    await until(own, () => !document.querySelector("#boas-vindas-titulo"));
+    const screen = await own.evaluate(() => {
+      const form = document.querySelector("#novo-relatorio");
+      return { request: document.querySelector("#pedidos")?.innerText ?? "", top: Math.round(form.getBoundingClientRect().top + window.scrollY), height: Math.round(form.getBoundingClientRect().height), groups: form.querySelectorAll("details").length, open: form.querySelectorAll("details[open]").length, sight: document.querySelector("#o-que-voce-ve")?.innerText ?? "", goals: Boolean(document.querySelector("#objetivos")) };
+    });
+    check("terapeuta: o pedido da escola aparece no alto", screen.request.includes(ASK), screen.request);
+    check("terapeuta no celular: o formulário começa na primeira tela, com os grupos recolhidos", screen.top < 844 && screen.height < 1300 && screen.groups === 7 && screen.open === 1, JSON.stringify({ ...screen, sight: undefined, request: undefined }));
+    check("terapeuta: a tela diz o que se vê e o que não se vê", /O que você vê[\s\S]+O que você não vê[\s\S]+diário/.test(screen.sight), screen.sight);
+
+    // O que falta escolher abre sozinho; depois de enviar, o formulário volta vazio.
+    await typeOther(own, "Formas de comunicação mais eficazes", "Prancha com figuras");
+    await clickByText(own, "Enviar para a equipe escolar");
+    const opened = await until(own, () => document.querySelector('[data-grupo="strategiesToTry"] details')?.open);
+    check("terapeuta: o grupo obrigatório que faltou abre no envio", opened);
+    for (const [legend, text] of [
+      ["Estratégias que podem ser testadas", TRY],
+      ["Orientações aplicáveis à escola", WARN],
+      ["Recursos de acessibilidade utilizados", "Prancha"],
+      ["Fatores que facilitam a participação", "Rotina"],
+      ["Objetivos compartilhados escola-família", "Pedir ajuda"],
+    ]) await typeOther(own, legend, text);
+    await clickByText(own, "Enviar para a equipe escolar");
+    await until(own, () => [...document.querySelectorAll('main [role="status"]')].some((item) => item.textContent.includes("Orientação enviada para a equipe escolar.")), { timeout: 20000 });
+    const group = () => own.$eval('[data-grupo="strategiesToTry"] summary', (item) => item.textContent);
+    await until(own, () => !document.querySelector("#pedidos"));
+    const emptied = await group();
+    await clickByText(own, "Começar da última orientação");
+    await until(own, () => document.querySelector('[data-grupo="strategiesToTry"] summary')?.textContent.includes("1 escolhido"));
+    const refilled = await group();
+    check("terapeuta: depois do envio o formulário esvazia, e dá para começar da última orientação", emptied.includes("Escolher") && refilled.includes("1 escolhido") && refilled.includes(TRY), JSON.stringify({ emptied, refilled }));
+
+    // A escola vê a resposta e conta o resultado com um toque.
+    await school.page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const noticeHref = await school.page.evaluate((path) => [...document.querySelectorAll("main a")].some((link) => link.getAttribute("href")?.startsWith(`${path}/terapeuta`)), danteHref);
+    await school.page.goto(`${BASE}${danteHref}/terapeuta`, { waitUntil: "networkidle2" });
+    const answered = await askRow();
+    check("terapeuta: a escola recebe a orientação e o pedido fica respondido", noticeHref && answered.includes("Respondido em") && !answered.includes("Apagar o pedido"), JSON.stringify({ noticeHref, answered }));
+    const mark = (item, label) => school.page.evaluate((text, wanted) => [...[...document.querySelectorAll("[data-orientacao]")].find((row) => row.textContent.includes(text)).querySelectorAll("button")].find((button) => button.textContent.trim() === wanted).click(), item, label);
+    const pressed = (item) => school.page.evaluate((text) => [...document.querySelectorAll("[data-orientacao]")].find((row) => row.textContent.includes(text))?.querySelector('[aria-pressed="true"]')?.textContent.trim() ?? null, item);
+    const waitPressed = (item, label) => until(school.page, (text, wanted) => [...document.querySelectorAll("[data-orientacao]")].find((row) => row.textContent.includes(text))?.querySelector('[aria-pressed="true"]')?.textContent.trim() === wanted, {}, item, label);
+    await mark(TRY, "Ajudou");
+    await waitPressed(TRY, "Ajudou");
+    await mark(WARN, "Testamos");
+    await waitPressed(WARN, "Testamos");
+    await mark(WARN, "Não ajudou");
+    await waitPressed(WARN, "Não ajudou");
+    const summary = await school.page.$eval("#orientacoes", (card) => card.innerText);
+    check("terapeuta: a escola marca o que testou e troca o resultado com um toque", (await pressed(TRY)) === "Ajudou" && (await pressed(WARN)) === "Não ajudou" && summary.includes("2 de 2 testadas, 1 ajudou"), summary.slice(0, 200));
+
+    await own.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const therapistNotices = await textOf(own);
+    await own.goto(`${BASE}/terapeuta`, { waitUntil: "networkidle2" });
+    const feedback = await own.$eval("[data-retorno]", (item) => item.innerText).catch(() => "");
+    check("terapeuta: vê no que deu cada orientação e recebe o aviso", therapistNotices.includes(`A escola pediu uma orientação sobre ${DANTE_FIRST}`) && therapistNotices.includes(`A escola contou o que testou das orientações para ${DANTE_FIRST}`) && feedback.includes(TRY) && feedback.includes("Ajudou") && feedback.includes("Não ajudou"), JSON.stringify({ feedback, therapistNotices: therapistNotices.slice(0, 300) }));
+
+    // Os objetivos do plano só com a autorização da família, e só enquanto ela vale.
+    const family = await newSession();
+    await login(family.page, "familia");
+    await openPrivacy(family.page);
+    await clickByText(family.page, "Mostrar os objetivos");
+    await until(family.page, () => [...document.querySelectorAll("#objetivos-terapeuta button")].some((button) => button.textContent.includes("Deixar de mostrar os objetivos")));
+    await own.goto(`${BASE}/terapeuta`, { waitUntil: "networkidle2" });
+    const allowed = await own.$$eval("#objetivos li", (rows) => rows.map((row) => row.innerText));
+    await clickByText(family.page, "Deixar de mostrar os objetivos");
+    await until(family.page, () => [...document.querySelectorAll("#objetivos-terapeuta button")].some((button) => button.textContent.includes("Mostrar os objetivos")));
+    await own.goto(`${BASE}/terapeuta`, { waitUntil: "networkidle2" });
+    const hidden = !(await own.$("#objetivos"));
+    check("terapeuta: os objetivos do plano só com a autorização da família", !screen.goals && allowed.length > 0 && hidden, JSON.stringify({ before: screen.goals, allowed, hidden }));
+    check("terapeuta: os objetivos vão sem códigos internos", !allowed.some((text) => /(?<![\p{L}\d-])(?:IND|SUP|VERB|MOD|FIS-[PT])(?![\p{L}\d-])|\bE[IFM]\d{2}[A-Z]{2}\d{2,3}\b|\bBNCC\b/u.test(text)), allowed.join(" | "));
+
+    await own.setViewport({ width: 1280, height: 900 });
+    await own.goto(`${BASE}/terapeuta`, { waitUntil: "networkidle2" });
+    const cut = await own.$$eval("aside a, aside a span, header nav a", (items) => items.filter((item) => item.checkVisibility() && item.clientWidth > 1 && item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent.trim()));
+    check("terapeuta: o menu não corta nenhum item", cut.length === 0, JSON.stringify(cut));
+    for (const [who, { errors }] of [["escola", school], ["terapeuta", therapist], ["família", family]]) check(`terapeuta nos dois sentidos: sem erros de cliente (${who})`, errors.length === 0, errors.join("; "));
+    await Promise.all([school, therapist, family].map(({ ctx }) => ctx.close()));
   });
 
   if (danteHref) await section("central de privacidade: encarregado, pedido da família, cópia e guarda de quem saiu", async () => {

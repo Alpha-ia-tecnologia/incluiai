@@ -115,7 +115,7 @@ function nominalQueue(facts: QueueFacts, now: Date): Queue {
     push(recent, item({ key: `semana-${checkIn.studentId}-${checkIn.date.getTime()}`, kind: "semana", title: "A família contou como foi a semana", detail: checkIn.author, href: `/estudantes/${checkIn.studentId}/familia#contou`, date: checkIn.date }, checkIn.studentId));
   }
   for (const report of fresh(facts.guidance)) {
-    push(recent, item({ key: `orientacao-${report.studentId}-${report.date.getTime()}`, kind: "orientacao", title: "Nova orientação do terapeuta", detail: report.author, href: `/estudantes/${report.studentId}`, date: report.date }, report.studentId));
+    push(recent, item({ key: `orientacao-${report.studentId}-${report.date.getTime()}`, kind: "orientacao", title: "Nova orientação do terapeuta", detail: report.author, href: `/estudantes/${report.studentId}/terapeuta`, date: report.date }, report.studentId));
   }
   for (const [id, waiting] of byStudent(facts.suggestions)) {
     const isNew = waiting.some((entry) => entry.date >= since);

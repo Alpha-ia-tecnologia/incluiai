@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { type ChoiceOption } from "@/lib/form-options";
 import { buttonCls, inputCls, labelCls } from "@/components/form-styles";
 import { FieldError, errorIdOf } from "@/components/form-kit";
@@ -98,7 +98,7 @@ export function ChoiceField({
 
 export function MultiChoiceField({
   name, label, options, defaultValue = [], required = false, separator = ";", submit = "joined",
-  hint, otherPlaceholder = "Digite e toque em Adicionar", allowOther = true,
+  hint, otherPlaceholder = "Digite e toque em Adicionar", allowOther = true, collapsible = false, defaultOpen = false,
 }: {
   name: string;
   label: string;
@@ -111,6 +111,9 @@ export function MultiChoiceField({
   otherPlaceholder?: string;
   /** Sem a opção "Outro": só as opções da lista. */
   allowOther?: boolean;
+  /** Recolhido numa linha, com quantas foram escolhidas. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
 }) {
   const id = useId();
   const items = options.map(normalize);
@@ -120,6 +123,7 @@ export function MultiChoiceField({
   const [custom, setCustom] = useState<string[]>(initialValues.filter((_, index) => !matched[index]));
   const [otherOpen, setOtherOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(defaultOpen);
   const draftRef = useRef<HTMLInputElement>(null);
   const validityRef = useRef<HTMLInputElement>(null);
 
@@ -151,9 +155,16 @@ export function MultiChoiceField({
   const offCls = "border-line bg-paper-raised text-ink hover:border-brand/50 hover:bg-brand-soft/40";
   const onCls = "border-brand bg-brand-soft font-medium text-brand-strong";
 
-  return (
-    <fieldset className="relative min-w-0" aria-describedby={hint ? `${id}-hint` : undefined}>
-      <legend className={labelCls}>{label}</legend>
+  // Fora do grupo recolhido: o navegador não leva até um campo escondido, e o envio pararia sem dizer por quê.
+  const validity = required ? (
+    <input ref={validityRef} tabIndex={-1} aria-hidden required value={joined} onChange={() => {}} onInvalid={collapsible ? () => setOpen(true) : undefined} className="pointer-events-none absolute bottom-0 left-4 size-px opacity-0" />
+  ) : null;
+  const sent = submit === "multiple"
+    ? values.map((value) => <input key={value} type="hidden" name={name} value={value} />)
+    : <input type="hidden" name={name} value={joined} />;
+  const group = (
+    <fieldset className={collapsible ? "min-w-0 pb-5" : "relative min-w-0"} aria-describedby={hint ? `${id}-hint` : undefined}>
+      <legend className={collapsible ? "sr-only" : labelCls}>{label}</legend>
       {hint ? <p id={`${id}-hint`} className="-mt-1 mb-2 text-sm leading-relaxed text-ink-soft">{hint}</p> : null}
       <div className="flex flex-wrap gap-2">
         {items.map((item) => {
@@ -201,12 +212,29 @@ export function MultiChoiceField({
           </button>
         </div>
       ) : null}
-      {required ? (
-        <input ref={validityRef} tabIndex={-1} aria-hidden required value={joined} onChange={() => {}} className="pointer-events-none absolute bottom-0 left-4 size-px opacity-0" />
-      ) : null}
-      {submit === "multiple"
-        ? values.map((value) => <input key={value} type="hidden" name={name} value={value} />)
-        : <input type="hidden" name={name} value={joined} />}
+      {collapsible ? null : <>{validity}{sent}</>}
     </fieldset>
+  );
+  if (!collapsible) return group;
+
+  const chosen = values.map((value) => items.find((item) => item.value === value)?.label ?? value);
+  return (
+    <div className="relative min-w-0" data-grupo={name}>
+      <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="group">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium leading-snug text-ink">{label}</span>
+            {chosen.length ? <span className="mt-0.5 block truncate text-sm text-ink-soft group-open:hidden">{chosen.join(", ")}</span> : null}
+          </span>
+          <span className={`shrink-0 text-sm ${chosen.length ? "font-medium text-brand-strong" : "text-ink-soft"}`}>
+            {chosen.length ? `${chosen.length} ${chosen.length === 1 ? "escolhido" : "escolhidos"}` : required ? "Escolher" : "Opcional"}
+          </span>
+          <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-soft transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        {group}
+      </details>
+      {validity}
+      {sent}
+    </div>
   );
 }
