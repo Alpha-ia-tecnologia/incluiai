@@ -3453,17 +3453,62 @@ if (!ONLY_WAIT) {
     const filePath = join(mkdtempSync(join(tmpdir(), "censo-")), "migracao.txt");
     writeFileSync(filePath, file, "latin1");
 
+    const stepsInOneLine = (target) => target.evaluate(() => [...document.querySelectorAll("main ol[data-passos-em-linha]")].map((list) => new Set([...list.children].map((item) => Math.round(item.getBoundingClientRect().top))).size).join() === "1");
     const { ctx, page, errors } = await newSession();
     await login(page, "coordenacao");
     await page.goto(`${BASE}/censo`, { waitUntil: "networkidle2" });
+    check("censo: os passos ficam numa linha", await stepsInOneLine(page));
     const schoolHref = await page.evaluate(() => document.querySelector('main a[href^="/censo/escolas/"]')?.getAttribute("href"));
     check("censo: a coordenação abre a própria escola", Boolean(schoolHref));
     await page.goto(`${BASE}${schoolHref}`, { waitUntil: "networkidle2" });
-    const upload = await page.$('input[type="file"][name="file"]');
-    await upload.uploadFile(filePath);
-    await clickByText(page, "Ler o arquivo e ver a prévia");
-    await until(page, () => location.pathname.startsWith("/censo/importacoes/"), { timeout: 30000 });
-    await settle(page);
+    check("censo: na escola também, e no celular", await stepsInOneLine(page) && await (async () => {
+      const phone = await openSession(browser, { width: 390, height: 844, isMobile: true, hasTouch: true });
+      await login(phone.page, "coordenacao");
+      await phone.page.goto(`${BASE}${schoolHref}`, { waitUntil: "networkidle2" });
+      const ok = await stepsInOneLine(phone.page) && await phone.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      await phone.ctx.close();
+      return ok;
+    })());
+
+    // Os IDs INEP de todos, na tabela, num salvamento só.
+    const inepInputs = await page.$$eval("table[data-tabela-inep] input", (inputs) => inputs.map((input) => input.id));
+    check("censo: antes do primeiro arquivo, a tabela traz todos os estudantes com AEE", inepInputs.length >= 2, String(inepInputs.length));
+    const [first, second] = inepInputs;
+    const typeIneps = (values) => page.evaluate((pairs) => { for (const [id, value] of pairs) document.getElementById(id).value = value; }, values);
+    const inepValues = (ids) => page.evaluate((list) => list.map((id) => document.getElementById(id)?.value ?? null), ids);
+    await typeIneps([[first, "219999999901"], [second, "123"]]);
+    await clickByText(page, "Salvar tudo");
+    await until(page, () => document.querySelector('form [role="alert"]')?.textContent.includes("12 números"), { timeout: 15000 });
+    check("censo: um número errado aponta o campo e não salva nenhum", await page.evaluate((id) => document.querySelector('form [role="alert"] a')?.getAttribute("href") === `#${id}` && document.querySelector('form [role="alert"]').textContent.includes("Nada foi salvo"), second) && (await inepValues([first, second])).join() === "219999999901,123");
+    await page.reload({ waitUntil: "networkidle2" });
+    check("censo: e nada ficou gravado", (await inepValues([first, second])).join() === ",", (await inepValues([first, second])).join());
+    await typeIneps([[first, "2199.9999.9901"], [second, "219999999902"]]);
+    await clickByText(page, "Salvar tudo");
+    await until(page, () => document.body.innerText.includes("IDs INEP salvos."), { timeout: 15000 });
+    await page.reload({ waitUntil: "networkidle2" });
+    check("censo: Salvar tudo grava os IDs INEP de vários estudantes de uma vez", (await inepValues([first, second])).join() === "219999999901,219999999902", (await inepValues([first, second])).join());
+    // Volta ao que era: o arquivo do teste reconhece os estudantes pelo nome.
+    await typeIneps([[first, ""], [second, ""]]);
+    await clickByText(page, "Salvar tudo");
+    await until(page, () => document.body.innerText.includes("IDs INEP salvos."), { timeout: 15000 });
+
+    const sendFile = async (path) => {
+      await page.goto(`${BASE}${schoolHref}`, { waitUntil: "networkidle2" });
+      await (await page.$('input[type="file"][name="file"]')).uploadFile(path);
+      await clickByText(page, "Ler o arquivo e ver a prévia");
+      await until(page, () => location.pathname.startsWith("/censo/importacoes/"), { timeout: 30000 });
+      await settle(page);
+    };
+    const otherPath = join(mkdtempSync(join(tmpdir(), "censo-")), "migracao.txt");
+    writeFileSync(otherPath, file.replaceAll(SCHOOL_IN_FILE, "UNIDADE INTEGRADA OUTRO BAIRRO"), "latin1");
+    await sendFile(otherPath);
+    const nameNote = () => page.evaluate(() => document.querySelector("[data-nome-da-escola]")?.textContent ?? "");
+    check("censo: avisa quando o arquivo é de outra escola", (await nameNote()).includes("UNIDADE INTEGRADA OUTRO BAIRRO") && (await nameNote()).includes(DEMO_SCHOOL), await nameNote());
+    await clickByText(page, "Descartar a prévia");
+    await until(page, () => location.pathname.startsWith("/censo/escolas/"), { timeout: 30000 });
+
+    await sendFile(filePath);
+    check("censo: sem aviso quando o nome é o mesmo", (await nameNote()) === "", await nameNote());
     let body = await textOf(page);
     check("censo: prévia do arquivo com a edição do leiaute", body.includes(`Prévia do Censo: ${SCHOOL_IN_FILE}`) && body.includes("leiaute 2025"), body.slice(0, 200));
     check("censo: a prévia diz o que a dependência da escola muda no Fundeb", body.includes("Escola municipal: o AEE oferecido aqui conta para a rede municipal"));
@@ -3488,6 +3533,7 @@ if (!ONLY_WAIT) {
     check("censo: dupla matrícula com alerta de horário coincidente", /Com dupla matrícula, mas com alerta no vínculo[\s\S]*Aluna Nova do Censo[\s\S]*Horário do AEE coincide/.test(body));
     check("censo: Dante confirmado com classe comum e AEE", await page.evaluate((name) => [...document.querySelectorAll("details")].some((item) => item.textContent.includes("Confirmados") && item.textContent.includes(name)), DANTE));
     check("censo: registro de referência na escola, com o selo federal", body.includes("Registro de referência para declarar no Censo") && body.includes("Orientação do Governo Federal") && await page.evaluate((name) => [...document.querySelectorAll("details")].some((item) => item.textContent.includes("Com registro de referência") && item.textContent.includes(name)), DANTE));
+    check("censo: o histórico mostra até 3 importações", await page.evaluate(() => { const section = document.querySelector('section[aria-labelledby="censo-importacoes"]'); return section?.querySelector(":scope > ul")?.children.length === 2 && /Aplicada[\s\S]*Descartada/.test(section.textContent); }));
     await page.goto(`${BASE}${danteHref}/ppi`, { waitUntil: "networkidle2" });
     const pei = await page.evaluate(() => document.querySelector("#pei")?.textContent ?? "");
     check("censo: o PEI aponta o tipo de AEE diferente do arquivo", pei.includes("Diferente do último arquivo do Censo") && pei.includes("Desenvolvimento de vida autônoma"), pei.slice(-300));
@@ -3515,6 +3561,8 @@ if (!ONLY_WAIT) {
     await until(network.page, () => document.body.innerText.includes("Número do FNDE salvo"), { timeout: 20000 });
     await network.page.goto(`${BASE}/censo`, { waitUntil: "networkidle2" });
     check("censo: comparação com o FNDE, sem afirmar perda", /O FNDE considerou \d+ matrículas de AEE a mais/.test(await textOf(network.page)));
+    const bars = await network.page.$$eval("[data-fnde-barras] li", (items) => items.map((item) => ({ text: item.textContent, width: item.querySelector("[style]")?.getBoundingClientRect().width ?? 0 })));
+    check("censo: FNDE e arquivos em barras", bars.length === 2 && bars[0].text.includes("FNDE · Fundeb 2026136") && bars[1].text.includes("Estimativa dos arquivos2") && bars[0].width > bars[1].width * 5, JSON.stringify(bars));
     const brasilia = (minutes) => {
       const date = new Date(Date.now() + minutes * 60_000);
       return { day: date.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }), time: date.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) };
@@ -3533,12 +3581,12 @@ if (!ONLY_WAIT) {
     await until(network.page, () => document.body.innerText.includes("Janela salva"), { timeout: 20000 });
     await network.page.goto(`${BASE}/censo`, { waitUntil: "networkidle2" });
     check("censo: monitor ativo com a próxima verificação", (await textOf(network.page)).includes(`Próxima verificação: ${soon.day.split("-").reverse().join("/")} às ${soon.time}`));
-    const latestCheck = () => network.page.evaluate(() => document.querySelector('section[aria-labelledby="censo-historico"] li')?.textContent ?? "");
+    const latestCheck = () => network.page.evaluate(() => document.querySelector('section[aria-labelledby="censo-historico"] tbody tr')?.textContent ?? "");
     let scheduled = false;
     for (let attempt = 0; attempt < 24 && !scheduled; attempt += 1) {
       await sleep(10000);
       await network.page.goto(`${BASE}/censo`, { waitUntil: "networkidle2" });
-      scheduled = (await latestCheck()).includes("· agendada ·");
+      scheduled = (await latestCheck()).includes("agendada");
     }
     warn("censo: a verificação agendada roda sozinha no horário", scheduled, "nenhuma verificação agendada em 4 minutos (CENSUS_MONITOR=0 ou relógio do servidor)");
     await setWindow(DEFAULT_MONITOR.periodStart, DEFAULT_MONITOR.periodEnd, DEFAULT_MONITOR.times);

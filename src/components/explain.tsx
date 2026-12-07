@@ -19,6 +19,23 @@ export function Steps({ items, label, className = "" }: { items: StepItem[]; lab
   );
 }
 
+/** Passos numa linha só, também no celular: o ícone em cima e o nome embaixo. */
+export function StepLine({ items, label, className = "" }: { items: StepItem[]; label: string; className?: string }) {
+  return (
+    <ol aria-label={label} data-passos-em-linha className={`grid auto-cols-fr grid-flow-col gap-1 sm:gap-2 ${className}`}>
+      {items.map(({ icon: Icon, label: text }, index) => (
+        <li key={text} className="flex min-w-0 items-start sm:items-center">
+          <span className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center text-xs leading-snug text-ink sm:flex-row sm:gap-2 sm:text-left sm:text-sm">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted"><Icon size={16} aria-hidden className="text-brand-strong" /></span>
+            <span className="min-w-0 break-words">{text}</span>
+          </span>
+          {index < items.length - 1 ? <ChevronRight size={16} aria-hidden className="mt-2.5 shrink-0 text-ink-soft sm:mt-0" /> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export type AssuranceItem = { icon: LucideIcon; text: string };
 
 // Garantia é frase, não botão: texto com o ícone, sem borda nem fundo. No máximo

@@ -1,7 +1,7 @@
 import { titleCase, type CensusPerson, type Dependency } from "./educacenso.ts";
 import { digitsOnly, findMatch, identityKeys, normalizeName, type MatchBy } from "./student-identity.ts";
 import { stageFromAge } from "./student-record.ts";
-import { UserError } from "./user-error.ts";
+import { UserError, type Problem } from "./user-error.ts";
 import { addDays, atBrasiliaTime, brDay, daysBetween, formatDateNumeric, formatTime, isIsoDay, isoToBr } from "./dates.ts";
 
 export type PlatformStudent = { id: string; name: string; birthDate: string; inepId: string | null; cpf: string | null };
@@ -238,6 +238,49 @@ export function schoolFundebNote(info: SchoolInfo): { tone: "ok" | "atencao" | "
       : { tone: "fora", text: "Escola privada sem convênio com a Secretaria Municipal: o AEE e a classe comum daqui não entram no Fundeb da rede." };
   }
   return { tone: "atencao", text: "O arquivo não informa a dependência administrativa da escola (registro 00, campo 21): não dá para saber se o AEE daqui conta." };
+}
+
+// Palavras que o cadastro e o Educacenso escrevem de jeitos diferentes: não dizem qual é a escola.
+const GENERIC_WORDS = new Set("ESCOLA MUNICIPAL ESTADUAL UNIDADE INTEGRADA ESCOLAR CENTRO ENSINO EDUCACAO EDUCACIONAL INFANTIL FUNDAMENTAL BASICA CRECHE PRE JARDIM INFANCIA COLEGIO GRUPO EM EMEF EMEI EMEIF EMEB CMEI CEI UI UE UEB CE PROFESSOR PROFESSORA PROF PROFA DOUTOR DOUTORA DR DRA PADRE PE PRESIDENTE PRES GOVERNADOR GOV DEPUTADO DEP PREFEITO PREF VEREADOR VER SAO DE DA DO DAS DOS".split(" "));
+const SHORT_FORMS: Record<string, string> = { STA: "SANTA", STO: "SANTO" };
+
+function schoolNameKey(name: string): string {
+  const normal = normalizeName(name);
+  const words = normal.split(" ").map((word) => SHORT_FORMS[word] ?? word).filter((word) => !GENERIC_WORDS.has(word) && !/^[A-Z]$/.test(word));
+  return words.length ? [...new Set(words)].sort().join(" ") : normal;
+}
+
+/** O nome da escola no arquivo difere do destino: antes do primeiro código INEP, é o único sinal de arquivo trocado. */
+export function schoolNameNote(file: { name: string; code: string }, school: { name: string; inepCode: string | null }): { tone: "warn" | "info"; text: string } | null {
+  if (schoolNameKey(file.name) === schoolNameKey(school.name)) return null;
+  return school.inepCode === file.code
+    ? { tone: "info", text: `No arquivo, a escola aparece como ${file.name}. O código INEP é o mesmo de ${school.name}.` }
+    : { tone: "warn", text: `O arquivo é de ${file.name}, e a importação é para ${school.name}. Confira antes de aplicar: o código INEP ${file.code} fica ligado a ${school.name}.` };
+}
+
+const INEP_PREFIX = "inep-";
+export const inepField = (studentId: string) => `${INEP_PREFIX}${studentId}`;
+/** Os campos `inep-<estudante>` do formulário da escola. */
+export const typedIneps = (entries: Iterable<[string, unknown]>): Map<string, string> =>
+  new Map([...entries].flatMap(([field, value]) => (field.startsWith(INEP_PREFIX) && typeof value === "string" ? [[field.slice(INEP_PREFIX.length), value] as const] : [])));
+
+/** IDs INEP digitados na tabela da escola: o que mudou e o que precisa de conferência. Vazio apaga. */
+export function inepChanges(students: readonly { id: string; name: string; inepId: string | null }[], typed: ReadonlyMap<string, string>): { changes: { id: string; inepId: string | null }[]; problems: Problem[] } {
+  const problems: Problem[] = [];
+  const rows = students.map((student) => {
+    const value = typed.get(student.id)?.trim();
+    const inepId = value === undefined ? student.inepId : value ? digitsOnly(value) : null;
+    return { ...student, inepId, changed: inepId !== student.inepId, wrong: Boolean(value) && inepId?.length !== 12 };
+  });
+  for (const row of rows.filter((item) => item.wrong || item.changed)) {
+    if (row.wrong) {
+      problems.push({ field: inepField(row.id), message: `${row.name}: o ID INEP tem 12 números.` });
+      continue;
+    }
+    const same = row.inepId ? rows.find((item) => item.id !== row.id && item.inepId === row.inepId) : undefined;
+    if (same) problems.push({ field: inepField(row.id), message: `${row.name}: o mesmo ID INEP está em ${same.name}.` });
+  }
+  return { changes: rows.filter((row) => row.changed).map(({ id, inepId }) => ({ id, inepId })), problems };
 }
 
 export type NetworkSchool = { id?: string; name: string; info: SchoolInfo; persons: readonly SnapshotPerson[] };

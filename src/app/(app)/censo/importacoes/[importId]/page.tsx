@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
+import { BookmarkCheck, FileX2, Info, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { loadImport, maskCpf } from "@/lib/census";
 import { brMoment, type FieldDiff, type PlanItem } from "@/lib/census-core";
@@ -14,7 +14,7 @@ import { Badge, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { DataBoard, StatTile } from "@/components/viz/cards";
 import { CensusApplyForm, CensusDecisionForm } from "@/components/census/census-forms";
 import { BUTTON_CLS } from "@/components/form-styles";
-import { Assurances, Steps } from "@/components/explain";
+import { Assurances, StepLine } from "@/components/explain";
 import { BackLink } from "@/components/back-link";
 import { redirectToLogin } from "@/lib/login-redirect";
 
@@ -38,7 +38,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
   const { importId } = await params;
   const loaded = await loadImport(user, importId);
   if (!loaded) notFound();
-  const { censusImport, plan, stats, schoolNote, newClasses } = loaded;
+  const { censusImport, plan, stats, schoolNote, nameNote, newClasses } = loaded;
   const back = <BackLink href={`/censo/escolas/${censusImport.schoolId}`}>{censusImport.school.name}</BackLink>;
   if (!plan) {
     return (
@@ -57,6 +57,12 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
       {back}
       <PageHeader title={`Prévia do Censo: ${censusImport.fileSchoolName}`} lede={`INEP ${censusImport.fileSchoolCode} · leiaute ${stats?.edition ?? "?"} · enviado por ${censusImport.createdByName} em ${brMoment(censusImport.createdAt)}`} />
       <div className="grid min-w-0 max-w-4xl gap-6">
+        {nameNote ? (
+          <p data-nome-da-escola={nameNote.tone} className={`flex gap-2 rounded-2xl px-4 py-3 text-sm leading-relaxed ${nameNote.tone === "warn" ? "bg-amber-soft font-medium text-amber" : "bg-surface-muted text-ink"}`}>
+            {nameNote.tone === "warn" ? <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" /> : <Info size={16} aria-hidden className="mt-0.5 shrink-0 text-ink-soft" />}
+            <span className="min-w-0">{nameNote.text}</span>
+          </p>
+        ) : null}
         <Assurances label="Antes de aplicar" items={[{ icon: ShieldCheck, text: "Nada muda antes de você aplicar" }]} />
         <p className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${schoolNote.tone === "ok" ? "bg-green-soft text-green" : "bg-amber-soft text-amber"}`}>{schoolNote.text}</p>
         <DataBoard className="sm:grid-cols-4">
@@ -158,7 +164,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
 
         <Card>
           <SectionTitle>Aplicar a prévia</SectionTitle>
-          <Steps
+          <StepLine
             label="O que acontece ao aplicar"
             className="mb-3"
             items={[

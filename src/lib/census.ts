@@ -1,14 +1,14 @@
 import "server-only";
 import { db } from "./prisma";
 import { newStudentData } from "./students";
-import { AUDIT_ACTION, auditEntry, recordChange } from "./audit";
+import { AUDIT_ACTION, auditEntry } from "./audit";
 import type { SessionUser } from "./auth";
 import { can, roleScope } from "./roles";
 import { parseJson } from "./format";
 import { parseEducacensoFile, specialEdPersons, type CensusPerson, type ParseStats } from "./educacenso";
 import { digitsOnly, identityKeys } from "./student-identity";
 import { parseCaseStudy } from "./case-study";
-import { buildSyncPlan, censusCounts, cleanMonitorConfig, regularOnlyIds, schoolFundebNote, sumCounts, toSnapshot, type AeeEstimate, type CensusCounts, type CoverageRow, type MonitorConfig, type ReviewDecision, type SchoolInfo, type SyncPlan } from "./census-core";
+import { buildSyncPlan, censusCounts, cleanMonitorConfig, inepChanges, regularOnlyIds, schoolFundebNote, schoolNameNote, sumCounts, toSnapshot, type AeeEstimate, type CensusCounts, type CoverageRow, type MonitorConfig, type ReviewDecision, type SchoolInfo, type SyncPlan } from "./census-core";
 import { aeeEstimate, networkSnapshots, runVerification, saveFndeCount, saveMonitorConfig, schoolCoverage, schoolStudents } from "./census-monitor";
 import { censusReference, type CensusReferenceRecord } from "./federal-guidance";
 import { UserError } from "./user-error";
@@ -85,9 +85,10 @@ export async function loadImport(user: SessionUser, importId: string) {
   const students = await schoolStudents(censusImport.schoolId);
   const plan: SyncPlan | null = censusImport.status === "previa" ? buildSyncPlan(persons, students, { now: new Date(), decisions, elsewhere: await elsewhereCheck(censusImport.schoolId) }) : null;
   const schoolNote = schoolFundebNote({ dependency: "", privateCategory: "", municipalPartnership: false, ...parseJson<Partial<SchoolInfo>>(censusImport.schoolInfo, {}) });
+  const nameNote = schoolNameNote({ name: censusImport.fileSchoolName, code: censusImport.fileSchoolCode }, censusImport.school);
   const stats = parseJson<ImportStats | null>(censusImport.stats, null);
   const current = await prisma.schoolClass.findMany({ where: { schoolId: censusImport.schoolId }, select: { name: true } });
-  return { censusImport, persons, decisions, students, plan, schoolNote, stats, newClasses: missingClasses(stats?.classes ?? [], current) };
+  return { censusImport, persons, decisions, students, plan, schoolNote, nameNote, stats, newClasses: missingClasses(stats?.classes ?? [], current) };
 }
 
 export async function saveDecision(user: SessionUser, importId: string, decision: ReviewDecision): Promise<void> {
@@ -128,7 +129,7 @@ export type ImportSummary = { created: number; updated: number; unchanged: numbe
 
 export async function schoolImports(schoolId: string) {
   const prisma = await db();
-  const rows = await prisma.censusImport.findMany({ where: { schoolId }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, status: true, createdAt: true, createdByName: true, result: true } });
+  const rows = await prisma.censusImport.findMany({ where: { schoolId }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, status: true, createdAt: true, createdByName: true, result: true } });
   return rows.map(({ result, ...row }) => ({ ...row, summary: parseJson<ImportSummary | null>(result, null) }));
 }
 
@@ -186,15 +187,20 @@ export async function applyImport(user: SessionUser, importId: string): Promise<
   return { schoolId: censusImport.schoolId, created, updated };
 }
 
-export async function setStudentInep(user: SessionUser, studentId: string, inepId: string): Promise<void> {
+/** Todos de uma vez: com um número errado, nada é salvo e cada campo é apontado. */
+export async function setStudentIneps(user: SessionUser, schoolId: string, typed: ReadonlyMap<string, string>): Promise<void> {
   const prisma = await db();
-  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { schoolId: true } });
-  if (!student || !canOpenSchool(user, student.schoolId)) throw new UserError("Você não pode alterar este estudante.", "forbidden");
-  const digits = digitsOnly(inepId);
-  if (digits.length !== 12) throw new UserError("O ID INEP tem 12 números.");
-  await prisma.student.update({ where: { id: studentId }, data: { inepId: digits } });
-  await recordChange(user, studentId, AUDIT_ACTION.updated, "ID INEP do Censo Escolar");
-  invalidateStudent(studentId);
+  if (!canOpenSchool(user, schoolId)) throw new UserError("Você altera só a sua escola.", "forbidden");
+  const { changes, problems } = inepChanges(await schoolStudents(schoolId), typed);
+  if (problems.length) throw new UserError("Nada foi salvo ainda. Confira:", "invalid", problems);
+  if (!changes.length) return;
+  await prisma.$transaction(async (tx) => {
+    for (const { id, inepId } of changes) {
+      await tx.student.update({ where: { id }, data: { inepId } });
+      await tx.accessLog.create({ data: { studentId: id, ...auditEntry(user, AUDIT_ACTION.updated, "ID INEP do Censo Escolar") } });
+    }
+  });
+  for (const { id } of changes) invalidateStudent(id);
 }
 
 export async function setSchoolInep(user: SessionUser, schoolId: string, inepCode: string): Promise<void> {

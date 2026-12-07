@@ -11,8 +11,9 @@ import { saveCensusWindow, saveFndeCount, verifyCensusNow } from "@/actions/cens
 import { Badge, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, StatusBadge } from "@/components/ui";
 import { AREA_ICONS } from "@/components/icons";
 import { DataBoard, StatTile } from "@/components/viz/cards";
+import { BarList } from "@/components/viz/charts";
 import { CensusVerifyForm, CensusWindowForm, FndeForm } from "@/components/census/census-forms";
-import { Assurances, HowToRead, Steps } from "@/components/explain";
+import { Assurances, HowToRead, StepLine } from "@/components/explain";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
 import { redirectToLogin } from "@/lib/login-redirect";
@@ -22,7 +23,7 @@ const STATUS_TONE = { ativo: "good", aguardando: "info", fora: "mid", desligado:
 type CensusSchool = NonNullable<Awaited<ReturnType<typeof censusOverview>>>["schools"][number];
 
 function SchoolStatus({ school, count }: { school: CensusSchool; count: (value: number) => string }) {
-  if (!school.coverage) return <StatusBadge kind="off">Sem arquivo aplicado</StatusBadge>;
+  if (!school.coverage) return <StatusBadge kind="off" wrap>Sem arquivo aplicado</StatusBadge>;
   return school.coverage.pending ? <StatusBadge kind="warn" wrap>{count(school.coverage.pending)} com pendência</StatusBadge> : <StatusBadge kind="done">Sem pendências</StatusBadge>;
 }
 
@@ -34,6 +35,26 @@ function SchoolNumbers({ school, count }: { school: CensusSchool; count: (value:
         {[school.coverage ? `dupla matrícula confirmada: ${count(school.coverage.confirmed)}${school.coverage.percent !== null ? ` (${school.coverage.percent}%)` : ""}` : "", school.platformAee ? `registro de referência: ${count(school.referenced)}` : ""].filter(Boolean).join(" · ")}
       </span>
     </span>
+  );
+}
+
+const LATEST = 3;
+
+function ChecksTable({ checks, count }: { checks: Awaited<ReturnType<typeof recentChecks>>; count: (value: number) => string }) {
+  return (
+    <table className="data-table">
+      <colgroup><col className="w-[22%]" /><col className="w-[30%]" /><col /></colgroup>
+      <thead><tr><th scope="col">Quando</th><th scope="col">Como</th><th scope="col">Resultado</th></tr></thead>
+      <tbody>
+        {checks.map((check) => (
+          <tr key={check.id}>
+            <td className="font-medium text-ink tabular-nums">{brMoment(check.at)}</td>
+            <td className="text-ink-soft">{check.trigger === "agendada" ? "agendada" : `manual, por ${check.actorName}`}</td>
+            <td className="text-ink">{check.ok ? `${check.confirmed} confirmados e ${count(check.pending)} com pendência em ${check.schools === 1 ? "1 escola" : `${check.schools} escolas`}` : "nenhuma escola com arquivo aplicado"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -51,6 +72,7 @@ export default async function CensusPage() {
   const { access, totals } = overview;
   const count = (value: number) => (access.network ? smallNumber(value) : String(value));
   const { estimate } = overview;
+  const opens = overview.schools.some((school) => school.canOpen);
   const fnde = fundebComparison(estimate.considered, monitor.fndeAee);
   const stages = Object.entries(estimate.byStage).sort(([a], [b]) => a.localeCompare(b));
   const outside = [
@@ -65,13 +87,13 @@ export default async function CensusPage() {
     <>
       <PageHeader title="Censo Escolar" />
       <div className="grid min-w-0 max-w-4xl gap-6">
-        <Steps
+        <StepLine
           label="Como o Censo chega à plataforma"
           items={[
-            { icon: FileDown, label: "Escola exporta do Educacenso" },
-            { icon: Upload, label: "Envia o arquivo aqui" },
-            { icon: GitCompareArrows, label: "Plataforma concilia o cadastro" },
-            { icon: ShieldCheck, label: "Confere a dupla matrícula" },
+            { icon: FileDown, label: "A escola exporta do Educacenso" },
+            { icon: Upload, label: "Envia o arquivo" },
+            { icon: GitCompareArrows, label: "Confere o cadastro" },
+            { icon: ShieldCheck, label: "Vê a dupla matrícula" },
           ]}
         />
         <Card>
@@ -143,10 +165,15 @@ export default async function CensusPage() {
           <Card>
             <SectionTitle>Comparação com o FNDE</SectionTitle>
             {monitor.fndeAee !== null ? (
-              <dl className="mb-3 flex flex-wrap gap-x-8 gap-y-2">
-                <div><dt className="text-sm text-ink-soft">Consideradas pelo FNDE{monitor.fndeYear ? ` · Fundeb ${monitor.fndeYear}` : ""}</dt><dd className="font-display text-2xl font-bold tabular-nums text-ink">{monitor.fndeAee}</dd></div>
-                <div><dt className="text-sm text-ink-soft">Estimativa dos arquivos</dt><dd className="font-display text-2xl font-bold tabular-nums text-ink">{estimate.considered}</dd></div>
-              </dl>
+              <div data-fnde-barras className="mb-4">
+                <BarList
+                  empty="Nenhuma matrícula de AEE no FNDE nem nos arquivos."
+                  rows={[
+                    { key: "fnde", label: `Consideradas pelo FNDE${monitor.fndeYear ? ` · Fundeb ${monitor.fndeYear}` : ""}`, value: monitor.fndeAee },
+                    { key: "arquivos", label: "Estimativa dos arquivos", value: estimate.considered },
+                  ]}
+                />
+              </div>
             ) : null}
             <p className="text-sm leading-relaxed text-ink">{access.network || monitor.fndeAee !== null ? fnde.text : "A Secretaria informa o número do FNDE para comparar."}</p>
             {access.network ? <div className="mt-4"><FndeForm action={saveFndeCount} value={monitor.fndeAee} year={monitor.fndeYear ?? now.getFullYear()} /></div> : null}
@@ -165,8 +192,8 @@ export default async function CensusPage() {
             />
           ) : null}
           <table className="data-table max-lg:hidden">
-            <colgroup><col className="w-[34%]" /><col className="w-[20%]" /><col className="w-[17%]" /><col /><col className="w-[150px]" /></colgroup>
-            <thead><tr><th scope="col">Escola</th><th scope="col">Arquivo do Censo</th><th scope="col">Situação</th><th scope="col">Na plataforma</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
+            <colgroup><col className="w-[28%]" /><col className="w-[19%]" /><col className="w-[19%]" /><col />{opens ? <col className="w-[160px]" /> : null}</colgroup>
+            <thead><tr><th scope="col">Escola</th><th scope="col">Arquivo do Censo</th><th scope="col">Situação</th><th scope="col">Na plataforma</th>{opens ? <th scope="col"><span className="sr-only">Ações</span></th> : null}</tr></thead>
             <tbody>
               {overview.schools.map((school) => (
                 <tr key={school.id}>
@@ -178,7 +205,7 @@ export default async function CensusPage() {
                   <td className="text-ink-soft">{school.importedAt ? <>Aplicado em {brMoment(school.importedAt)}{school.importedByName ? <span className="block text-xs">por {school.importedByName}</span> : null}</> : "—"}</td>
                   <td><SchoolStatus school={school} count={count} /></td>
                   <td><SchoolNumbers school={school} count={count} /></td>
-                  <td>{school.canOpen ? <span className="flex justify-end"><ButtonLink href={`/censo/escolas/${school.id}`} variant="quiet" size="sm" icon={AREA_ICONS.escolas} className="whitespace-nowrap">Abrir a escola</ButtonLink></span> : null}</td>
+                  {opens ? <td>{school.canOpen ? <span className="flex justify-end"><ButtonLink href={`/censo/escolas/${school.id}`} variant="quiet" size="sm" icon={AREA_ICONS.escolas} className="whitespace-nowrap">Abrir a escola</ButtonLink></span> : null}</td> : null}
                 </tr>
               ))}
             </tbody>
@@ -202,19 +229,15 @@ export default async function CensusPage() {
         <section aria-labelledby="censo-historico" className="grid min-w-0 gap-3">
           <h2 id="censo-historico" className="text-base font-medium text-ink">Histórico das verificações</h2>
           {checks.length ? (
-            <table className="data-table">
-              <colgroup><col className="w-[22%]" /><col className="w-[30%]" /><col /></colgroup>
-              <thead><tr><th scope="col">Quando</th><th scope="col">Como</th><th scope="col">Resultado</th></tr></thead>
-              <tbody>
-                {checks.map((check) => (
-                  <tr key={check.id}>
-                    <td className="font-medium text-ink tabular-nums">{brMoment(check.at)}</td>
-                    <td className="text-ink-soft">{check.trigger === "agendada" ? "agendada" : `manual, por ${check.actorName}`}</td>
-                    <td className="text-ink">{check.ok ? `${check.confirmed} confirmados e ${count(check.pending)} com pendência em ${check.schools === 1 ? "1 escola" : `${check.schools} escolas`}` : "nenhuma escola com arquivo aplicado"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <ChecksTable checks={checks.slice(0, LATEST)} count={count} />
+              {checks.length > LATEST ? (
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand-strong">Ver as anteriores ({checks.length - LATEST})</summary>
+                  <div className="mt-2"><ChecksTable checks={checks.slice(LATEST)} count={count} /></div>
+                </details>
+              ) : null}
+            </>
           ) : (
             <EmptyState title="Nenhuma verificação ainda" hint="Aparecem nos horários da janela ou em Verificar agora." />
           )}

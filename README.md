@@ -412,6 +412,7 @@ O INEP não tem API pública. A troca oficial é o **arquivo de migração** (TX
     - Cada aluno do público da educação especial ou com matrícula no AEE é conciliado com o cadastro da escola. A ordem é: ID INEP, CPF, nome com nascimento e, por fim, nome único.
     - A prévia mostra quem será cadastrado, o que muda (nome, nascimento, ID INEP, CPF, AEE) e quem está com AEE na plataforma mas fora do arquivo.
     - Homônimos, nascimento inválido e alguém igual em outra escola da rede (possível transferência) vão para revisão. A equipe escolhe vincular, cadastrar ou ignorar com motivo.
+    - Se o nome da escola no arquivo difere do destino, a prévia avisa, sem contar siglas e grafias ("EMEF", "Prof.ª"). Antes do primeiro código INEP, esse nome é o único sinal de arquivo trocado.
     - Nada é gravado até **Aplicar**. A aplicação roda numa transação e entra no histórico de acessos. Quem é cadastrado pelo arquivo entra com a etapa estimada pela idade e com ano, turno e responsável "A informar".
 - **Dupla matrícula:** para cada estudante com AEE na plataforma, a referência da escola diz se ele está no Censo:
     - com classe comum e AEE (a dupla matrícula que conta no Fundeb);
@@ -419,7 +420,7 @@ O INEP não tem API pública. A troca oficial é o **arquivo de migração** (TX
     - só no AEE, sem classe comum (classe especial não conta como comum);
     - sem a marcação de educação especial;
     - fora do arquivo.
-  A escola pode informar o ID INEP de quem não foi encontrado.
+  Na tela da escola, uma tabela reúne quem tem pendência, com o ID INEP editável em cada linha e um **Salvar tudo**; com um número errado, nada é salvo e a tela aponta o campo.
 - **Conferências do vínculo de AEE**, na prévia e na verificação:
     - vínculo sem nenhum tipo de atendimento marcado, que faz o Educacenso recusar o arquivo da escola;
     - mais de 4 vínculos em AEE ou atividade complementar, caso em que a pessoa não é importada;
@@ -442,7 +443,7 @@ O INEP não tem API pública. A troca oficial é o **arquivo de migração** (TX
         - classe comum presencial em escola pública;
         - cada aluno contado uma vez.
       A tela mostra quantos ficam de fora e por quê: sem classe comum nos arquivos da rede, vínculo recusado, repetido, AEE estadual ou AEE em conveniada.
-    - A Secretaria informa quantas matrículas de AEE o FNDE considerou no Fundeb, e a plataforma compara com essa estimativa. A diferença pede conferência e não comprova perda.
+    - A Secretaria informa quantas matrículas de AEE o FNDE considerou no Fundeb, e a plataforma compara com essa estimativa, em barras. A diferença pede conferência e não comprova perda.
 - **Verificação na janela do Censo:**
     - O monitor confere todas as escolas nos horários configurados, por padrão às 8h e às 16h de Brasília, dentro da janela. A janela padrão vai de 26/05/2027 a 31/08/2027, e a Secretaria a ajusta.
     - O agendador sobe com o servidor (`src/instrumentation.ts`) e usa uma trava no banco, para duas instâncias não verificarem juntas. Se o servidor estava parado no horário, ele verifica ao voltar. `CENSUS_MONITOR=0` desliga.

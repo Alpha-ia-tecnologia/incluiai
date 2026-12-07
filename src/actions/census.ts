@@ -9,7 +9,7 @@ import { runAction, runFormAction } from "@/lib/server-action";
 import { UPLOAD_LIMIT_BYTES, megabytes, readUploadedText, requiredUpload } from "@/lib/uploads";
 import { UserError } from "@/lib/user-error";
 import * as census from "@/lib/census";
-import type { ReviewDecision } from "@/lib/census-core";
+import { typedIneps, type ReviewDecision } from "@/lib/census-core";
 import { censusAppliedHref } from "@/lib/search-params";
 
 export async function uploadCensusFile(schoolId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
@@ -92,9 +92,9 @@ export async function saveSchoolInep(schoolId: string, _previous: unknown, formD
   });
 }
 
-export async function saveStudentInep(studentId: string, schoolId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
-  return runFormAction(formData, z.object({ inepId: formField.text() }), async (user, data) => {
-    await census.setStudentInep(user, studentId, data.inepId);
+export async function saveStudentIneps(schoolId: string, _previous: unknown, formData: FormData): Promise<ActionResult> {
+  return runAction(async (user) => {
+    await census.setStudentIneps(user, schoolId, typedIneps(formData.entries()));
     revalidatePath(`/censo/escolas/${schoolId}`);
   });
 }

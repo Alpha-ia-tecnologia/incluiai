@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseEducacensoFile, specialEdPersons } from "./educacenso.ts";
 import { sampleFile } from "./educacenso.fixture.mjs";
-import { buildSyncPlan, censusCounts, networkAeeEstimate, regularOnlyIds, schoolFundebNote, cleanMonitorConfig, fundebComparison, monitorState, nextRun, sumCounts, toSnapshot, verifyCoverage } from "./census-core.ts";
+import { buildSyncPlan, censusCounts, inepChanges, networkAeeEstimate, regularOnlyIds, schoolFundebNote, schoolNameNote, cleanMonitorConfig, fundebComparison, monitorState, nextRun, sumCounts, toSnapshot, verifyCoverage } from "./census-core.ts";
 import { stageFromAge } from "./student-record.ts";
 
 const now = new Date("2026-10-22T15:00:00Z");
@@ -163,4 +163,59 @@ test("configuração da janela: datas e horários válidos", () => {
   assert.throws(() => cleanMonitorConfig({ enabled: true, periodStart: "2027-08-31", periodEnd: "2027-05-26", times: ["08:00"] }), /fim da janela vem antes/);
   assert.throws(() => cleanMonitorConfig({ enabled: true, periodStart: "2027-05-26", periodEnd: "2027-08-31", times: ["25:00"] }), /de 1 a 4 horários/);
   assert.throws(() => cleanMonitorConfig({ enabled: true, periodStart: "2027-02-30", periodEnd: "2027-08-31", times: ["08:00"] }), /datas/);
+});
+
+const noteFor = (fileName, schoolName, inepCode = null) => schoolNameNote({ name: fileName, code: "21000001" }, { name: schoolName, inepCode });
+
+test("nome da escola no arquivo: igual, com outra grafia ou com a sigla por extenso, não avisa", () => {
+  assert.equal(noteFor("ESCOLA MUNICIPAL JOAO DE BARRO", "Escola Municipal João de Barro"), null);
+  assert.equal(noteFor("EMEF PROFª ANITA GARIBALDI", "E.M. Professora Anita Garibaldi"), null);
+  assert.equal(noteFor("U I STA TEREZINHA", "Unidade Integrada Santa Terezinha"), null);
+});
+
+test("nome da escola no arquivo: outra escola avisa antes de o código INEP ficar ligado ao destino", () => {
+  const note = noteFor("ESCOLA MUNICIPAL SAO JOSE DE RIBAMAR", "Escola Municipal São José");
+  assert.equal(note.tone, "warn");
+  assert.match(note.text, /ESCOLA MUNICIPAL SAO JOSE DE RIBAMAR/);
+  assert.match(note.text, /Escola Municipal São José/);
+  assert.match(note.text, /21000001/);
+  assert.equal(noteFor("ESCOLA MUNICIPAL 12", "Escola Municipal 13").tone, "warn");
+  assert.equal(noteFor("ESCOLA MUNICIPAL", "Creche Municipal").tone, "warn");
+});
+
+test("nome da escola no arquivo: com o código INEP já conferido, é só informação", () => {
+  assert.equal(noteFor("EM SAO JOSE DE RIBAMAR", "Escola Municipal São José", "21000001").tone, "info");
+});
+
+const roster = [
+  { id: "a", name: "Ana", inepId: null },
+  { id: "b", name: "Bia", inepId: "222222222222" },
+  { id: "c", name: "Caio", inepId: "333333333333" },
+];
+const changesFor = (values) => inepChanges(roster, new Map(Object.entries(values)));
+
+test("IDs INEP em lote: só o que mudou, sem pontuação; vazio apaga", () => {
+  assert.deepEqual(changesFor({ a: "1111.1111.1111", b: "222222222222", c: "" }), { changes: [{ id: "a", inepId: "111111111111" }, { id: "c", inepId: null }], problems: [] });
+  assert.deepEqual(changesFor({ a: "  " }), { changes: [], problems: [] });
+});
+
+test("IDs INEP em lote: aponta o campo de cada número errado", () => {
+  const { problems } = changesFor({ a: "123", b: "abc" });
+  assert.deepEqual(problems.map((problem) => problem.field), ["inep-a", "inep-b"]);
+  assert.match(problems[0].message, /Ana.*12 números/);
+});
+
+test("IDs INEP em lote: o mesmo número em dois estudantes não passa; a troca entre eles, sim", () => {
+  const repeated = changesFor({ a: "222222222222" });
+  assert.deepEqual(repeated.problems.map((problem) => problem.field), ["inep-a"]);
+  assert.match(repeated.problems[0].message, /Bia/);
+  const swapped = changesFor({ b: "333333333333", c: "222222222222" });
+  assert.deepEqual(swapped.problems, []);
+  assert.equal(swapped.changes.length, 2);
+});
+
+test("IDs INEP em lote: quem não é da escola fica de fora, e repetição antiga não trava o resto", () => {
+  assert.deepEqual(changesFor({ z: "999999999999" }), { changes: [], problems: [] });
+  const old = inepChanges([...roster, { id: "d", name: "Davi", inepId: "222222222222" }], new Map([["a", "111111111111"], ["b", "222222222222"]]));
+  assert.deepEqual(old, { changes: [{ id: "a", inepId: "111111111111" }], problems: [] });
 });
