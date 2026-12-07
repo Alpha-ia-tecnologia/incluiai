@@ -5,7 +5,7 @@ import { linkCls } from "@/components/form-styles";
 import type { Dashboard } from "@/lib/dashboard";
 import { plural } from "@/lib/format";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
-import { advancingCount, groupByTrend, schoolsNeedingHelp, trendGroupsSentence } from "@/lib/panel-overview";
+import { advancingCount, groupByTrend, schoolsNeedingHelp, squareUnit, trendGroupsSentence } from "@/lib/panel-overview";
 import { shortOf } from "@/lib/scale";
 import { ALERTS, RECORD_GAP_DAYS } from "@/lib/student-alerts";
 import { Assurances, HowToRead } from "@/components/explain";
@@ -56,6 +56,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
 
   // 2. O que funciona
   const groups = groupByTrend(q.objectives, (item) => item.steps.trend);
+  const unit = squareUnit(q.objectives.length);
   const stepGroups = groups.map((group) => ({ key: group.key, reading: group.reading, items: group.items.map((item) => ({ key: item.key, level: item.level, participation: item.participation, target: item.steps.target })) }));
   const atGoal = (groups.find((group) => group.key === "meta")?.items ?? []).filter((item) => item.student);
   const strategies = r.strategies.slice(0, 5);
@@ -141,7 +142,7 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
         id="funciona"
         title="O que funciona"
         lead={q.objectives.length ? <Lead value={advancingCount(groups)} of={q.objectives.length}>objetivos avançando</Lead> : undefined}
-        help={q.objectives.length ? "Cada quadrado é um objetivo, na altura do apoio da aula mais recente; o traço é a meta. A tendência olha as últimas aulas e só pede atenção quando o apoio subiu ou houve recusas repetidas." : undefined}
+        help={q.objectives.length ? `Cada quadrado ${unit > 1 ? `vale ${unit} objetivos` : "é um objetivo"}, na altura do apoio da aula mais recente; o traço é a meta. A tendência olha as últimas aulas e só pede atenção quando o apoio subiu ou houve recusas repetidas.` : undefined}
         aside={atGoalList || strategyList ? <div className="grid gap-6">{atGoalList}{strategyList}</div> : undefined}
       >
         {q.objectives.length ? <TrendSteps groups={stepGroups} sentence={trendGroupsSentence(groups)} /> : <p className="text-sm text-ink-soft">Nenhum objetivo em acompanhamento.</p>}

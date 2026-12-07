@@ -11,7 +11,9 @@ export interface ObjectiveInsight extends SupportTrend {
   message: string;
 }
 
-export function objectiveTrend(objective: Objective, entries: DiaryEntry[]): ObjectiveInsight {
+type TrendEntry = Pick<DiaryEntry, "date" | "objectiveId" | "supportLevel" | "participation">;
+
+export function objectiveTrend(objective: Objective, entries: TrendEntry[]): ObjectiveInsight {
   const reading = objectiveSupportTrend(objective, entries);
   return { ...reading, objectiveId: objective.id, lastSupportLevels: reading.levels.slice(-4), message: trendMessage(reading, reading.lessons) };
 }
@@ -20,7 +22,7 @@ export { ALERTS, PLAN_MISSING, type StudentAlert } from "./student-alerts";
 
 export function studentAlerts(input: {
   plans: (Plan & { objectives: Objective[] })[];
-  entries: DiaryEntry[];
+  entries: TrendEntry[];
   /** Frequência do AEE: faltas seguidas e dias sem atendimento. */
   hasAee?: boolean;
   aeeSessions?: ReadonlyArray<{ date: Date; status: string }>;

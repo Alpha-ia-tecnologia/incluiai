@@ -3,19 +3,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { recordJourneyMark } from "@/lib/user-journey";
 import { getCurrentUser } from "@/lib/auth";
-import { PERIODS, loadDashboard, parsePeriod, type DashboardPeriod } from "@/lib/dashboard";
+import { PERIODS, parsePeriod, type DashboardPeriod } from "@/lib/dashboard";
+import { savedDashboard } from "@/lib/dashboard-cache";
+import { refreshPanel } from "@/actions/panel";
 import { can } from "@/lib/roles";
 import { plural } from "@/lib/format";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { duaIndicators } from "@/lib/dua/indicators";
 import { LEGACY_ANCHORS, panelViews, parseView, type PanelView } from "@/lib/panel-overview";
 import { EmptyState, PageHeader, Segmented } from "@/components/ui";
-import { inputBoxCls, menuItemCls } from "@/components/form-styles";
+import { buttonCls, inputBoxCls, menuItemCls } from "@/components/form-styles";
+import { PendingButton } from "@/components/pending-button";
 import { PrintButton } from "@/components/print-button";
 import { MoreMenu } from "@/components/more-menu";
 import { AutoFilterForm } from "@/components/auto-filter-form";
 import { ACTION_ICONS, AREA_ICONS, PART_ICONS } from "@/components/icons";
-import { DoorOpen, HandHelping, type LucideIcon } from "lucide-react";
+import { DoorOpen, HandHelping, RefreshCw, type LucideIcon } from "lucide-react";
 import { ScoreStrip } from "./score";
 import { LegacyAnchor } from "./legacy-anchor";
 import { Overview } from "./overview";
@@ -37,6 +40,8 @@ const VIEW_ICONS: Record<PanelView, LucideIcon> = {
   equipe: AREA_ICONS.pessoas,
 };
 
+const SAVED_AFTER_MS = 30_000;
+
 export const metadata: Metadata = { title: "Painel" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ periodo?: string; escola?: string; vista?: string }> }) {
@@ -47,7 +52,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   await recordJourneyMark(user.id, "painel");
 
   const period = parsePeriod(filters.periodo);
-  const data = await loadDashboard(user, { period, school: filters.escola });
+  const data = await savedDashboard(user, { period, school: filters.escola });
   const { scope, overview: o } = data;
   const viewer = { network: scope.network, management: can(user.role, "management") };
   const views = panelViews(viewer);
@@ -66,6 +71,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     return query ? `/painel?${query}` : "/painel";
   };
 
+  // Números guardados há pouco (rede grande): quem quiser refaz a conta na hora.
+  const saved = new Date().getTime() - scope.now.getTime() > SAVED_AFTER_MS;
   const byStudentSchool = scope.network && !scope.schoolId;
   // Na rede, a linha abre o Painel da escola; na escola, a lista da turma. A Secretaria não abre lista com nomes.
   const whereHref = byStudentSchool ? (row: { key: string }) => `/painel?${new URLSearchParams({ escola: row.key, ...(period === "ano" ? {} : { periodo: period }) })}`
@@ -91,7 +98,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Painel de indicadores" lede={lede} />
+      <PageHeader
+        title="Painel de indicadores"
+        lede={lede}
+        actions={saved ? (
+          <form action={refreshPanel} className="print:hidden">
+            <PendingButton className={buttonCls("quiet", "sm")} pendingText="Refazendo as contas…"><RefreshCw size={16} aria-hidden /> Atualizar os números</PendingButton>
+          </form>
+        ) : undefined}
+      />
 
       {/* Uma barra só, igual em todas as abas: escola (na rede), período e, no fim, Exportar o que está na tela. */}
       {o.students || scope.network ? (

@@ -483,6 +483,8 @@ a.pastel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-e2);
   main .dash-board > :nth-child(n + 4) { animation-delay: 120ms; }
   .viz-grow-y { transform-box: fill-box; transform-origin: 50% 100%; animation: grow-y 520ms var(--ease-alpha) both; }
   .viz-grow-x { transform-box: fill-box; transform-origin: 0 50%; animation: grow-x 520ms var(--ease-alpha) both; }
+  /* Dentro de célula de tabela, o Chrome para no primeiro quadro e a barra fica vazia: nasce cheia. */
+  td .viz-grow-x { animation: none; }
   .viz-draw { stroke-dasharray: 1; animation: draw 700ms var(--ease-alpha) both; }
   .viz-ring { animation: ring-fill 700ms var(--ease-alpha) both; }
   .viz-wipe { animation: wipe 800ms var(--ease-alpha) backwards; }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, schoolsNeedingHelp, scoreChange, scoreOn, trendGroupOf, trendGroupsSentence, whereToAct } from "./panel-overview.ts";
+import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, schoolsNeedingHelp, squareUnit, squaresOf, scoreChange, scoreOn, trendGroupOf, trendGroupsSentence, whereToAct } from "./panel-overview.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -121,4 +121,18 @@ test("onde agir: uma linha por escola ou turma, as de mais avisos primeiro", () 
 test("onde agir: com o mesmo número de avisos, primeiro a que tem a maior parte dos estudantes com aviso", () => {
   const group = (label, total) => Array.from({ length: total }, (_, index) => ({ group: { key: label, label, detail: null }, study: false, plan: false, recent: false, alerts: index ? [] : ["sem_registro"] }));
   assert.deepEqual(whereToAct([...group("Grande", 10), ...group("Pequena", 2)]).map((row) => row.label), ["Pequena", "Grande"]);
+});
+
+test("muitos objetivos: cada quadrado vale alguns, e o desenho continua do mesmo tamanho", () => {
+  assert.equal(squareUnit(0), 1);
+  assert.equal(squareUnit(120), 1);
+  assert.equal(squareUnit(121), 5);
+  assert.equal(squareUnit(601), 10);
+  assert.equal(squareUnit(5000), 50);
+  const items = Array.from({ length: 12 }, (_, index) => index);
+  assert.deepEqual(squaresOf(items, 1), items);
+  // De 5 em 5, o do meio de cada grupo; o que sobra também ganha um quadrado.
+  assert.deepEqual(squaresOf(items, 5), [2, 7, 11]);
+  assert.deepEqual(squaresOf([7], 5), [7]);
+  assert.deepEqual(squaresOf([], 5), []);
 });

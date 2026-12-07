@@ -139,6 +139,19 @@ export function trendGroupsSentence(groups: ReadonlyArray<{ key: TrendGroupKey; 
   return `${plural(total, "objetivo em acompanhamento", "objetivos em acompanhamento")}: ${parts.join(", ")}.`;
 }
 
+const MAX_SQUARES = 120;
+const SQUARE_UNITS = [1, 5, 10, 25, 50, 100, 250];
+
+/** Quantos objetivos cada quadrado vale, para o desenho caber numa rede inteira. */
+export const squareUnit = (total: number): number => SQUARE_UNITS.find((unit) => total <= unit * MAX_SQUARES) ?? SQUARE_UNITS[SQUARE_UNITS.length - 1];
+
+/** Da lista em ordem, um de cada `unit` (o do meio do grupo); o que sobra também ganha um quadrado. */
+export const squaresOf = <T>(ordered: ReadonlyArray<T>, unit: number): T[] =>
+  Array.from({ length: Math.ceil(ordered.length / unit) }, (_, index) => {
+    const start = index * unit;
+    return ordered[start + Math.floor(Math.min(unit, ordered.length - start) / 2)];
+  });
+
 /** O que a tabela "Onde agir" precisa saber de cada estudante; o grupo é a escola (na rede) ou a turma (na escola). */
 export type ActionFacts = {
   group: { key: string; label: string; detail: string | null };

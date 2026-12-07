@@ -82,6 +82,28 @@ export const visibleLessons = (data: Pick<SupportStepsData, "lessons">, size: St
 
 export const reachedGoal = (level: number, target: number | null) => target !== null && level <= target;
 
+export const participationKind = (participation: string) => (participation === "parcial" || participation === "recusou" ? participation : "total");
+
+/** Os degraus pequenos: quadrados de 8 px, um a cada 10. */
+export const MINI_STEPS = { cell: 8, pitch: 10, columns: STEPS_LIMIT.mini, levels: 6 } as const;
+
+/**
+ * Os degraus pequenos em caminhos de SVG: os quadrados fora da meta (`ink`), os da meta (`goal`) e o fundo
+ * dos vazados (`hollow`). Uma lista de 100 estudantes desenha centenas de aulas: um caminho por cor, e não
+ * um elemento por ponto, deixa a página dez vezes mais leve.
+ */
+export function miniSteps(lessons: ReadonlyArray<Pick<StepLesson, "level" | "participation">>, target: number | null): { ink: string; goal: string; hollow: string } {
+  const drawn = { ink: "", goal: "", hollow: "" };
+  lessons.forEach((lesson, index) => {
+    const [x, y] = [index * MINI_STEPS.pitch, lesson.level * MINI_STEPS.pitch];
+    const kind = participationKind(lesson.participation);
+    const hole = kind === "total" ? "" : `M${x + 1.5} ${y + 1.5}v${kind === "parcial" ? 2.5 : 5}h5v-${kind === "parcial" ? 2.5 : 5}z`;
+    drawn[reachedGoal(lesson.level, target) ? "goal" : "ink"] += `M${x + 2} ${y}h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z${hole}`;
+    if (hole) drawn.hollow += `M${x + 1} ${y + 1}h6v6h-6z`;
+  });
+  return drawn;
+}
+
 const levelName = (level: number) => SUPPORT_LEVELS[clampSupport(level)].label;
 
 /** O apoio de uma aula diante da meta, ao lado do nível: "na meta" ou "meta: Supervisão"; sem meta, nada. */

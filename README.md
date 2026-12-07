@@ -32,6 +32,7 @@ Opcional — IA (todas as chaves no `.env`, comentadas como exemplo; a aplicaç�
 - `DEEPSEEK_API_KEY` **com** `DEEPSEEK_ENABLED=1` liga o DeepSeek como fallback quando o Claude falha (sem a ligação explícita, a chave sozinha não basta) (modelo padrão `deepseek-flash`; troque com `DEEPSEEK_MODEL`; `DEEPSEEK_BASE_URL` troca o endereço da API). **LGPD:** a DeepSeek processa e armazena dados na China; cada uso fica registrado no histórico de acessos visto pela família.
 - `OPENAI_API_KEY` liga as imagens de apoio das atividades (pictogramas), pela OpenAI (modelo padrão `gpt-image-2.5-flare`; troque com `OPENAI_IMAGE_MODEL`; `OPENAI_BASE_URL` troca o endereço da API).
 - `SMTP_URL` (ex.: `smtps://usuario:senha@smtp.prefeitura.gov.br`) **com** `EMAIL_FROM` ligam o e-mail dos avisos, para quem escolher recebê-lo. `APP_URL` é o endereço da plataforma que vai no link do e-mail e no QR da carteirinha (sem ele, vale o endereço pelo qual a pessoa acessou).
+- `PAINEL_CACHE_SEGUNDOS` (padrão `300`): por quanto tempo os números do Painel ficam guardados, por município, perfil, escola e período. Só vale em redes com 50 estudantes ou mais; quem acabou de salvar algo vê os números novos, e o botão **Atualizar os números** refaz a conta na hora. `0` desliga.
 
 ### Contas de demonstração (senha `demo123`)
 

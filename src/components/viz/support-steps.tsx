@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Minus, MoveRight, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import { PARTICIPATION, SUPPORT_LEVELS, TREND, clampSupport } from "@/lib/scale";
-import { reachedGoal, stepsSentence, visibleLessons, type StepLesson, type StepsAudience, type StepsSize, type SupportStepsData } from "@/lib/support-steps";
+import { MINI_STEPS, miniSteps, participationKind, reachedGoal, stepsSentence, visibleLessons, type StepLesson, type StepsAudience, type StepsSize, type SupportStepsData } from "@/lib/support-steps";
 import { trendLabel, type SupportTrend, type TrendReason } from "@/lib/support-trend";
 import { StatusPill } from "./charts";
 
@@ -19,8 +19,7 @@ const GEOMETRY: Record<StepsSize, { cell: number; gap: number; dot: string }> = 
 // para caber a 320 px sem rolagem lateral. `hide` esconde a coluna abaixo da
 // largura; `only` mostra só abaixo dela (a data da coluna mais antiga visível).
 type Tier = { upTo: number; hide: string; only: string };
-const TIERS: Record<StepsSize, ReadonlyArray<Tier>> = {
-  mini: [{ upTo: 8, hide: "", only: "" }],
+const TIERS: Record<Exclude<StepsSize, "mini">, ReadonlyArray<Tier>> = {
   regular: [
     { upTo: 9, hide: "", only: "" },
     { upTo: 11, hide: "@max-3xs:hidden", only: "@3xs:hidden" },
@@ -34,7 +33,7 @@ const TIERS: Record<StepsSize, ReadonlyArray<Tier>> = {
     { upTo: 24, hide: "@max-xl:hidden", only: "@xl:hidden" },
   ],
 };
-const tierOf = (size: StepsSize, fromEnd: number) => TIERS[size].find((tier) => fromEnd < tier.upTo) ?? TIERS[size][TIERS[size].length - 1];
+const tierOf = (size: keyof typeof TIERS, fromEnd: number) => TIERS[size].find((tier) => fromEnd < tier.upTo) ?? TIERS[size][TIERS[size].length - 1];
 
 const WORDS: Record<StepsAudience, { goal: string; up: string; down: string; legend: [string, string, string, string] }> = {
   equipe: { goal: "meta", up: "mais autonomia", down: "mais apoio", legend: [PARTICIPATION.total.short!, PARTICIPATION.parcial.short!, PARTICIPATION.recusou.label, "Na meta"] },
@@ -43,7 +42,6 @@ const WORDS: Record<StepsAudience, { goal: string; up: string; down: string; leg
 
 const ENTRANCE_MS = 120;
 
-const kindOf = (participation: string) => (participation === "parcial" || participation === "recusou" ? participation : "total");
 const FILL = {
   total: "bg-current",
   parcial: "border-[1.5px] border-current bg-paper-raised bg-[linear-gradient(to_top,currentColor_50%,transparent_50%)]",
@@ -52,12 +50,34 @@ const FILL = {
 
 /** Um quadrado dos degraus, para legendas e quadros agregados com o mesmo vocabulário. */
 export function StepSquare({ participation, reached, size, style, className = "" }: { participation: string; reached: boolean; size: StepsSize; style?: CSSProperties; className?: string }) {
-  const fill = FILL[kindOf(participation)];
+  const fill = FILL[participationKind(participation)];
   return <span className={`block size-full ${size === "mini" ? "rounded-[2px]" : "rounded-[3px]"} ${reached ? "text-green" : "text-ink-strong"} ${fill} ${className}`} style={style} />;
 }
 
 function EdgeLabel({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return <span className="flex items-center gap-1 text-xs leading-4 text-ink-soft"><Icon size={12} aria-hidden className="shrink-0" />{children}</span>;
+}
+
+const MINI_SIDE = MINI_STEPS.columns * MINI_STEPS.pitch - (MINI_STEPS.pitch - MINI_STEPS.cell);
+const MINI_HEIGHT = MINI_STEPS.levels * MINI_STEPS.pitch - (MINI_STEPS.pitch - MINI_STEPS.cell);
+// Traço de comprimento zero com ponta redonda: um ponto por coluna em cada linha.
+const MINI_DOTS = LEVELS.map((level) => `M4 ${level * MINI_STEPS.pitch + 4}H${MINI_SIDE - 3}`).join("");
+
+function MiniSteps({ data, label, className }: { data: SupportStepsData; label: string; className: string }) {
+  const { target } = data;
+  const drawn = miniSteps(visibleLessons(data, "mini"), target);
+  const goalY = target === null ? null : target * MINI_STEPS.pitch + MINI_STEPS.cell / 2;
+  return (
+    <span role="img" aria-label={label} data-support-steps="mini" className={`inline-block shrink-0 ${className}`}>
+      <svg aria-hidden width={MINI_SIDE} height={MINI_HEIGHT} viewBox={`0 0 ${MINI_SIDE} ${MINI_HEIGHT}`} fill="none" className="block overflow-visible">
+        {goalY === null ? null : <path d={`M-4 ${goalY}H${MINI_SIDE + 4}`} strokeWidth="1.5" strokeDasharray="4.5 3" className="stroke-ink-soft" />}
+        <path d={MINI_DOTS} strokeWidth="2" strokeLinecap="round" strokeDasharray={`0 ${MINI_STEPS.pitch}`} className="stroke-line" />
+        {drawn.hollow ? <path d={drawn.hollow} className="fill-paper-raised" /> : null}
+        {drawn.ink ? <path d={drawn.ink} fillRule="evenodd" className="fill-ink-strong" /> : null}
+        {drawn.goal ? <path d={drawn.goal} fillRule="evenodd" className="fill-green" /> : null}
+      </svg>
+    </span>
+  );
 }
 
 /**
@@ -84,13 +104,15 @@ export function SupportSteps({ data, size = "regular", audience = "equipe", name
   const lessons = visibleLessons(data, size);
   const words = WORDS[audience];
   const sentence = stepsSentence(data, { size, audience });
+  const label = name ? `${name}. ${sentence}` : sentence;
+  if (size === "mini") return <MiniSteps data={data} label={label} className={className} />;
+
   // Com poucas aulas, as colunas à direita ficam só com os pontos: o lugar das próximas.
   const columns: (StepLesson | null)[] = [...lessons, ...Array.from({ length: Math.max(0, TIERS[size][0].upTo - lessons.length) }, () => null)];
   const newest = lessons.length - 1;
   const pitch = cell + gap;
   const height = LEVELS.length * pitch - gap;
   const target = data.target;
-  const labelled = size !== "mini";
   const stagger = lessons.length > 1 ? ENTRANCE_MS / (lessons.length - 1) : 0;
   const slots = (render: (level: number) => ReactNode) => (
     <span className="flex flex-col" style={{ gap }}>
@@ -133,37 +155,29 @@ export function SupportSteps({ data, size = "regular", audience = "equipe", name
             </span>
           );
         })}
-        {labelled && !lessons.length ? (
+        {!lessons.length ? (
           // Sem aula, a frase fica dentro da grade: no celular, ao lado ela caía entre a grade e a borda "mais apoio".
           <span className="absolute inset-x-0 top-1/2 z-[2] flex -translate-y-1/2 justify-center">
             <span className="whitespace-nowrap rounded-full bg-paper-raised px-2 text-sm text-ink-soft">Ainda sem registro</span>
           </span>
         ) : null}
       </span>
-      {labelled && target !== null ? (
+      {target !== null ? (
         <span className="shrink-0">{slots((level) => (level === target ? <span className="whitespace-nowrap text-xs font-medium leading-4 text-ink-soft">{words.goal}</span> : null))}</span>
       ) : null}
     </span>
   );
 
-  if (size === "mini") {
-    return (
-      <span role="img" aria-label={name ? `${name}. ${sentence}` : sentence} data-support-steps="mini" className={`inline-block shrink-0 ${className}`}>
-        {grid}
-      </span>
-    );
-  }
-
   return (
     <figure data-support-steps={size} className={`@container min-w-0 ${className}`}>
-      <div role="img" aria-label={name ? `${name}. ${sentence}` : sentence} className="flex min-w-0 flex-col gap-1.5">
+      <div role="img" aria-label={label} className="flex min-w-0 flex-col gap-1.5">
         <span className={size === "full" ? "@sm:hidden" : ""}><EdgeLabel icon={ArrowUp}>{words.up}</EdgeLabel></span>
         {grid}
         <span className={size === "full" ? "@sm:hidden" : ""}><EdgeLabel icon={ArrowDown}>{words.down}</EdgeLabel></span>
       </div>
       {lessons.length ? (
         <ul aria-hidden className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-soft">
-          {(["total", "parcial", "recusou"] as const).map((key, index) => lessons.some((lesson) => kindOf(lesson.participation) === key) ? (
+          {(["total", "parcial", "recusou"] as const).map((key, index) => lessons.some((lesson) => participationKind(lesson.participation) === key) ? (
             <li key={key} className="inline-flex items-center gap-1.5"><span className="size-2.5"><StepSquare participation={key} reached={false} size="mini" /></span>{words.legend[index]}</li>
           ) : null)}
           {lessons.some((lesson) => reachedGoal(lesson.level, target)) ? <li className="inline-flex items-center gap-1.5"><span className="size-2.5"><StepSquare participation="total" reached size="mini" /></span>{words.legend[3]}</li> : null}

@@ -4,7 +4,10 @@ import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { studentScopeWhere } from "@/lib/policy";
 import { can, isAccountManager } from "@/lib/roles";
-import { JOURNEY_SELECT, STEP, getStudentNextStep, journeyFacts, type StudentNextStep } from "@/lib/student-journey";
+import { STEP, getStudentNextStep, journeyFacts, type StudentNextStep } from "@/lib/student-journey";
+import { listPage, readShown } from "@/lib/list-page";
+import { recentLessons } from "@/lib/recent-lessons";
+import { PREPARED_ACTIVITY_STATUSES } from "@/lib/scale";
 import { SITUATION_FILTERS, STAGE_FILTERS, compareSituation, journeyStage, nextActions, studentSituation, type StudentSituation } from "@/lib/student-situation";
 import { focusObjective, stepsFor, type SupportStepsData } from "@/lib/support-steps";
 import { trendLabel } from "@/lib/support-trend";
@@ -67,9 +70,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const user = await getCurrentUser();
   if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
+  // De todos, só o que identifica; o que cada um tem (plano, aulas, atividades) vem depois, de quem aparece.
   const allStudents = await prisma.student.findMany({
     where: studentScopeWhere(user),
-    include: { school: true, ...JOURNEY_SELECT },
+    select: { id: true, name: true, gradeYear: true, className: true, shift: true, guardianName: true, schoolId: true, status: true, avatarHue: true, school: { select: { name: true } } },
     orderBy: { name: "asc" },
   });
   // Quem já saiu (transferido ou encerrado) só aparece na busca pelo nome ou no filtro Encerrados.
@@ -94,26 +98,40 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   );
   const candidates = nominal || searching ? students : [];
 
-  // Situação e degraus de cada estudante: duas consultas para a lista toda.
+  // Situação e degraus de cada estudante: poucas consultas para a lista toda.
   const ids = candidates.map((student) => student.id);
-  const [plans, entries] = ids.length && !registering
+  const detailed = registering ? [] : ids;
+  const [plans, lessons, studies, profiles, prepared] = detailed.length
     ? await Promise.all([
       prisma.plan.findMany({
-        where: { studentId: { in: ids }, status: "ativo" },
+        where: { studentId: { in: detailed }, status: "ativo" },
+        orderBy: { createdAt: "desc" },
         select: { studentId: true, status: true, reviewDate: true, createdAt: true, objectives: { where: { status: "ativo" }, orderBy: { createdAt: "asc" }, select: { id: true, action: true, targetSupport: true, status: true } } },
-      }),
-      prisma.diaryEntry.findMany({ where: { studentId: { in: ids } }, select: { id: true, studentId: true, date: true, supportLevel: true, participation: true, objectiveId: true } }),
+      }).then((rows) => Map.groupBy(rows, (plan) => plan.studentId)),
+      recentLessons(detailed),
+      prisma.caseStudy.findMany({ where: { studentId: { in: detailed } }, select: { studentId: true, status: true } }).then((rows) => new Map(rows.map((row) => [row.studentId, row]))),
+      prisma.functionalProfile.findMany({ where: { studentId: { in: detailed } }, select: { studentId: true } }).then((rows) => new Set(rows.map((row) => row.studentId))),
+      prisma.activity.groupBy({ by: ["studentId"], where: { studentId: { in: detailed }, status: { in: PREPARED_ACTIVITY_STATUSES } } }).then((rows) => new Set(rows.map((row) => row.studentId))),
     ])
-    : [[], []];
+    : [new Map<string, never[]>(), new Map<string, never[]>(), new Map<string, never>(), new Set<string>(), new Set<string>()];
   const now = new Date();
   const rows = candidates.map((student) => {
-    const facts = { id: student.id, ...journeyFacts(student) };
+    const studentPlans = plans.get(student.id) ?? [];
+    const studentEntries = lessons.get(student.id) ?? [];
+    const facts = {
+      id: student.id,
+      ...journeyFacts({
+        caseStudy: studies.get(student.id) ?? null,
+        profile: profiles.has(student.id) || null,
+        plans: studentPlans,
+        activities: prepared.has(student.id) ? [{ status: PREPARED_ACTIVITY_STATUSES[0] }] : [],
+        diaryEntries: studentEntries,
+      }),
+    };
     const next = getStudentNextStep(facts);
-    const studentPlans = plans.filter((plan) => plan.studentId === student.id);
-    const studentEntries = entries.filter((entry) => entry.studentId === student.id);
     const objectives = studentPlans.flatMap((plan) => plan.objectives);
     const focus = focusObjective(objectives, studentEntries);
-    const steps: { name: string; data: SupportStepsData } | null = focus ? { name: focus.action, data: stepsFor(focus, studentEntries) } : null;
+    const steps: { name: string; data: SupportStepsData } | null = focus ? { name: focus.action, data: { ...stepsFor(focus, studentEntries), total: studentEntries.find((entry) => entry.objectiveId === focus.id)?.total ?? 0 } } : null;
     const trends = objectives.map((objective) => ({ objectiveId: objective.id, trend: stepsFor(objective, studentEntries).trend.trend }));
     const situation = studentSituation({ status: student.status, facts, next, plans: studentPlans, entries: studentEntries, trends, now });
     const lastRecord = studentEntries.reduce<Date | null>((last, entry) => (!last || entry.date > last ? entry.date : last), null);
@@ -127,9 +145,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const listed = rows
     .filter((row) => (!stageFilter || row.stage.key === stageFilter) && (!situationFilter || row.situation.group === situationFilter))
     .sort((a, b) => (order === "nome" ? 0 : compareSituation(a.situation, b.situation)) || a.student.name.localeCompare(b.student.name, "pt-BR"));
+  const page = listPage(listed.length, readShown(param(params.mostrar)));
+  const visible = listed.slice(0, page.shown);
 
   const lastRecords = registering && candidates.length
-    ? new Map((await prisma.diaryEntry.groupBy({ by: ["studentId"], where: { studentId: { in: ids } }, _max: { date: true } })).map((row) => [row.studentId, row._max.date]))
+    ? new Map((await prisma.diaryEntry.groupBy({ by: ["studentId"], where: { studentId: { in: visible.map((row) => row.student.id) } }, _max: { date: true } })).map((row) => [row.studentId, row._max.date]))
     : new Map<string, Date | null>();
 
   const current = { q: query, turma: selectedClass, etapa: stageFilter, situacao: situationFilter, vista: view === "cartoes" ? view : "", ordem: order === "nome" ? order : "", acao: action };
@@ -145,6 +165,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     situationFilter ? { key: "situacao", label: `Situação: ${SITUATION_FILTERS.find((item) => item.value === situationFilter)?.label ?? ""}`, href: hrefWith({ situacao: "" }) } : null,
   ].filter((chip) => chip !== null);
   const resetHref = hrefWith({ q: "", turma: "", etapa: "", situacao: "" });
+  const moreHref = page.more ? `${hrefWith({})}${hrefWith({}).includes("?") ? "&" : "?"}mostrar=${page.more.next}` : null;
 
   const title = registering ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
   const scope = schools.size === 1 ? [...schools][0] : schools.size > 1 ? `${schools.size} escolas` : "";
@@ -157,7 +178,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const canEdit = can(user.role, "editRecord");
   const canDossier = can(user.role, "dossier");
   // Abaixo dos filtros, só a contagem que o filtro mudou e a ordem.
-  const listCount = listed.length !== candidates.length ? `${listed.length} de ${candidates.length} estudantes`
+  const listCount = page.more ? `Mostrando ${page.shown} de ${plural(listed.length, "estudante", "estudantes")}`
+    : listed.length !== candidates.length ? `${listed.length} de ${candidates.length} estudantes`
     : totalInHeader && listed.length === active.length && !showClosed ? ""
     : plural(listed.length, "estudante", "estudantes");
   const listOrder = listed.length > 1 && nominal ? (order === "situacao" ? "mais urgentes primeiro" : "em ordem alfabética") : "";
@@ -328,7 +350,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               </nav>
             )
           ) : null}
-          {listed.length && registering ? <LessonPicker students={listed.map((row) => row.student)} lastRecords={lastRecords} /> : listed.length ? (
+          {listed.length && registering ? <LessonPicker students={visible.map((row) => row.student)} lastRecords={lastRecords} /> : listed.length ? (
             <>
               {showTable ? (
                 <table className="data-table max-xl:hidden">
@@ -344,7 +366,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     </tr>
                   </thead>
                   <tbody>
-                    {listed.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
+                    {visible.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
                       const main = rowAction(student, next, first);
                       return (
                         <tr key={student.id}>
@@ -373,7 +395,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 </table>
               ) : null}
               <ul className={`grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${showTable ? "xl:hidden" : ""}`}>
-                {listed.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
+                {visible.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
                   const main = rowAction(student, next, first);
                   return (
                     <li key={student.id}>
@@ -402,6 +424,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           ) : !nominal && !searching ? null : <EmptyState title="Nenhum estudante encontrado" hint="Confira o nome digitado ou tire algum filtro para ver mais estudantes." action={<ButtonLink href={resetHref} variant="quiet" icon={X}>Limpar filtros</ButtonLink>} />}
         </>
       ) : <EmptyState icon={AREA_ICONS.estudantes} title="Cadastre o primeiro estudante" hint="Comece com nome, escola e turma. Depois, você poderá completar as informações de aprendizagem." action={<ButtonLink href="/estudantes/novo" icon={NewIcon}>Cadastrar primeiro estudante</ButtonLink>} />}
+
+      {moreHref && page.more ? (
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-ink-soft">
+          <span>{page.shown} de {plural(listed.length, "estudante", "estudantes")}</span>
+          <Link href={moreHref} scroll={false} className={buttonCls("quiet")}>Mostrar mais {page.more.count}</Link>
+        </p>
+      ) : null}
 
       {nominal && classes.length && !registering && !action ? (
         <details className="mt-10 rounded-2xl border border-line bg-paper-raised">

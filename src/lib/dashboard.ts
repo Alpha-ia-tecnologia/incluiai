@@ -137,7 +137,7 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
         plans: { include: { objectives: true } },
         reports: { where: { status: "validado" }, select: { validatedAt: true } },
         assessments: { orderBy: { appliedAt: "asc" }, select: { appliedAt: true, answers: true } },
-        diaryEntries: { orderBy: { date: "asc" } },
+        diaryEntries: { orderBy: { date: "asc" }, select: { id: true, date: true, objectiveId: true, supportLevel: true, participation: true, criterionMet: true, whatWorked: true, authorRole: true } },
         aeeSessions: { orderBy: { date: "desc" }, take: 20, select: { date: true, status: true } },
         activities: { select: { status: true, source: true, context: true, createdAt: true, rejectReason: true, adjustedAt: true } },
         familyNotes: { select: { date: true } },

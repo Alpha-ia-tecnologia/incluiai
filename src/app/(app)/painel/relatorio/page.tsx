@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { censusOverview } from "@/lib/census";
 import { getMonitor } from "@/lib/census-monitor";
-import { PERIODS, loadDashboard, parsePeriod } from "@/lib/dashboard";
+import { PERIODS, parsePeriod } from "@/lib/dashboard";
+import { savedDashboard } from "@/lib/dashboard-cache";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { networkName } from "@/lib/network";
@@ -44,7 +45,7 @@ export default async function NetworkReportPage({ searchParams }: { searchParams
   if (!user) return redirectToLogin();
   if (!can(user.role, "management")) redirect("/painel");
   const period = parsePeriod(param(query.periodo));
-  const data = await loadDashboard(user, { period, school: param(query.escola) || undefined });
+  const data = await savedDashboard(user, { period, school: param(query.escola) || undefined });
   const { scope, overview: o, score } = data;
   const bySchool = scope.network && !scope.schoolId;
   const options = { exact: can(user.role, "seeNames"), bySchool };

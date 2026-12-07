@@ -4,6 +4,7 @@ import type { z } from "zod/v4";
 import { getAccountUser, getCurrentUser, type SessionUser } from "./auth";
 import { FALLBACK, SESSION_ENDED, failureOf, type ActionResult } from "./action-result";
 import { readForm } from "./form-data";
+import { noteWriteBy } from "./own-writes";
 import { UserError } from "./user-error";
 
 export async function runWithoutSession<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
@@ -26,7 +27,11 @@ const withUser = <T>(load: () => Promise<SessionUser | null>, work: Work<T>): Pr
   runWithoutSession(async () => {
     const user = await load();
     if (!user) throw new UserError(SESSION_ENDED);
-    return work(user);
+    try {
+      return await work(user);
+    } finally {
+      noteWriteBy(user.id);
+    }
   });
 
 export async function runAction<T>(work: Work<T>): Promise<ActionResult<T>> {

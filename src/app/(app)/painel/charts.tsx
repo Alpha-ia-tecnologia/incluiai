@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { MONTH_NAMES } from "@/lib/dates";
 import type { MonthState } from "@/lib/dashboard";
-import type { TrendGroupKey } from "@/lib/panel-overview";
+import { squareUnit, squaresOf, type TrendGroupKey } from "@/lib/panel-overview";
 import { PARTICIPATION, SUPPORT_LEVELS } from "@/lib/scale";
 import { reachedGoal } from "@/lib/support-steps";
 import { trendLabel, type SupportTrend } from "@/lib/support-trend";
@@ -81,10 +81,12 @@ function EdgeLabel({ up, children }: { up: boolean; children: string }) {
  * do apoio da aula mais recente (mais alto, mais autonomia; preenchimento pela
  * participação; verde na meta) e o traço da meta. Os objetivos vêm agrupados pela
  * tendência, com o mesmo selo da ficha. Com muitos objetivos, as células encolhem
- * e as colunas quebram linha dentro do grupo.
+ * e as colunas quebram linha dentro do grupo; numa rede inteira, cada quadrado vale
+ * vários (`squareUnit`), e a legenda diz quantos.
  */
 export function TrendSteps({ groups, sentence }: { groups: ReadonlyArray<TrendStepGroup>; sentence: string }) {
   const items = groups.flatMap((group) => group.items);
+  const unit = squareUnit(items.length);
   const mini = items.length > 48;
   const [cell, gap] = mini ? [8, 2] : [14, 3];
   const pitch = cell + gap;
@@ -103,7 +105,7 @@ export function TrendSteps({ groups, sentence }: { groups: ReadonlyArray<TrendSt
                 <span className="text-sm font-semibold tabular-nums text-ink">{group.items.length}</span>
               </span>
               <span className="flex flex-wrap" style={{ columnGap: gap, rowGap: 10 }}>
-                {[...group.items].sort(byLevel).map((item) => (
+                {squaresOf([...group.items].sort(byLevel), unit).map((item) => (
                   <span key={item.key} className="relative flex flex-col" style={{ gap, width: cell }}>
                     {item.target !== null ? <span className="absolute -inset-x-0.5 border-t-[1.5px] border-dashed border-ink-soft" style={{ top: item.target * pitch + cell / 2 - 0.75 }} /> : null}
                     {LEVELS.map((level) => (
@@ -122,6 +124,7 @@ export function TrendSteps({ groups, sentence }: { groups: ReadonlyArray<TrendSt
         <EdgeLabel up={false}>mais apoio</EdgeLabel>
       </div>
       <ul aria-hidden className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-soft">
+        {unit > 1 ? <li className="font-medium text-ink">1 quadrado = {unit} objetivos</li> : null}
         {legend.map(([key, label]) => kinds.has(key) ? (
           <li key={key} className="inline-flex items-center gap-1.5"><span className="size-2.5"><StepSquare participation={key} reached={false} size="mini" /></span>{label}</li>
         ) : null)}
@@ -132,13 +135,14 @@ export function TrendSteps({ groups, sentence }: { groups: ReadonlyArray<TrendSt
       <div className="sr-only">
         <table>
           <caption>Objetivos por tendência</caption>
-          <thead><tr><th scope="col">Tendência</th><th scope="col">Apoio na aula mais recente</th><th scope="col">Meta</th></tr></thead>
+          <thead><tr><th scope="col">Tendência</th><th scope="col">Apoio na aula mais recente</th><th scope="col">Meta</th><th scope="col">Objetivos</th></tr></thead>
           <tbody>
-            {groups.flatMap((group) => [...group.items].sort(byLevel).map((item) => (
-              <tr key={item.key}>
+            {groups.flatMap((group) => [...Map.groupBy([...group.items].sort(byLevel), (item) => `${item.level}|${item.target}`).values()].map((same) => (
+              <tr key={`${group.key}|${same[0].level}|${same[0].target}`}>
                 <td>{trendLabel(group.reading)}</td>
-                <td>{item.level === null ? "Sem registro" : SUPPORT_LEVELS[item.level].label}</td>
-                <td>{item.target === null ? "—" : SUPPORT_LEVELS[item.target].label}</td>
+                <td>{same[0].level === null ? "Sem registro" : SUPPORT_LEVELS[same[0].level].label}</td>
+                <td>{same[0].target === null ? "—" : SUPPORT_LEVELS[same[0].target].label}</td>
+                <td>{same.length}</td>
               </tr>
             )))}
           </tbody>

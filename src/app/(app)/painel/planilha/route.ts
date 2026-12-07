@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
-import { PERIODS, loadDashboard, parsePeriod } from "@/lib/dashboard";
+import { PERIODS, parsePeriod } from "@/lib/dashboard";
+import { savedDashboard } from "@/lib/dashboard-cache";
 import { brDay, formatDateNumeric, formatDateTime } from "@/lib/dates";
 import { PANEL_VIEWS, SCORE_CELLS, parseView } from "@/lib/panel-overview";
 import { panelTables, whereTable } from "@/lib/panel-tables";
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
   if (!user) return new Response("Entre na plataforma para baixar a planilha.", { status: 401 });
   if (!can(user.role, "pedagogical")) return new Response("Seu perfil não tem acesso ao Painel.", { status: 403 });
   const params = new URL(request.url).searchParams;
-  const data = await loadDashboard(user, { period: parsePeriod(params.get("periodo")), school: params.get("escola") ?? undefined });
+  const data = await savedDashboard(user, { period: parsePeriod(params.get("periodo")), school: params.get("escola") ?? undefined });
   const view = parseView(params.get("vista"), { network: data.scope.network, management: can(user.role, "management") });
   const bySchool = data.scope.network && !data.scope.schoolId;
   if (view !== "geral") {

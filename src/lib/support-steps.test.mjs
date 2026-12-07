@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STEPS_LIMIT, focusObjective, goalNote, reachedGoal, stepsByObjective, stepsFor, stepsFrom, stepsSentence, visibleLessons } from "./support-steps.ts";
+import { STEPS_LIMIT, focusObjective, goalNote, miniSteps, reachedGoal, stepsByObjective, stepsFor, stepsFrom, stepsSentence, visibleLessons } from "./support-steps.ts";
 
 const at = (day) => new Date(`2026-10-${String(day).padStart(2, "0")}T12:00:00-03:00`);
 const entry = (day, supportLevel, participation = "total", objectiveId = "a") => ({ id: `e${day}`, date: at(day), supportLevel, participation, objectiveId });
@@ -74,4 +74,22 @@ test("o apoio de uma aula diante da meta: na meta, a meta por extenso, ou nada s
   // Família: "objetivo" no lugar de "meta", como nos degraus.
   assert.equal(goalNote(3, 1, "familia"), "objetivo: Supervisão");
   assert.equal(goalNote(1, 1, "familia"), "no objetivo");
+});
+
+test("degraus pequenos: um desenho só por cor, com as aulas fora e na meta", () => {
+  const lesson = (level, participation = "total") => ({ level, participation });
+  const drawn = miniSteps([lesson(3), lesson(1)], 1);
+  // Cada quadrado começa na coluna da aula (10 px por coluna) e na altura do nível.
+  assert.match(drawn.ink, /^M2 30h4/);
+  assert.match(drawn.goal, /^M12 10h4/);
+  assert.equal(drawn.hollow, "");
+
+  // Em parte: meio quadrado vazado; recusou: só o contorno. O fundo deles esconde a linha da meta.
+  const partial = miniSteps([lesson(2, "parcial")], null);
+  const refused = miniSteps([lesson(2, "recusou")], null);
+  assert.equal(partial.goal, "");
+  assert.ok(partial.ink.endsWith("M1.5 21.5v2.5h5v-2.5z"));
+  assert.ok(refused.ink.endsWith("M1.5 21.5v5h5v-5z"));
+  assert.ok(partial.hollow && refused.hollow);
+  assert.deepEqual(miniSteps([], 2), { ink: "", goal: "", hollow: "" });
 });
