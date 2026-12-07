@@ -462,10 +462,10 @@ if (!ONLY_WAIT) {
     }
     await page.goto(`${BASE}/familia/${childId}`, { waitUntil: "networkidle2" });
     const portal = await page.evaluate(() => ({
-      home: document.body.innerText.includes("Atividades para fazer em casa"),
-      empty: ["#relatorios", "#materiais"].filter((section) => document.querySelector(section) && !document.querySelector(`${section} a[href]`)),
+      home: Boolean(document.querySelector("#contar")),
+      empty: [["#relatorios", "a[href]"], ["#materiais", "a[href]"], ["#casa", "li"]].filter(([section, item]) => document.querySelector(section) && !document.querySelector(`${section} ${item}`)),
     }));
-    check("família: portal sem seções vazias (materiais e relatórios)", portal.home && portal.empty.length === 0, JSON.stringify(portal));
+    check("família: portal sem seções vazias (casa, materiais e relatórios)", portal.home && portal.empty.length === 0, JSON.stringify(portal));
     await ctx.close();
 
     const therapist = await newSession();
@@ -3955,9 +3955,10 @@ if (!ONLY_WAIT) {
     const first = await page.evaluate(() => {
       const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const [a, b] = [...document.querySelectorAll("#contar fieldset label")].map((label) => label.getBoundingClientRect());
-      return { hero: box(".page-hero")?.height ?? 0, news: box("#noticia")?.bottom ?? null, bar: box('nav[aria-label="Navegação no celular"]')?.top ?? null, steps: Boolean(document.querySelector("#noticia [data-support-steps]")), columns: Boolean(a && b && Math.abs(a.top - b.top) < 2 && b.left > a.right), empty: ["#plano", "#casa", "#semana"].filter((id) => document.querySelector(id) && !document.querySelector(`${id} li`)) };
+      return { hero: box(".page-hero")?.height ?? 0, news: box("#noticia")?.bottom ?? null, bar: box('nav[aria-label="Navegação no celular"]')?.top ?? null, goal: document.querySelectorAll("#noticia p").length > 1, steps: Boolean(document.querySelector("#noticia [data-support-steps]")), columns: Boolean(a && b && Math.abs(a.top - b.top) < 2 && b.left > a.right), empty: ["#plano", "#casa", "#semana"].filter((id) => document.querySelector(id) && !document.querySelector(`${id} li`)) };
     });
-    check("família no celular: o topo é baixo e a última notícia, com os degraus, cabe na primeira tela", first.hero > 0 && first.hero <= 160 && first.news !== null && first.news < first.bar && first.steps, JSON.stringify(first));
+    // A conquista não é de um objetivo só: vem sem degraus.
+    check("família no celular: o topo é baixo e a última notícia, com os degraus, cabe na primeira tela", first.hero > 0 && first.hero <= 160 && first.news !== null && first.news < first.bar && first.steps === first.goal, JSON.stringify(first));
     check("família no celular: as opções da semana ficam em duas colunas, e nenhuma seção vazia aparece", first.columns && first.empty.length === 0, JSON.stringify(first));
     await page.$eval(".page-hero details summary", (summary) => summary.click());
     const menu = await page.evaluate(() => {
@@ -4380,7 +4381,7 @@ if (!ONLY_WAIT) {
 
     await family.page.goto(`${BASE}/familia/${childId}/privacidade`, { waitUntil: "networkidle2" });
     const history = await family.page.evaluate(() => { document.querySelectorAll("details").forEach((d) => { d.open = true; }); return document.body.innerText; });
-    check("carteirinha: a leitura do QR entra no histórico da família", history.includes("visualizou · Código QR da carteirinha") && history.includes("enviou · Foto da carteirinha"));
+    check("carteirinha: a leitura do QR entra no histórico da família", /visualizou · [^\n]*Código QR da carteirinha/.test(history) && /enviou · [^\n]*Foto da carteirinha/.test(history), history.slice(history.indexOf("Quem acessou"), history.indexOf("Quem acessou") + 600));
     await clickByText(family.page, "Retirar a autorização: Carteirinha digital");
     await until(family.page, () => !document.querySelector("#carteirinha"), { timeout: 15000 });
     check("carteirinha: retirar a autorização apaga a carteirinha", !(await family.page.$("#carteirinha")) && (await aee.page.evaluate(async (src) => (await fetch(src)).status, photoPath)) === 404);
