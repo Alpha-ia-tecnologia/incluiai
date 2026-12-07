@@ -42,12 +42,13 @@ export type EnrollmentKind = "transferencia" | "ano" | "saida" | "retorno";
 // EJA e multisseriada não têm um "próximo ano" que dê para supor.
 const LADDER = GRADE_YEAR_OPTIONS.filter((grade) => !GRADES_BY_STAGE.eja.includes(grade));
 
+export const stageOfGrade = (gradeYear: string): string | undefined => Object.entries(GRADES_BY_STAGE).find(([, grades]) => grades.includes(gradeYear))?.[0];
+
 export function nextGrade(gradeYear: string): { gradeYear: string; stage: string } | null {
   const position = LADDER.indexOf(gradeYear.trim());
   const next = position >= 0 ? LADDER[position + 1] : undefined;
   if (!next) return null;
-  const stage = Object.entries(GRADES_BY_STAGE).find(([, grades]) => grades.includes(next))![0];
-  return { gradeYear: next, stage };
+  return { gradeYear: next, stage: stageOfGrade(next)! };
 }
 
 export const YEAR_TURN_CHOICES = ["avanca", "continua", "concluiu", "depois"] as const;

@@ -13,6 +13,7 @@ import { CensusUploadForm, InepForm } from "@/components/census/census-forms";
 import { HowToRead, Steps } from "@/components/explain";
 import { FederalGuidance } from "@/components/federal-guidance";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
+import { plural } from "@/lib/format";
 import { readCensusApplied, type SearchParams } from "@/lib/search-params";
 import { BackLink } from "@/components/back-link";
 import { redirectToLogin } from "@/lib/login-redirect";
@@ -175,7 +176,7 @@ export default async function CensusSchoolPage({ params, searchParams }: { param
                 <li key={item.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-muted/60 px-4 py-2.5">
                   <span className="font-medium">{brMoment(item.createdAt)}</span> · {item.createdByName}
                   <Badge tone={item.status === "aplicada" ? "good" : item.status === "previa" ? "info" : "neutral"}>{IMPORT_STATUS[item.status] ?? item.status}</Badge>
-                  {item.summary ? <span className="text-ink-soft">{item.summary.created} cadastrados, {item.summary.updated} atualizados</span> : null}
+                  {item.summary ? <span className="text-ink-soft">{item.summary.created} cadastrados, {item.summary.updated} atualizados{item.summary.classes ? `, ${plural(item.summary.classes, "turma nova", "turmas novas")}` : ""}</span> : null}
                 </li>
               ))}
             </ul>

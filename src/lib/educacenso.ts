@@ -127,6 +127,8 @@ function toIsoDate(brazilian: string): string {
 }
 
 const PARTICLES = new Set(["da", "de", "do", "das", "dos", "e"]);
+export const UNNAMED_CLASS = "Turma sem nome";
+
 export function titleCase(name: string): string {
   return name.toLowerCase().replace(/\s+/g, " ").trim().split(" ").map((word, index) => (index > 0 && PARTICLES.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(" ");
 }
@@ -168,7 +170,7 @@ function parseClass(fields: string[], edition: Edition): CensusClass | null {
   // Classe especial não é classe comum: não confirma a dupla matrícula.
   const common = isCurricular && !flag(fields, edLayout.specialClass);
   return {
-    systemCode, inepCode, name: name || "Turma sem nome", isAee,
+    systemCode, inepCode, name: name || UNNAMED_CLASS, isAee,
     isRegular: common && presential, isRemoteRegular: common && !presential, isComplementary,
     stageGroup: isCurricular ? field(fields, edLayout.stageGroup) : "",
     schedule: Array.from({ length: 7 }, (_, day) => parseInterval(field(fields, layout.scheduleStart + day))),

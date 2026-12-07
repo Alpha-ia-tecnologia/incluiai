@@ -14,6 +14,8 @@ import { censusReference, type CensusReferenceRecord } from "./federal-guidance"
 import { UserError } from "./user-error";
 import { DAY_MS, calendarDay, dayFromInput } from "./dates";
 import { invalidateStudent } from "./invalidate";
+import { censusClasses, classOf, missingClasses, type ClassFromCensus } from "./census-classes";
+import { TO_FILL, stageOfGrade } from "./enrollment";
 
 export type CensusAccess = { network: boolean; schoolId: string | null; canImport: boolean; canConfigure: boolean };
 
@@ -36,7 +38,7 @@ function requireCensusAccess(user: SessionUser): CensusAccess {
   return access;
 }
 
-export type ImportStats = ParseStats & { persons: number; special: number; edition: number };
+export type ImportStats = ParseStats & { persons: number; special: number; edition: number; classes?: ClassFromCensus[] };
 
 // Sistemas de gestão costumam gravar o arquivo em Windows-1252: sem UTF-8 válido, relê assim.
 export async function analyzeCensusFile(user: SessionUser, schoolId: string, content: string): Promise<string> {
@@ -54,7 +56,7 @@ export async function analyzeCensusFile(user: SessionUser, schoolId: string, con
   if (other) throw new UserError(`O código INEP ${parsed.school.code} do arquivo já está ligado a ${other.name}.`, "conflict");
   const special = specialEdPersons(parsed);
   const students = await schoolStudents(schoolId);
-  const stats: ImportStats = { ...parsed.stats, persons: parsed.persons.length, special: special.length, edition: parsed.edition };
+  const stats: ImportStats = { ...parsed.stats, persons: parsed.persons.length, special: special.length, edition: parsed.edition, classes: censusClasses(parsed.classes) };
   await prisma.censusImport.updateMany({ where: { schoolId, status: "previa" }, data: { status: "descartada", persons: "[]", regularOnly: "[]" } });
   const created = await prisma.censusImport.create({
     data: {
@@ -83,7 +85,9 @@ export async function loadImport(user: SessionUser, importId: string) {
   const students = await schoolStudents(censusImport.schoolId);
   const plan: SyncPlan | null = censusImport.status === "previa" ? buildSyncPlan(persons, students, { now: new Date(), decisions, elsewhere: await elsewhereCheck(censusImport.schoolId) }) : null;
   const schoolNote = schoolFundebNote({ dependency: "", privateCategory: "", municipalPartnership: false, ...parseJson<Partial<SchoolInfo>>(censusImport.schoolInfo, {}) });
-  return { censusImport, persons, decisions, students, plan, schoolNote, stats: parseJson<ImportStats | null>(censusImport.stats, null) };
+  const stats = parseJson<ImportStats | null>(censusImport.stats, null);
+  const current = await prisma.schoolClass.findMany({ where: { schoolId: censusImport.schoolId }, select: { name: true } });
+  return { censusImport, persons, decisions, students, plan, schoolNote, stats, newClasses: missingClasses(stats?.classes ?? [], current) };
 }
 
 export async function saveDecision(user: SessionUser, importId: string, decision: ReviewDecision): Promise<void> {
@@ -120,7 +124,7 @@ export const censusMetaOf = (value: string | null) => parseJson<CensusMeta | nul
 
 export const maskCpf = (cpf: string) => (cpf.length === 11 ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : cpf);
 
-export type ImportSummary = { created: number; updated: number; unchanged: number; ignored: number; missing: number };
+export type ImportSummary = { created: number; updated: number; unchanged: number; ignored: number; missing: number; classes?: number };
 
 export async function schoolImports(schoolId: string) {
   const prisma = await db();
@@ -132,7 +136,7 @@ export async function applyImport(user: SessionUser, importId: string): Promise<
   const prisma = await db();
   const loaded = await loadImport(user, importId);
   if (!loaded?.plan) throw new UserError("Esta prévia não está mais aberta.", "conflict");
-  const { censusImport, persons, plan } = loaded;
+  const { censusImport, persons, plan, stats, newClasses } = loaded;
   if (plan.totals.review) throw new UserError(`Resolva ${plan.totals.review === 1 ? "a revisão" : `as ${plan.totals.review} revisões`} antes de aplicar.`);
   const now = new Date();
   const byKey = new Map(persons.map((person) => [person.key, person]));
@@ -141,15 +145,18 @@ export async function applyImport(user: SessionUser, importId: string): Promise<
   let updated = 0;
   await prisma.$transaction(async (tx) => {
     await tx.school.update({ where: { id: censusImport.schoolId }, data: { inepCode: censusImport.fileSchoolCode } });
+    if (newClasses.length) await tx.schoolClass.createMany({ data: newClasses.map(({ name, gradeYear, shift }) => ({ schoolId: censusImport.schoolId, name, gradeYear, shift: shift ?? TO_FILL })) });
     for (const item of plan.items) {
       const person = byKey.get(item.key);
       if (!person) continue;
       if (item.action === "create" && item.create) {
         const data = item.create;
+        const schoolClass = classOf(stats?.classes ?? [], data.className);
         await tx.student.create({
           data: newStudentData(user, {
-            name: data.name, birthDate: data.birthDate, stage: data.stage, gradeYear: "A informar", className: data.className, shift: "A informar",
-            schoolId: censusImport.schoolId, guardianName: "A informar", inepId: data.inepId, cpf: data.cpf, census: meta(person),
+            name: data.name, birthDate: data.birthDate, className: data.className, guardianName: TO_FILL,
+            stage: (schoolClass?.gradeYear && stageOfGrade(schoolClass.gradeYear)) || data.stage, gradeYear: schoolClass?.gradeYear ?? TO_FILL, shift: schoolClass?.shift ?? TO_FILL,
+            schoolId: censusImport.schoolId, inepId: data.inepId, cpf: data.cpf, census: meta(person),
           }, "censo"),
         });
         created += 1;
@@ -173,7 +180,7 @@ export async function applyImport(user: SessionUser, importId: string): Promise<
     await tx.censusSnapshot.upsert({ where: { schoolId: censusImport.schoolId }, create: { schoolId: censusImport.schoolId, ...snapshot }, update: snapshot });
     await tx.censusImport.update({
       where: { id: importId },
-      data: { status: "aplicada", appliedAt: now, persons: "[]", regularOnly: "[]", result: JSON.stringify({ created, updated, unchanged: plan.totals.unchanged, ignored: plan.totals.ignored, missing: plan.totals.missing } satisfies ImportSummary) },
+      data: { status: "aplicada", appliedAt: now, persons: "[]", regularOnly: "[]", result: JSON.stringify({ created, updated, unchanged: plan.totals.unchanged, ignored: plan.totals.ignored, missing: plan.totals.missing, classes: newClasses.length } satisfies ImportSummary) },
     });
   }, { timeout: 30_000 });
   return { schoolId: censusImport.schoolId, created, updated };

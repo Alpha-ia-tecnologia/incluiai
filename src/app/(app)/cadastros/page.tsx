@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { recordJourneyMark } from "@/lib/user-journey";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -14,8 +15,8 @@ import { ACTION_ICONS, AREA_ICONS } from "@/components/icons";
 import { plural } from "@/lib/format";
 import { ChoiceField } from "@/components/choice-field";
 import { CLASS_NAME_OPTIONS, GRADE_YEAR_OPTIONS, REGION_OPTIONS } from "@/lib/form-options";
-import { CalendarCheck, MapPin, Save, School as SchoolIcon, Users } from "lucide-react";
-import { buttonCls, inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
+import { CalendarCheck, ListChecks, MapPin, Save, School as SchoolIcon, Users } from "lucide-react";
+import { buttonCls, inputCls, labelCls, linkCls, BUTTON_CLS } from "@/components/form-styles";
 import { redirectToLogin } from "@/lib/login-redirect";
 
 const shiftOptions = Object.entries(SHIFTS).map(([value, label]) => ({ value, label }));
@@ -52,6 +53,7 @@ export default async function RegistriesPage() {
         lede={schools.length ? [plural(schools.length, "escola", "escolas"), plural(classCount, "turma", "turmas"), plural(studentCount, "estudante", "estudantes")].join(" · ") : undefined}
         actions={
           <>
+            <ButtonLink href="/cadastros/implantacao" variant="quiet" icon={ListChecks}>Implantação</ButtonLink>
             {can(user.role, "editRecord") ? <ButtonLink href="/cadastros/virada" variant="quiet" icon={CalendarCheck}>Virada do ano</ButtonLink> : null}
             <a href="#nova-turma" className={buttonCls(ownSchool ? "primary" : "quiet")}><ACTION_ICONS.criar size={16} aria-hidden /> Nova turma</a>
             {ownSchool ? null : <a href="#nova-escola" className={buttonCls("primary")}><NewSchoolIcon size={16} aria-hidden /> Nova escola</a>}
@@ -110,6 +112,7 @@ export default async function RegistriesPage() {
               <ChoiceField name="region" label="Região / território *" options={regionOptions} required otherPlaceholder="Ex.: Distrito Industrial" />
             </div>
             <div className={footerCls}>
+              <Link href="/cadastros/importar" className={`mr-auto inline-flex min-h-11 items-center text-sm ${linkCls}`}>Muitas escolas? Importe a planilha</Link>
               <PendingButton className={BUTTON_CLS.primary} pendingText="Salvando a escola…"><Save size={16} aria-hidden /> Salvar escola</PendingButton>
             </div>
           </ActionForm>

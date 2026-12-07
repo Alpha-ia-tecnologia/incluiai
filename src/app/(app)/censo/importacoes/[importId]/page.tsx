@@ -5,7 +5,7 @@ import { BookmarkCheck, FileX2, Link2, ShieldCheck, Trash2, TriangleAlert, Undo2
 import { getCurrentUser } from "@/lib/auth";
 import { loadImport, maskCpf } from "@/lib/census";
 import { brMoment, type FieldDiff, type PlanItem } from "@/lib/census-core";
-import { STAGES } from "@/lib/scale";
+import { SHIFTS, STAGES } from "@/lib/scale";
 import { isoToBr } from "@/lib/dates";
 import { STAGE_GROUPS } from "@/lib/educacenso";
 import { applyCensusImport, decideCensusPerson, discardCensusImport, undoCensusDecision } from "@/actions/census";
@@ -38,7 +38,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
   const { importId } = await params;
   const loaded = await loadImport(user, importId);
   if (!loaded) notFound();
-  const { censusImport, plan, stats, schoolNote } = loaded;
+  const { censusImport, plan, stats, schoolNote, newClasses } = loaded;
   const back = <BackLink href={`/censo/escolas/${censusImport.schoolId}`}>{censusImport.school.name}</BackLink>;
   if (!plan) {
     return (
@@ -83,7 +83,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
         {by("create").length ? (
           <section aria-labelledby="previa-cadastrar" className="grid min-w-0 gap-3">
             <h2 id="previa-cadastrar" className="text-base font-medium text-ink">Cadastrar ({by("create").length})</h2>
-            <p className="text-sm text-ink-soft">Etapa estimada pela idade. Ano, turno e responsável ficam &ldquo;A informar&rdquo;; complete em Estudantes › Cadastros a completar.</p>
+            <p className="text-sm text-ink-soft">O ano e o turno vêm da turma do arquivo; sem eles, a etapa é estimada pela idade. O que faltar, complete em Estudantes › Cadastros a completar.</p>
             <ul className="grid min-w-0 gap-3">
               {by("create").map((item) => (
                 <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-paper-raised p-4">
@@ -93,6 +93,15 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
                   {item.decision ? <div className="mt-2"><Undo importId={importId} personKey={item.key} /></div> : null}
                 </li>
               ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {newClasses.length ? (
+          <section aria-labelledby="previa-turmas" className="grid min-w-0 gap-3">
+            <h2 id="previa-turmas" className="text-base font-medium text-ink">Turmas novas ({newClasses.length})</h2>
+            <ul className="flex flex-wrap gap-2">
+              {newClasses.map((item) => <li key={item.name} className="rounded-full bg-surface-muted px-3 py-1 text-sm text-ink">{[item.name, item.gradeYear, item.shift ? SHIFTS[item.shift] : "turno a informar"].filter(Boolean).join(" · ")}</li>)}
             </ul>
           </section>
         ) : null}
@@ -153,7 +162,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
             label="O que acontece ao aplicar"
             className="mb-3"
             items={[
-              { icon: UserPlus, label: "Cadastra e atualiza estudantes" },
+              { icon: UserPlus, label: newClasses.length ? "Cadastra turmas e estudantes" : "Cadastra e atualiza estudantes" },
               { icon: Link2, label: "Liga o INEP à escola" },
               { icon: BookmarkCheck, label: "Vira referência das verificações" },
             ]}

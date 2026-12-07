@@ -3226,7 +3226,7 @@ if (!ONLY_WAIT) {
     const file = censusFile({
       school: { code: "21000001", name: SCHOOL_IN_FILE },
       classes: [
-        { code: "T2B", name: "2 ANO B", kind: "curricular", stage: "302", days: Object.fromEntries([1, 2, 3, 4, 5].map((day) => [day, "07:00-11:00"])) },
+        { code: "T2B", name: "TURMA GIRASSOL", kind: "curricular", stage: "302", days: Object.fromEntries([1, 2, 3, 4, 5].map((day) => [day, "07:00-11:00"])) },
         { code: "SRM", name: "SALA DE RECURSOS MULTIFUNCIONAIS", kind: "aee", days: { 1: "13:00-15:00" } },
         { code: "SRM2", name: "AEE MANHA", kind: "aee", days: { 2: "08:00-09:00" } },
       ],
@@ -3261,6 +3261,7 @@ if (!ONLY_WAIT) {
     const preview = await page.evaluate(() => document.body.textContent);
     check("censo: a prévia aponta AEE sem tipo de atendimento e horário coincidente", preview.includes("Vínculo no AEE sem tipo de atendimento") && preview.includes("Horário do AEE coincide com o da classe comum"));
     check("censo: Dante conciliado pelo nome e nascimento (ou pelo ID INEP já gravado)", new RegExp(`${DANTE}[\\s\\S]*(ID INEP: de vazio para 210000000001|Sem mudança)`).test(body) || body.includes("Sem mudança no cadastro"));
+    check("censo: a prévia traz a turma nova, com o turno do horário", /Turmas novas \(1\)[\s\S]{0,40}TURMA GIRASSOL · Manhã/.test(body));
     check("censo: a aluna de outra escola da rede pede revisão", body.includes(inFile(DEMO_STUDENTS.livia).name) && body.includes("outra escola da rede"));
     check("censo: aplicar fica bloqueado com revisão pendente", await page.evaluate(() => [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Aplicar e guardar"))?.disabled === true));
     await page.evaluate(() => { document.querySelector('input[name="decision"][value="ignore"]').checked = true; });
@@ -3345,7 +3346,7 @@ if (!ONLY_WAIT) {
     unlinkSync(filePath);
   });
   // O widget vem do jsDelivr.
-  // Depois do Censo: "Aluna Nova do Censo" entrou sem ano, turno nem responsável.
+  // Depois do Censo: "Aluna Nova do Censo" entrou com o turno da turma, sem ano nem responsável.
   await section("cadastro vivo: completar, editar, encerrar, virar o ano e transferir", async () => {
     const NEW_STUDENT = "Aluna Nova do Censo";
     const { ctx, page, errors } = await newSession();
@@ -3360,14 +3361,13 @@ if (!ONLY_WAIT) {
       const item = [...document.querySelectorAll("[data-a-completar]")].find((li) => li.textContent.includes(name));
       return item ? { id: item.dataset.aCompletar, text: item.innerText, fields: [...item.querySelectorAll("input, select")].map((field) => field.name.split("-")[0]) } : null;
     }, NEW_STUDENT);
-    check("cadastro: a linha diz o que falta e só pede isso", Boolean(row) && row.text.includes("Falta ano, turno e responsável") && row.fields.join(",") === "gradeYear,shift,guardianName,guardianPhone", JSON.stringify(row));
+    check("cadastro: a linha diz o que falta e só pede isso", Boolean(row) && row.text.includes("Falta ano e responsável") && row.fields.join(",") === "gradeYear,guardianName,guardianPhone", JSON.stringify(row));
     const id = row.id;
     await page.select(`[id="gradeYear-${id}"]`, "2º ano");
-    await page.type(`[id="guardianName-${id}"]`, "Rita de Souza");
     await clickByText(page, "Salvar tudo");
     await until(page, () => /cadastros? salvos?/.test(document.body.innerText), { timeout: 15000 });
-    check("cadastro: dá para salvar só o que se sabe; o resto continua na fila", await page.evaluate((key) => document.querySelector(`[data-a-completar="${key}"]`)?.innerText.includes("Falta turno"), id));
-    await page.select(`[id="shift-${id}"]`, "manha");
+    check("cadastro: dá para salvar só o que se sabe; o resto continua na fila", await page.evaluate((key) => document.querySelector(`[data-a-completar="${key}"]`)?.innerText.includes("Falta responsável"), id));
+    await page.type(`[id="guardianName-${id}"]`, "Rita de Souza");
     await clickByText(page, "Salvar tudo");
     await until(page, (key) => !document.querySelector(`[data-a-completar="${key}"]`), { timeout: 15000 }, id);
     check("cadastro: completo, sai da fila", !(await page.$(`[data-a-completar="${id}"]`)));
@@ -3508,6 +3508,49 @@ if (!ONLY_WAIT) {
     check("termo: sem erros de cliente", school.errors.length + network.errors.length === 0, [...school.errors, ...network.errors].join("; "));
     await school.ctx.close();
     await network.ctx.close();
+  });
+
+  await section("implantação: planilha de escolas e o que falta em cada uma", async () => {
+    const NEW_SCHOOL = "EMEF Roteiro Novo";
+    const { ctx, page, errors } = await newSession();
+    await login(page, "secretaria");
+    await page.goto(`${BASE}/cadastros`, { waitUntil: "networkidle2" });
+    check("implantação: Escolas e turmas leva ao roteiro e à planilha", Boolean(await page.$('a[href="/cadastros/implantacao"]')) && Boolean(await page.$('a[href="/cadastros/importar"]')));
+    const sheet = join(mkdtempSync(join(tmpdir(), "escolas-")), "escolas.csv");
+    writeFileSync(sheet, `nome;regiao;inep\n${DEMO_SCHOOL};Sede;\n${NEW_SCHOOL};Zona rural;21999999\nEMEF Sem Região;;\n`);
+    await page.goto(`${BASE}/cadastros/importar`, { waitUntil: "networkidle2" });
+    check("implantação: o modelo de escolas baixa em CSV", await page.evaluate(async () => { const response = await fetch("/cadastros/importar/modelo"); return response.headers.get("content-type").startsWith("text/csv") && (await response.text()).includes("nome;regiao;inep"); }));
+    await (await page.$('input[type="file"]')).uploadFile(sheet);
+    await clickByText(page, "Conferir a planilha");
+    await until(page, () => document.body.innerText.includes("Nada foi gravado ainda"), { timeout: 20000 });
+    let text = await textOf(page);
+    check("implantação: a conferência separa a nova, a que já existe e a com problema", text.includes("1 escola para importar, 1 que já está na plataforma e 1 com problema") && text.includes("região em branco") && text.includes(`${NEW_SCHOOL} · Zona rural · INEP 21999999`), text.slice(0, 600));
+    await clickByText(page, "Importar 1 escola");
+    await until(page, () => document.body.innerText.includes("1 escola importada"), { timeout: 20000 });
+    await page.goto(`${BASE}/cadastros/implantacao`, { waitUntil: "networkidle2" });
+    const school = await page.evaluate((name) => {
+      const item = [...document.querySelectorAll("[data-escola]")].find((row) => row.textContent.includes(name));
+      return item && { summary: item.querySelector("summary").textContent, steps: [...item.querySelectorAll("[data-passo]")].map((step) => [step.dataset.passo, step.querySelector("a")?.getAttribute("href") ?? null]) };
+    }, NEW_SCHOOL);
+    check("implantação: a escola nova aparece com 0 de 7 e o próximo passo", Boolean(school) && school.summary.includes("0 de 7") && school.summary.includes("Próximo: Conta da gestão ou da coordenação"), JSON.stringify(school));
+    check("implantação: na rede, Censo, famílias e autorizações ficam com a escola", school?.steps.filter(([, href]) => !href).map(([key]) => key).join() === "censo,familias,autorizacoes", JSON.stringify(school?.steps));
+    check("implantação: a rede vê quantas prontas, em andamento e paradas", /Escolas prontas[\s\S]*Em andamento[\s\S]*Ainda não começaram/.test(await textOf(page)));
+    check("implantação: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+
+    const own = await newSession();
+    await login(own.page, "coordenacao");
+    await own.page.goto(`${BASE}/cadastros/implantacao`, { waitUntil: "networkidle2" });
+    text = await textOf(own.page);
+    check("implantação: a coordenação vê só a própria escola, com o Censo já aplicado", text.includes(DEMO_SCHOOL) && !text.includes(NEW_SCHOOL) && /Arquivo do Censo\s*Aplicado em/.test(text), text.slice(0, 500));
+    await own.page.goto(`${BASE}/cadastros/importar`, { waitUntil: "networkidle2" });
+    check("implantação: importar escolas é só da Secretaria", new URL(own.page.url()).pathname === "/cadastros");
+    await own.ctx.close();
+    const teacher = await newSession();
+    await login(teacher.page, "professor_sala");
+    await teacher.page.goto(`${BASE}/cadastros/implantacao`, { waitUntil: "networkidle2" });
+    check("implantação: o professor não abre", new URL(teacher.page.url()).pathname === "/");
+    await teacher.ctx.close();
   });
 
   await section("vlibras", async () => {

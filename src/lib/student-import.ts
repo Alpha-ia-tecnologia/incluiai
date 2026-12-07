@@ -1,3 +1,4 @@
+import { parseCsv } from "./csv.ts";
 import { UPLOAD_LIMIT_BYTES } from "./uploads.ts";
 import { dateOf, normalize, readStudentRecord, type StudentFields, type StudentRecord } from "./student-record.ts";
 import { nameBirthKey } from "./student-identity.ts";
@@ -31,31 +32,6 @@ export const COLUMN_LABELS: Record<SheetField, string> = {
   name: "nome", birthDate: "nascimento", stage: "etapa", gradeYear: "ano", className: "turma", shift: "turno",
   guardianName: "responsavel", guardianPhone: "telefone", aeeFrequency: "frequencia_aee", supportProfessional: "profissional_de_apoio",
 };
-
-function parseCsv(text: string): string[][] {
-  const clean = text.replace(/^﻿/, "");
-  const firstLine = clean.split(/\r?\n/, 1)[0] ?? "";
-  const separator = [";", ",", "\t"].map((item) => ({ item, count: firstLine.split(item).length })).sort((a, b) => b.count - a.count)[0].item;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  for (let index = 0; index < clean.length; index++) {
-    const char = clean[index];
-    if (quoted) {
-      if (char === '"' && clean[index + 1] === '"') { field += '"'; index++; }
-      else if (char === '"') quoted = false;
-      else field += char;
-    } else if (char === '"' && !field) quoted = true;
-    else if (char === separator) { row.push(field); field = ""; }
-    else if (char === "\n" || char === "\r") {
-      if (char === "\r" && clean[index + 1] === "\n") index++;
-      row.push(field); rows.push(row); row = []; field = "";
-    } else field += char;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  return rows.filter((cells) => cells.some((cell) => cell.trim()));
-}
 
 const YES = new Set(["sim", "s", "x", "1", "true", "yes"]);
 const NO = new Set(["", "nao", "n", "0", "false", "no"]);

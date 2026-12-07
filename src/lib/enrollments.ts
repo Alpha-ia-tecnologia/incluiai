@@ -3,8 +3,7 @@ import { db } from "./prisma";
 import type { SessionUser } from "./auth";
 import { AUDIT_ACTION, auditEntry } from "./audit";
 import { calendarDay, dayFromInput, brDay } from "./dates";
-import { EXIT_REASONS, TO_FILL, exitReason, incompleteWhere, isToFill, missingFields, nextGrade, type EnrollmentKind, type YearTurnChoice, type YearTurnCounts } from "./enrollment";
-import { GRADES_BY_STAGE } from "./form-options";
+import { EXIT_REASONS, TO_FILL, exitReason, incompleteWhere, isToFill, missingFields, nextGrade, stageOfGrade, type EnrollmentKind, type YearTurnChoice, type YearTurnCounts } from "./enrollment";
 import { invalidateStudent } from "./invalidate";
 import { notifySchool } from "./notifications";
 import { canManageEnrollment, canWorkWithStudent, studentScopeWhere } from "./policy";
@@ -25,7 +24,6 @@ async function studentFor(user: SessionUser, studentId: string, { managing }: { 
 const eventData = (user: SessionUser, kind: EnrollmentKind, schoolId: string, fields: { toSchoolId?: string; reason?: string; detail?: string | null; date?: Date } = {}) =>
   ({ kind, schoolId, ...fields, authorName: user.name, authorRole: roleLabel(user.role) });
 
-const stageOfGrade = (gradeYear: string) => Object.entries(GRADES_BY_STAGE).find(([, grades]) => grades.includes(gradeYear))?.[0];
 
 const EDITED: Record<string, string> = {
   name: "nome", birthDate: "nascimento", stage: "etapa", gradeYear: "ano", className: "turma", shift: "turno", guardianName: "responsável",
