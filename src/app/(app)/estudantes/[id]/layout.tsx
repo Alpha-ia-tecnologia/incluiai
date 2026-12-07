@@ -4,9 +4,10 @@ import type { Metadata } from "next";
 import { NOT_FOUND_TITLE, titleWithin } from "@/lib/page-title";
 import { studentContext, studentForTitle } from "@/lib/page-context";
 import { ageFrom, formatDate, formatTime } from "@/lib/dates";
+import { studentHasFamilyAccount } from "@/lib/accounts";
 import { lastExit } from "@/lib/enrollments";
 import { STAGES, SHIFTS } from "@/lib/scale";
-import { can as allowed } from "@/lib/roles";
+import { assignableRoles, can as allowed } from "@/lib/roles";
 import { canManageEnrollment } from "@/lib/policy";
 import { ShieldCheck } from "lucide-react";
 import { Avatar, Badge, IconLink, StatusBadge } from "@/components/ui";
@@ -41,12 +42,14 @@ export default async function StudentLayout({
   const closed = student.status !== "ativo";
   const exit = closed && can.edit ? await lastExit(id) : null;
   const urgent = head && (head.situation.kind === "late" || head.situation.kind === "warn" || head.situation.kind === "off") ? head.situation : null;
+  const giveAccess = head !== null && !closed && canManageEnrollment(user, student) && assignableRoles(user.role).includes("familia") && !(await studentHasFamilyAccount(id));
   const more = [
     { href: `${base}/linha-do-tempo`, label: "Ver a evolução", icon: PART_ICONS.evolucao },
     allowed(user.role, "dossier") ? { href: `${base}/dossie/imprimir`, label: "Imprimir o dossiê", icon: ACTION_ICONS.imprimir } : null,
     { href: `${base}/relatorios`, label: "Relatórios", icon: PART_ICONS.relatorios },
     can.edit ? { href: `${base}/cadastro`, label: "Editar o cadastro", icon: ACTION_ICONS.editar } : null,
     canManageEnrollment(user, student) ? { href: `${base}/autorizacao`, label: "Autorizações da família", icon: ShieldCheck } : null,
+    giveAccess ? { href: `/usuarios/nova?perfil=familia&estudante=${id}`, label: "Dar acesso à família", icon: ACTION_ICONS.novaPessoa } : null,
     can.edit ? { href: `${base}/carteirinha`, label: "Carteirinha", icon: PART_ICONS.carteirinha } : null,
   ].filter((item) => item !== null);
 

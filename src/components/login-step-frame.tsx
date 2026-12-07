@@ -4,7 +4,8 @@ import { ArrowLeft, Sprout } from "lucide-react";
 import { logout } from "@/actions/auth";
 import { BUTTON_CLS } from "@/components/form-styles";
 
-export function LoginStepFrame({ badge, icon, title, lede, children }: { badge: string; icon: ReactNode; title: string; lede: string; children: ReactNode }) {
+/** `back`: o rodapé; sem ele, sair e entrar com outra conta (as etapas depois da senha). */
+export function LoginStepFrame({ badge, icon, title, lede, children, back }: { badge: string; icon: ReactNode; title: string; lede: string; children: ReactNode; back?: null }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas p-3 sm:p-6">
       <div className="w-full max-w-xl rounded-3xl bg-paper px-5 py-8 shadow-frame sm:px-10 sm:py-10">
@@ -24,9 +25,11 @@ export function LoginStepFrame({ badge, icon, title, lede, children }: { badge: 
 
         {children}
 
-        <form action={logout} className="mt-8 border-t border-line pt-5">
-          <button type="submit" className={BUTTON_CLS.quiet}><ArrowLeft size={16} aria-hidden /> Voltar e entrar com outra conta</button>
-        </form>
+        {back === null ? null : (
+          <form action={logout} className="mt-8 border-t border-line pt-5">
+            <button type="submit" className={BUTTON_CLS.quiet}><ArrowLeft size={16} aria-hidden /> Voltar e entrar com outra conta</button>
+          </form>
+        )}
       </div>
     </main>
   );

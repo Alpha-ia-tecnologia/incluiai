@@ -2172,7 +2172,7 @@ if (!ONLY_WAIT) {
       adoptionCreated?.accounts === adoptionBefore?.accounts + 1 && adoptionCreated.never === adoptionBefore.never + 1 && adoptionCreated.families === `${enteredBefore} de ${familiesBefore + 1}`,
       `${JSON.stringify(adoptionBefore)} → ${JSON.stringify(adoptionCreated)}`,
     );
-    const accountHref = await page.evaluate(() => [...document.querySelectorAll('main a[href^="/usuarios/"]')].map((link) => link.getAttribute("href")).find((href) => /^\/usuarios\/(?!nova$)[^/?#]+$/.test(href)) ?? "");
+    const accountHref = await page.evaluate(() => [...document.querySelectorAll('main a[href^="/usuarios/"]')].map((link) => link.getAttribute("href")).find((href) => /^\/usuarios\/(?!(?:nova|importar|convites)$)[^/?#]+$/.test(href)) ?? "");
 
     const family = await newSession();
     let url = await login(family.page, email, { password: temp });
@@ -3551,6 +3551,83 @@ if (!ONLY_WAIT) {
     await teacher.page.goto(`${BASE}/cadastros/implantacao`, { waitUntil: "networkidle2" });
     check("implantação: o professor não abre", new URL(teacher.page.url()).pathname === "/");
     await teacher.ctx.close();
+  });
+
+  await section("contas em lote: planilha, carta de acesso de uso único e acesso da família pela ficha", async () => {
+    const { ctx, page, errors } = await newSession();
+    await login(page, "coordenacao");
+    const FAMILY_LINK = 'a[href^="/usuarios/nova?perfil=familia"]';
+    await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
+    const raviHref = await page.evaluate((name) => [...document.querySelectorAll("main a[data-student-link]")].find((link) => link.textContent.includes(name))?.getAttribute("href"), RAVI);
+    await page.goto(`${BASE}${raviHref}`, { waitUntil: "networkidle2" });
+    const giveAccess = await page.evaluate((selector) => document.querySelector(selector)?.getAttribute("href") ?? "", FAMILY_LINK);
+    check("contas: a ficha de quem não tem família na plataforma oferece o acesso", giveAccess.endsWith(`estudante=${raviHref.split("/")[2]}`), giveAccess);
+    await page.goto(`${BASE}${giveAccess}`, { waitUntil: "networkidle2" });
+    const form = await page.evaluate(() => ({ role: document.querySelector('select[name="role"]')?.value, checked: [...document.querySelectorAll('input[name="studentIds"]:checked')].map((box) => box.value) }));
+    check("contas: o formulário abre com o perfil e o estudante marcados", form.role === "familia" && form.checked.join() === raviHref.split("/")[2], JSON.stringify(form));
+    const sheet = join(mkdtempSync(join(tmpdir(), "contas-")), "contas.csv");
+    const TEACHER = { name: "Teresa Planilha", email: "teresa.planilha@escola.exemplo.br" };
+    const RELATIVE = { name: "Rosa Carteira", email: "rosa.carteira@escola.exemplo.br" };
+    writeFileSync(sheet, `nome;email;perfil;escola;estudantes\n${TEACHER.name};${TEACHER.email};Professora do AEE;;\n${RELATIVE.name};${RELATIVE.email};Família;;${RAVI}\nOutra Pessoa;${DEMO_ACCOUNTS.professor_sala.email};apoio;;\nSem Permissão;sem@escola.exemplo.br;Secretaria de Educação;;\n`);
+    await page.goto(`${BASE}/usuarios/importar`, { waitUntil: "networkidle2" });
+    await (await page.$('input[type="file"]')).uploadFile(sheet);
+    await clickByText(page, "Conferir a planilha");
+    await until(page, () => document.body.innerText.includes("Nada foi gravado ainda"), { timeout: 20000 });
+    let text = await textOf(page);
+    check("contas: a conferência separa as novas, a que já existe e a que a escola não pode criar", text.includes("2 contas para importar, 1 que já está na plataforma e 1 com problema") && text.includes("você não cria contas de Secretaria de Educação"), text.slice(0, 700));
+    await clickByText(page, "Importar 2 contas");
+    await until(page, () => document.body.innerText.includes("2 contas criadas"), { timeout: 20000 });
+    await clickByText(page, "Gerar as cartas de acesso", "a");
+    await until(page, () => location.pathname === "/usuarios/convites" && document.querySelector('input[name="ids"]'), { timeout: 20000 });
+    const pick = (names) => page.evaluate((wanted) => {
+      const boxes = [...document.querySelectorAll('input[name="ids"]')];
+      for (const box of boxes) if (box.checked !== wanted.some((name) => box.closest("label").textContent.includes(name))) box.click();
+      return boxes.filter((box) => box.checked).length;
+    }, names);
+    check("contas: as novas já vêm marcadas para receber a carta", await page.evaluate((names) => names.every((name) => [...document.querySelectorAll('input[name="ids"]:checked')].some((box) => box.closest("label").textContent.includes(name))), [TEACHER.name, RELATIVE.name]));
+    await pick([TEACHER.name, RELATIVE.name]);
+    const letters = async () => {
+      await clickByText(page, "Gerar ");
+      await until(page, () => document.querySelector("[data-carta]"), { timeout: 20000 });
+      return page.$$eval("[data-carta]", (items) => items.map((item) => ({ text: item.innerText, qr: Boolean(item.querySelector("svg")), url: /https?:\S+\/convite\/\S+/.exec(item.innerText)?.[0] ?? "" })));
+    };
+    const first = await letters();
+    check("contas: uma carta por pessoa, com nome, e-mail, QR e endereço", first.length === 2 && first.every((letter) => letter.qr && letter.url) && first.some((letter) => letter.text.includes(TEACHER.email)), JSON.stringify(first.map((letter) => letter.text.slice(0, 120))));
+    const path = (letter) => new URL(letter.url).pathname;
+    const oldPath = path(first.find((letter) => letter.text.includes(TEACHER.email)));
+    await page.goto(`${BASE}/usuarios/convites`, { waitUntil: "networkidle2" });
+    check("contas: os endereços não aparecem de novo", !(await page.content()).includes("/convite/"));
+    await pick([TEACHER.name]);
+    const teacherPath = path((await letters())[0]);
+
+    const guest = await newSession();
+    await guest.page.goto(`${BASE}${oldPath}`, { waitUntil: "networkidle2" });
+    check("contas: a carta nova cancela a anterior", (await textOf(guest.page)).includes("Esta carta não vale mais"));
+    await guest.page.goto(`${BASE}${teacherPath}`, { waitUntil: "networkidle2" });
+    check("contas: a carta abre sem entrar e cumprimenta pelo nome", (await textOf(guest.page)).includes("Olá, Teresa"));
+    await fill(guest.page, 'input[name="password"]', "girassol no patio azul");
+    await fill(guest.page, 'input[name="confirm"]', "girassol no patio azul");
+    await clickByText(guest.page, "Salvar a senha");
+    await guest.page.waitForFunction(() => location.pathname === "/login", { timeout: 20000 });
+    check("contas: senha criada, a pessoa vai para a entrada", (await textOf(guest.page)).includes("Senha criada."));
+    await guest.page.goto(`${BASE}${teacherPath}`, { waitUntil: "networkidle2" });
+    check("contas: a carta vale uma vez só", (await textOf(guest.page)).includes("Esta carta já foi usada"));
+    await guest.page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+    await fill(guest.page, 'input[name="email"]', TEACHER.email);
+    await fill(guest.page, 'input[name="password"]', "girassol no patio azul");
+    await clickExact(guest.page, "Entrar");
+    await guest.page.waitForFunction(() => location.pathname !== "/login", { timeout: 20000 });
+    check("contas: entra com a senha que criou", !new URL(guest.page.url()).pathname.startsWith("/login/nova-senha"), guest.page.url());
+    check("contas: sem erros de cliente (convite)", guest.errors.length === 0, guest.errors.join("; "));
+    await guest.ctx.close();
+
+    await page.goto(`${BASE}/usuarios/convites`, { waitUntil: "networkidle2" });
+    check("contas: quem já tem senha sai da lista de cartas", !(await textOf(page)).includes(TEACHER.name) && (await textOf(page)).includes(RELATIVE.name));
+
+    await page.goto(`${BASE}${raviHref}`, { waitUntil: "networkidle2" });
+    check("contas: com a família já na plataforma, a ficha não oferece mais o acesso", Boolean(await page.$(`a[href="${raviHref}/cadastro"]`)) && !(await page.$(FAMILY_LINK)));
+    check("contas: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
   });
 
   await section("vlibras", async () => {

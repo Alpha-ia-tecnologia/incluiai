@@ -15,6 +15,7 @@ export const ACCOUNT_EVENT = {
   created: "criou a conta",
   changed: "alterou a conta",
   passwordReset: "redefiniu a senha",
+  invited: "gerou a carta de acesso",
   reactivated: "reativou a conta",
   deactivated: "desativou a conta",
   ownPasswordCreated: "criou a própria senha",
@@ -95,7 +96,7 @@ export async function signIn(emailInput: string, password: string): Promise<Logi
 type PendingLogin = NonNullable<Awaited<ReturnType<typeof getPendingLogin>>>;
 export type NewPassword = { password: string; confirm: string };
 
-function assertNewPassword(user: { email: string; name: string; passwordHash: string }, input: NewPassword, sameMessage: string) {
+export function assertNewPassword(user: { email: string; name: string; passwordHash: string }, input: NewPassword, sameMessage: string) {
   const problem = passwordProblem(input.password, user);
   if (problem) throw new UserError(problem);
   if (input.password !== input.confirm) throw new UserError("As duas senhas não são iguais. Digite de novo.");

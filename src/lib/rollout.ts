@@ -43,8 +43,8 @@ export function rolloutOf(facts: RolloutFacts, viewer: "rede" | "escola"): Schoo
     { key: "censo", label: "Arquivo do Censo", ...(facts.censusAt ? { kind: "done" as const, detail: `Aplicado em ${formatDateShort(facts.censusAt)}` } : { kind: "todo" as const, detail: "Nenhum arquivo aplicado" }), href: school ? `/censo/escolas/${facts.id}` : null, action: "Enviar o arquivo" },
     { key: "turmas", label: "Turmas", ...some(facts.classes, count(facts.classes, "turma", "turmas")), href: "/cadastros#nova-turma", action: "Cadastrar as turmas" },
     { key: "estudantes", label: "Estudantes", ...(facts.students ? { kind: "done" as const, detail: count(facts.students, "estudante", "estudantes") } : { kind: "todo" as const, detail: "Nenhum ainda" }), href: "/estudantes/importar", action: "Importar os estudantes" },
-    { key: "professores", label: "Contas dos professores", ...teachers(facts), href: "/usuarios/nova", action: "Criar as contas" },
-    { key: "familias", label: "Famílias com acesso", ...share(facts.families, facts.students), href: school ? "/usuarios/nova" : null, action: "Dar acesso às famílias" },
+    { key: "professores", label: "Contas dos professores", ...teachers(facts), href: "/usuarios/importar", action: "Criar as contas" },
+    { key: "familias", label: "Famílias com acesso", ...share(facts.families, facts.students), href: school ? "/usuarios/importar" : null, action: "Dar acesso às famílias" },
     { key: "autorizacoes", label: "Autorizações decididas", ...share(facts.decided, facts.students), href: school ? "/autorizacoes" : null, action: "Ver as autorizações" },
   ];
   return { id: facts.id, name: facts.name, steps, done: steps.filter((step) => step.kind === "done").length, next: steps.find((step) => step.kind !== "done") ?? null };

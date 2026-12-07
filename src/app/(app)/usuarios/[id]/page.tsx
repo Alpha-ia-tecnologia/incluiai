@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { History, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
+import { History, MailOpen, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 import { getCurrentUser, twoFactorRequired } from "@/lib/auth";
 import { linkableStudents, managedAccount, schoolsFor } from "@/lib/accounts";
 import { accountEvents } from "@/lib/account-security";
 import { resetAccountPassword, resetAccountTwoFactor, setAccountActive, updateAccount } from "@/actions/users";
 import { assignableRoles, isAccountManager, roleLabel } from "@/lib/roles";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { PageHeader, Card, SectionTitle, Badge } from "@/components/ui";
+import { PageHeader, ButtonLink, Card, SectionTitle, Badge } from "@/components/ui";
 import { AccountForm } from "@/components/accounts/account-form";
 import { ResetPassword } from "@/components/accounts/reset-password";
 import { ActionForm } from "@/components/action-form";
@@ -63,6 +63,13 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         <Card id="acesso" className="scroll-mt-24">
           <SectionTitle>Acesso</SectionTitle>
           <div className="grid gap-5">
+            {active && account.mustChangePassword ? (
+              <div>
+                <h3 className="mb-1 text-sm font-medium text-ink">Primeiro acesso</h3>
+                <p className="mb-3 text-sm text-ink-soft">A carta impressa leva um código de uso único para a pessoa criar a senha.</p>
+                <ButtonLink href={`/usuarios/convites?conta=${id}`} variant="quiet" icon={MailOpen}>Gerar a carta de acesso</ButtonLink>
+              </div>
+            ) : null}
             {active ? (
               <div>
                 <h3 className="mb-1 text-sm font-medium text-ink">Senha esquecida</h3>

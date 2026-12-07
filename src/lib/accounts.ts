@@ -1,11 +1,13 @@
 import "server-only";
 import { db } from "./prisma";
 import type { SessionUser } from "./auth";
-import { hashPassword } from "./passwords";
+import { NO_PASSWORD, hashPassword } from "./passwords";
+import { readAccountSheet, type AccountSheetValues } from "./account-import";
+import type { SheetRow } from "./csv";
 import { ACCOUNT_EVENT, endAllSessions, normalizeEmail, recordAccountEvent, resetTwoFactor } from "./account-security";
 import { EMAIL_RE, accessChanged, accountSchoolProblem, canManageAccount, mergeLinks, sameLinks, temporaryPassword, type ManagedAccount } from "./accounts-core";
 import { linkedStudentIds, studentScopeWhere } from "./policy";
-import { assignableRoles, isAccountManager, isLinkedRole, isRole, roleLabel } from "./roles";
+import { assignableRoles, isAccountManager, isLinkedRole, isRole, roleLabel, rolesWith } from "./roles";
 import { UserError } from "./user-error";
 import { firstName } from "./format";
 
@@ -47,7 +49,7 @@ export async function managedAccount(manager: SessionUser, id: string): Promise<
 
 export async function schoolsFor(manager: SessionUser) {
   const prisma = await db();
-  return prisma.school.findMany({ where: manager.schoolId ? { id: manager.schoolId } : {}, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  return prisma.school.findMany({ where: manager.schoolId ? { id: manager.schoolId } : {}, select: { id: true, name: true, inepCode: true }, orderBy: { name: "asc" } });
 }
 
 export async function linkableStudents(manager: SessionUser) {
@@ -55,9 +57,14 @@ export async function linkableStudents(manager: SessionUser) {
   if (!assignableRoles(manager.role).some(isLinkedRole)) return [];
   return prisma.student.findMany({
     where: { status: "ativo", ...studentScopeWhere(manager) },
-    select: { id: true, name: true, gradeYear: true, className: true, schoolId: true },
+    select: { id: true, name: true, gradeYear: true, className: true, schoolId: true, guardianName: true },
     orderBy: { name: "asc" },
   });
+}
+
+export async function studentHasFamilyAccount(studentId: string): Promise<boolean> {
+  const prisma = await db();
+  return Boolean(await prisma.user.findFirst({ where: { role: { in: rolesWith("familyPortal") }, deactivatedAt: null, OR: [{ studentLinks: { some: { studentId } } }, { studentId }] }, select: { id: true } }));
 }
 
 export type AccountInput = { name: string; email: string; role: string; schoolId: string | null; studentIds: string[] };
@@ -146,7 +153,10 @@ export async function updateAccount(manager: SessionUser, id: string, raw: Accou
     prisma.studentLink.deleteMany({ where: { userId: id, studentId: { notIn: studentIds } } }),
     ...studentIds.map((studentId) => prisma.studentLink.upsert({ where: { userId_studentId: { userId: id, studentId } }, create: { userId: id, studentId }, update: {} })),
   ]);
-  if (accessChanged(before, after)) await endAllSessions(id);
+  if (accessChanged(before, after)) {
+    await endAllSessions(id);
+    await prisma.accountInvite.deleteMany({ where: { userId: id } });
+  }
   await recordAccountEvent(id, manager, ACCOUNT_EVENT.changed, changes.join("; "));
 }
 
@@ -155,7 +165,7 @@ export async function resetAccountPassword(manager: SessionUser, id: string): Pr
   const account = await accountFor(manager, id);
   if (account.deactivatedAt) throw new UserError("Reative a conta antes de redefinir a senha.");
   const password = temporaryPassword();
-  await prisma.user.update({ where: { id }, data: { passwordHash: hashPassword(password), mustChangePassword: true } });
+  await prisma.user.update({ where: { id }, data: { passwordHash: hashPassword(password), mustChangePassword: true, invites: { deleteMany: {} } } });
   await endAllSessions(id);
   await recordAccountEvent(id, manager, ACCOUNT_EVENT.passwordReset, "Senha temporária entregue pela gestão; a pessoa cria a própria no próximo acesso");
   return password;
@@ -173,7 +183,42 @@ export async function setAccountActive(manager: SessionUser, id: string, active:
   const prisma = await db();
   const account = await accountFor(manager, id);
   if (active === !account.deactivatedAt) return;
-  await prisma.user.update({ where: { id }, data: { deactivatedAt: active ? null : new Date() } });
+  await prisma.user.update({ where: { id }, data: { deactivatedAt: active ? null : new Date(), invites: { deleteMany: {} } } });
   if (!active) await endAllSessions(id);
   await recordAccountEvent(id, manager, active ? ACCOUNT_EVENT.reactivated : ACCOUNT_EVENT.deactivated, active ? undefined : "As sessões abertas foram encerradas; o histórico fica guardado");
+}
+
+export type AccountSheet = { ready: SheetRow<AccountSheetValues>[]; existing: SheetRow<AccountSheetValues>[]; invalid: SheetRow<AccountSheetValues>[] };
+
+/** Lê a planilha sem gravar. Já existe quem tem o mesmo e-mail. */
+export async function checkAccountSheet(manager: SessionUser, text: string): Promise<AccountSheet> {
+  const prisma = await db();
+  requireManager(manager);
+  const [schools, students] = await Promise.all([schoolsFor(manager), linkableStudents(manager)]);
+  const { rows, problem } = readAccountSheet(text, { roles: assignableRoles(manager.role), schools, fixedSchoolId: manager.schoolId, students });
+  if (problem) throw new UserError(problem);
+  const emails = rows.flatMap((row) => row.values?.email ?? []);
+  const taken = new Set((await prisma.user.findMany({ where: { email: { in: emails } }, select: { email: true } })).map((user) => user.email));
+  return {
+    ready: rows.filter((row) => row.values && !taken.has(row.values.email)),
+    existing: rows.filter((row) => row.values && taken.has(row.values.email)),
+    invalid: rows.filter((row) => !row.values),
+  };
+}
+
+/** Cria as contas sem senha: cada pessoa cria a sua pela carta de acesso. */
+export async function importAccountSheet(manager: SessionUser, text: string): Promise<AccountSheet> {
+  const prisma = await db();
+  const sheet = await checkAccountSheet(manager, text);
+  await prisma.$transaction(sheet.ready.map(({ values }) => {
+    const { name, email, role, schoolId, studentIds } = values!;
+    return prisma.user.create({
+      data: {
+        name, email, role, schoolId, passwordHash: NO_PASSWORD, mustChangePassword: true,
+        studentLinks: { create: studentIds.map((studentId) => ({ studentId })) },
+        accountEvents: { create: { actorId: manager.id, actorName: manager.name, actorRole: manager.role, action: ACCOUNT_EVENT.created, detail: `${roleLabel(role)}, por planilha. A senha é criada pela carta de acesso.` } },
+      },
+    });
+  }));
+  return sheet;
 }

@@ -202,6 +202,22 @@ model User {
   accountEvents AccountEvent[]
   notifications Notification[]
   formDrafts    FormDraft[]
+  invites       AccountInvite[]
+}
+
+// Convite da carta de acesso: a pessoa cria a própria senha por um link ou QR (F20).
+// Guarda só o resumo do código; vale uma vez e tem prazo (src/lib/invite.ts).
+model AccountInvite {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
 }
 
 // Histórico da conta (seção 14): quem criou, alterou, redefiniu a senha,

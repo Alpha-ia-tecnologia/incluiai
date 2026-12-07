@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { X } from "lucide-react";
+import { FileUp, MailOpen, X } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { manageableAccounts, type AccountRow } from "@/lib/accounts";
 import { accountSchool, assignableRoles, isAccountManager, isLinkedRole, roleLabel } from "@/lib/roles";
@@ -9,7 +9,7 @@ import { formatDateNumeric } from "@/lib/dates";
 import { Avatar, ButtonLink, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { AutoFilterForm } from "@/components/auto-filter-form";
 import { MoreMenu } from "@/components/more-menu";
-import { buttonCls, inputBoxCls, menuDangerCls, menuItemCls } from "@/components/form-styles";
+import { buttonCls, inputBoxCls, linkCls, menuDangerCls, menuItemCls } from "@/components/form-styles";
 import { ACTION_ICONS, AREA_ICONS, STATUS_ICONS } from "@/components/icons";
 import { param, type SearchParams } from "@/lib/search-params";
 import { firstName, plural } from "@/lib/format";
@@ -70,6 +70,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       <Link href={`/usuarios/${account.id}`} className={menuItemCls}><ACTION_ICONS.editar size={16} aria-hidden /> Editar conta</Link>
       {account.deactivatedAt ? null : (
         <>
+          {account.mustChangePassword ? <Link href={`/usuarios/convites?conta=${account.id}`} className={menuItemCls}><MailOpen size={16} aria-hidden /> Carta de acesso</Link> : null}
           <Link href={`/usuarios/${account.id}#acesso`} className={menuItemCls}><ACTION_ICONS.senha size={16} aria-hidden /> Gerar senha temporária</Link>
           <hr />
           <Link href={`/usuarios/${account.id}#acesso`} className={menuDangerCls}><ACTION_ICONS.desativar size={16} aria-hidden /> Desativar conta</Link>
@@ -87,12 +88,17 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Pessoas e acessos"
         lede={roles.some(isLinkedRole) ? "Contas da equipe e das famílias, e o que cada pessoa pode ver." : "Contas da rede. Famílias e terapeutas são cadastrados pela escola."}
-        actions={<ButtonLink href="/usuarios/nova" icon={ACTION_ICONS.novaPessoa}>Nova conta</ButtonLink>}
+        actions={
+          <>
+            <ButtonLink href="/usuarios/importar" variant="quiet" icon={FileUp}>Importar contas</ButtonLink>
+            <ButtonLink href="/usuarios/nova" icon={ACTION_ICONS.novaPessoa}>Nova conta</ButtonLink>
+          </>
+        }
       />
 
       <section aria-label="Resumo das contas" className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-surface-muted px-5 py-3.5 text-sm text-ink-soft">
         <p className="inline-flex items-center gap-2"><UsersIcon size={18} aria-hidden /><span><b className="font-semibold text-ink tabular-nums">{active.length}</b> {active.length === 1 ? "conta ativa" : "contas ativas"}{accounts.length > active.length ? ` · ${accounts.length - active.length} desativada(s), com o histórico guardado` : ""}</span></p>
-        <p className="inline-flex items-center gap-2"><PendingIcon size={18} aria-hidden /><span><b className="font-semibold text-ink tabular-nums">{firstAccess}</b> com primeiro acesso pendente</span></p>
+        <p className="inline-flex items-center gap-2"><PendingIcon size={18} aria-hidden /><span><b className="font-semibold text-ink tabular-nums">{firstAccess}</b> com primeiro acesso pendente{firstAccess ? <> · <Link href="/usuarios/convites" className={linkCls}>Cartas de acesso</Link></> : null}</span></p>
         <p className="inline-flex items-center gap-2"><ShieldIcon size={18} aria-hidden /><span><b className="font-semibold text-ink tabular-nums">{twoFactor} de {active.length}</b> com verificação em duas etapas</span></p>
       </section>
 

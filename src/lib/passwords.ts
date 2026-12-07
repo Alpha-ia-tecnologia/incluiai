@@ -6,6 +6,9 @@ export function hashPassword(password: string): string {
   return `${salt}:${derived}`;
 }
 
+/** A conta criada por planilha: sem senha até a pessoa criar a dela pelo convite. */
+export const NO_PASSWORD = "!";
+
 export function verifyPassword(password: string, stored: string): boolean {
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
@@ -16,7 +19,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 
 let dummyHash: string | null = null;
 export function verifyPasswordOrDummy(password: string, stored: string | null): boolean {
-  if (stored) return verifyPassword(password, stored);
+  if (stored && stored !== NO_PASSWORD) return verifyPassword(password, stored);
   dummyHash ??= hashPassword("incluiedu-conta-inexistente");
   verifyPassword(password, dummyHash);
   return false;

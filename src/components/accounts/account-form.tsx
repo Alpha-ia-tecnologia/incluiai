@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check, KeyRound, UserPlus } from "lucide-react";
+import { Check, KeyRound, MailOpen, UserPlus } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import type { CreatedAccount as Created } from "@/lib/accounts";
 import { FormResult } from "@/components/form-kit";
@@ -135,6 +135,7 @@ function CreatedAccount({ created, onAnother }: { created: Created; onAnother: (
         Entregue pessoalmente ou por um canal seguro. A senha aparece só agora; no primeiro acesso, a pessoa cria a própria.
       </p>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
+        <Link href={`/usuarios/convites?conta=${created.id}`} className={BUTTON_CLS.primary}><MailOpen size={16} aria-hidden /> Gerar a carta de acesso</Link>
         <PrintButton label="Imprimir" />
         <button type="button" onClick={onAnother} className={BUTTON_CLS.quiet}><UserPlus size={16} aria-hidden /> Criar outra conta</button>
         <Link href={`/usuarios/${created.id}`} className={linkCls}>Abrir a conta</Link>

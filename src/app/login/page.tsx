@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { BookOpen, Building2, GraduationCap, Heart, IdCard, School, Sprout, Users } from "lucide-react";
+import { BookOpen, Building2, CircleCheck, GraduationCap, Heart, IdCard, School, Sprout, Users } from "lucide-react";
 import { PENDING_CARD_COOKIE } from "@/lib/student-card";
 import { getCurrentUser, getPlatformUser } from "@/lib/auth";
 import { isPlatformArea } from "@/lib/prisma";
@@ -30,7 +30,8 @@ const PROFILES = [
 // fora dele, o login é um cartão só.
 // `?voltar=`: depois de entrar, a pessoa volta à página em que estava quando a sessão terminou.
 export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const returnTo = safeReturnPath(param((await searchParams).voltar));
+  const query = await searchParams;
+  const returnTo = safeReturnPath(param(query.voltar));
   if (await isPlatformArea()) {
     if (await getPlatformUser()) redirect(afterLoginPath(returnTo, { platform: true }));
     return <PlatformLogin returnTo={returnTo} />;
@@ -73,6 +74,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {fromCard ? (
               <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-ink">
                 <IdCard size={18} aria-hidden className="mt-0.5 shrink-0 text-brand-strong" /> Você leu o código de uma carteirinha. Entre para abrir o acompanhamento.
+              </p>
+            ) : null}
+            {param(query.aviso) === "senha-criada" ? (
+              <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-green-soft px-3.5 py-3 text-sm leading-relaxed text-green">
+                <CircleCheck size={18} aria-hidden className="mt-0.5 shrink-0" /> Senha criada. Entre com o seu e-mail e a senha nova.
               </p>
             ) : null}
             <div className="mt-8"><LoginForm returnTo={returnTo} /></div>

@@ -199,7 +199,7 @@ await account("professor_sala", "professor", async (page) => {
 
 await account("coordenacao", "coordenacao", async (page) => {
   const student = await firstLink(page, "/estudantes", "main a[data-student-link]");
-  const accountLink = await firstMatching(page, "/usuarios", /^\/usuarios\/(?!nova$)[^/?#]+$/);
+  const accountLink = await firstMatching(page, "/usuarios", /^\/usuarios\/(?!(?:nova|importar|convites)$)[^/?#]+$/);
   const censusSchool = await firstLink(page, "/censo", 'main a[href^="/censo/escolas/"]');
   let censusPreview = null;
   if (censusSchool) {
@@ -215,8 +215,8 @@ await account("coordenacao", "coordenacao", async (page) => {
 });
 
 await account("secretaria", "secretaria", async (page) => {
-  const accountLink = await firstMatching(page, "/usuarios", /^\/usuarios\/(?!nova$)[^/?#]+$/);
-  return [["inicio", "/"], ["painel", "/painel"], ["painel_equipe", "/painel?vista=equipe"], ["configuracao_ia", "/configuracao-ia"], ["avisos", "/avisos"], ["dossie", "/dossie"], ["censo", "/censo"], ["estudantes_importar", "/estudantes/importar"], ["usuarios", "/usuarios"], ["usuarios_nova", "/usuarios/nova"], accountLink && ["usuario", accountLink]];
+  const accountLink = await firstMatching(page, "/usuarios", /^\/usuarios\/(?!(?:nova|importar|convites)$)[^/?#]+$/);
+  return [["inicio", "/"], ["painel", "/painel"], ["painel_equipe", "/painel?vista=equipe"], ["painel_demandas", "/painel?vista=demandas"], ["painel_acesso", "/painel?vista=acesso"], ["relatorio", "/painel/relatorio"], ["implantacao", "/cadastros/implantacao"], ["escolas_importar", "/cadastros/importar"], ["usuarios_importar", "/usuarios/importar"], ["convites", "/usuarios/convites"], ["autorizacoes_configurar", "/configuracoes/autorizacoes"], ["autorizacoes_imprimir", "/autorizacoes/imprimir?modelo=1"], ["configuracao_ia", "/configuracao-ia"], ["avisos", "/avisos"], ["dossie", "/dossie"], ["censo", "/censo"], ["estudantes_importar", "/estudantes/importar"], ["usuarios", "/usuarios"], ["usuarios_nova", "/usuarios/nova"], accountLink && ["usuario", accountLink]];
 });
 
 await account("familia", "familia", async (page) => {
