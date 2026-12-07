@@ -305,6 +305,8 @@ if (!ONLY_WAIT) {
       };
     });
     check("painel: a visão geral responde, nesta ordem, cobertura, o que funciona e quem precisa de ajuda", overview.order === "cobertura,funciona,atencao" && overview.titles === "Cobertura|O que funciona|Estudantes que precisam de ajuda" && overview.leads.join() === "false,true,true" && overview.current === "Visão geral" && overview.cards === 3, JSON.stringify(overview));
+    const classes = await page.$$eval("#onde-agir tbody tr", (rows) => rows.map((row) => row.querySelector("a")?.getAttribute("href") ?? ""));
+    check("painel (escola): Onde agir por turma, com a lista da turma", classes.length >= 2 && classes.every((href) => href.startsWith("/estudantes?turma=")), JSON.stringify(classes));
     check("painel: o que funciona mostra os objetivos em degraus, agrupados pela tendência", overview.steps.includes("objetivos em acompanhamento") && overview.squares > 0, overview.steps);
     check("painel: quem precisa de ajuda lista só estudantes com aviso", overview.flagged.every((text) => text.includes("aviso")), JSON.stringify(overview.flagged));
     check("painel: placar e ajuda contam sobre o mesmo total de estudantes do recorte", overview.totals.every((value) => value && value === overview.students), JSON.stringify({ totals: overview.totals, students: overview.students }));
@@ -333,7 +335,25 @@ if (!ONLY_WAIT) {
       }, tab.label));
     }
     check("painel: uma barra só, com período e Exportar, em todas as abas", opened.length > 0 && opened.every((item) => item.bar), JSON.stringify(opened.map((item) => [item.label, item.bar])));
-    check("painel: cada aba abre uma vista pelo próprio endereço", tabs.length === 6 && opened.every((item) => item.current === item.label && item.title) && opened[0].view === null && opened.slice(1).every((item) => item.view), JSON.stringify(opened));
+    check("painel: cada aba abre uma vista pelo próprio endereço", tabs.length === 8 && opened.every((item) => item.current === item.label && item.title) && opened[0].view === null && opened.slice(1).every((item) => item.view), JSON.stringify(opened));
+
+    // Demandas e acesso (gestão): a escola vê números inteiros e quem falta pôr no plano.
+    await page.goto(`${BASE}/painel?vista=demandas&periodo=tudo`, { waitUntil: "networkidle2" });
+    const demands = await page.evaluate(() => ({ title: document.querySelector("#demandas h2")?.textContent ?? "", text: document.querySelector("#demandas")?.innerText ?? "", rows: document.querySelectorAll("#demandas tbody tr").length, students: [...document.querySelectorAll("#demandas ul a")].map((link) => link.getAttribute("href")) }));
+    check("painel (coordenação): Demandas da escola, sem protegido e com quem falta pôr no plano", demands.title === "Demandas da escola" && demands.rows > 0 && !demands.text.includes("menos de 5") && demands.students.length > 0 && demands.students.every((href) => /^\/estudantes\/[^/]+\/ppi$/.test(href)), JSON.stringify(demands));
+    await page.goto(`${BASE}/painel?vista=acesso&periodo=tudo`, { waitUntil: "networkidle2" });
+    const access = await page.$eval("#acesso", (view) => view.innerText).catch(() => "");
+    check("painel (coordenação): Acesso e permanência, com frequência, espera, revisões e movimento", ["Frequência no AEE", "Do cadastro ao 1º atendimento", "Do cadastro ao plano", "Revisões do plano no prazo", "Chegadas e saídas"].every((label) => access.includes(label)) && !access.includes("por escola"), access);
+
+    // Exportar: a planilha da vista e o relatório imprimível.
+    const exported = await page.$$eval('[data-recorte] details a', (links) => links.map((link) => ({ text: link.textContent.trim(), href: link.getAttribute("href") })));
+    const sheetLink = exported.find((link) => link.text === "Planilha (CSV)")?.href ?? "";
+    const sheet = await page.evaluate(async (href) => { const response = await fetch(href); return { type: response.headers.get("content-type"), name: response.headers.get("content-disposition"), text: await response.text() }; }, sheetLink);
+    check("painel: a planilha é a da vista aberta", sheetLink.includes("vista=acesso") && sheet.type.startsWith("text/csv") && sheet.name.includes("painel-acesso-") && sheet.text.includes("Frequência no AEE") && sheet.text.includes("Chegadas e saídas"), JSON.stringify({ sheetLink, sheet }));
+    const reportLink = exported.find((link) => link.text === "Relatório da escola")?.href ?? "";
+    await page.goto(`${BASE}${reportLink}`, { waitUntil: "networkidle2" });
+    const report = await page.evaluate(() => ({ title: document.querySelector("h1")?.textContent ?? "", text: document.querySelector("[data-relatorio]")?.innerText ?? "" }));
+    check("relatório da escola: números de todas as áreas, sem nome de estudante", report.title === "Relatório da escola" && ["Como está o acompanhamento", "Aprendizagem", "Demandas", "Acesso e permanência", "Censo Escolar e Fundeb"].every((title) => report.text.includes(title)) && report.text.includes(DEMO_SCHOOL) && ![DANTE, RAVI, DEMO_STUDENTS.livia.name].some((name) => report.text.includes(name)), JSON.stringify(report));
 
     // A coordenação é da escola: o Painel e Escolas e turmas ficam na escola dela (o ?escola= de outra é conferido na seção da Secretaria).
     const otherSchool = "EMEF Paulo Freire";
@@ -1473,6 +1493,13 @@ if (!ONLY_WAIT) {
     await page.goto(`${BASE}/painel?periodo=tudo`, { waitUntil: "networkidle2" });
     const body = await page.evaluate(() => document.body.innerText);
     check("painel: a rede em três perguntas", ["Cobertura", "O que funciona", "Escolas que precisam de ajuda"].every((title) => body.includes(title)) && body.includes("Toda a rede"));
+    const where = await page.$$eval("#onde-agir tbody tr", (rows) => rows.map((row) => ({ school: row.querySelector("th").textContent.trim(), cells: [...row.querySelectorAll("td")].map((cell) => cell.textContent.trim()), href: row.querySelector("a")?.getAttribute("href") ?? "" })));
+    const flagged = where.map((row) => Number(/\d+/.exec(row.cells[4])?.[0] ?? 0));
+    check("painel: Onde agir, uma linha por escola, as de mais avisos primeiro", where.length >= 2 && where.every((row) => /^\d+$/.test(row.cells[0]) && row.cells.slice(1, 4).every((cell) => /^\d+ de \d+$/.test(cell))) && flagged.join() === [...flagged].sort((a, b) => b - a).join(), JSON.stringify(where));
+    check("painel: Onde agir leva ao painel da escola", where.every((row) => /^\/painel\?escola=[^&]+&periodo=tudo$/.test(row.href)), JSON.stringify(where.map((row) => row.href)));
+    await page.goto(`${BASE}${where[0].href}`, { waitUntil: "networkidle2" });
+    check("painel: dentro da escola, a Secretaria vê por turma, sem link para a lista com nomes", await page.evaluate(() => { const table = document.querySelector("#onde-agir table"); return !table || (table.querySelector("th").textContent === "Turma" && !table.querySelector("a")); }));
+    await page.goto(`${BASE}/painel?periodo=tudo`, { waitUntil: "networkidle2" });
     const schoolOptions = await page.$$eval("select#escola option", (options) => options.map((option) => ({ value: option.value, label: option.textContent.trim() })));
     const otherSchoolId = schoolOptions.find((option) => option.label === "EMEF Paulo Freire")?.value;
     check("painel (Secretaria): escolhe entre Toda a rede e cada escola", schoolOptions.length === 3 && Boolean(otherSchoolId), JSON.stringify(schoolOptions));
@@ -1497,7 +1524,14 @@ if (!ONLY_WAIT) {
       const found = [DANTE, RAVI, DEMO_STUDENTS.livia.name, "Claude", "DeepSeek", "OpenAI"].filter((word) => text.includes(word));
       if (found.length) leaks.push(`${href}: ${found.join(", ")}`);
     }
-    check("secretaria: nenhuma vista do painel mostra nome de estudante nem fornecedor de IA", views.length === 7 && leaks.length === 0, leaks.join(" | ") || `${views.length} vistas`);
+    check("secretaria: nenhuma vista do painel mostra nome de estudante nem fornecedor de IA", views.length === 9 && leaks.length === 0, leaks.join(" | ") || `${views.length} vistas`);
+    // Demandas na rede: de 1 a 4 estudantes, "menos de 5"; nunca quem.
+    await page.goto(`${BASE}/painel?vista=demandas&periodo=tudo`, { waitUntil: "networkidle2" });
+    const networkDemands = await page.evaluate(() => ({ title: document.querySelector("#demandas h2")?.textContent ?? "", cells: [...document.querySelectorAll("#demandas table td")].map((cell) => cell.textContent.trim()), links: document.querySelectorAll('#demandas a[href^="/estudantes"]').length }));
+    check("painel (Secretaria): Demandas da rede protege os números pequenos", networkDemands.title === "Demandas da rede" && networkDemands.links === 0 && networkDemands.cells.length > 0 && networkDemands.cells.some((cell) => cell === "menos de 5") && networkDemands.cells.every((cell) => !/^[1-4]$/.test(cell)), JSON.stringify(networkDemands));
+    await page.goto(`${BASE}/painel/relatorio?periodo=tudo`, { waitUntil: "networkidle2" });
+    const networkReport = await page.evaluate(() => ({ title: document.querySelector("h1")?.textContent ?? "", text: document.querySelector("[data-relatorio]")?.innerText ?? "" }));
+    check("relatório da rede (Secretaria): por escola, com o uso da plataforma e sem nomes", networkReport.title === "Relatório da rede" && ["Onde agir", "Demandas por território e escola", "Frequência no AEE por escola", "Uso e adesão por escola", "EMEF Paulo Freire"].every((text) => networkReport.text.includes(text)) && ![DANTE, RAVI, DEMO_STUDENTS.livia.name].some((name) => networkReport.text.includes(name)), JSON.stringify(networkReport));
     await page.goto(`${BASE}/painel?vista=equipe`, { waitUntil: "networkidle2" });
     const adoptionLabels = await page.$$eval("[data-adesao] tbody th, [data-adesao] tfoot th", (cells) => cells.map((cell) => cell.textContent.trim()));
     check("painel (Secretaria): uso e adesão de cada escola, das contas sem escola e da rede toda", JSON.stringify(adoptionLabels) === JSON.stringify([DEMO_SCHOOL, "EMEF Paulo Freire", "Secretaria e contas sem escola", "Toda a rede"]), JSON.stringify(adoptionLabels));

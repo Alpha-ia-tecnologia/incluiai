@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
-import { buttonCls } from "@/components/form-styles";
+import { linkCls } from "@/components/form-styles";
 import type { Dashboard } from "@/lib/dashboard";
 import { plural } from "@/lib/format";
 import { CENSUS_RULES } from "@/lib/federal-guidance";
@@ -181,7 +181,8 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
           lead={<Lead value={schools.flagged.length} of={q.schools.length}>{q.schools.length === 1 ? "escola" : "escolas"} com aviso em 1 de cada 5 estudantes, ou mais</Lead>}
         >
           <Assurances className="mb-3" label="Privacidade" items={[{ icon: ShieldCheck, text: "Números por escola, sem nomes" }]} />
-          {schools.flagged.length ? (
+          {/* Na rede toda, a lista está na tabela "Onde agir", acima. */}
+          {!scope.schoolId ? null : schools.flagged.length ? (
             <ul className="divide-y divide-line">
               {schools.flagged.map((school) => (
                 <li key={school.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
@@ -191,13 +192,12 @@ export function Overview({ data, nominal, canCensus, periodText }: { data: Dashb
                   </span>
                   <span className="flex flex-wrap items-center gap-3">
                     <span className="text-sm tabular-nums text-ink"><strong className="font-semibold">{school.withAlerts}</strong> de {plural(school.students, "estudante", "estudantes")} com aviso</span>
-                    {scope.schoolId ? null : <Link href={`/painel?escola=${school.id}`} className={buttonCls("quiet", "sm")}>Ver a escola <ArrowRight size={16} aria-hidden /></Link>}
                   </span>
                 </li>
               ))}
             </ul>
           ) : <p className="text-sm text-ink-soft">Nenhuma escola acima do limite.</p>}
-          {schools.others.length ? <p className="mt-3 text-sm text-ink-soft">Abaixo do limite: {schools.others.map((school) => school.name).join(", ")}.</p> : null}
+          {!scope.schoolId ? <p className="text-sm text-ink-soft">Veja quais em <a href="#onde-agir" className={linkCls}>Onde agir</a>.</p> : null}
           <p className="mt-2 text-sm text-ink-soft">Ficha com nome: busque em Estudantes e informe o motivo.</p>
           {reviews}
         </Question>

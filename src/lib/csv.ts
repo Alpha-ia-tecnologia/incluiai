@@ -44,3 +44,14 @@ export function readSheet<F extends string>(
   if (rows.length > maxRows) return { problem: `A planilha tem ${rows.length} linhas. Importe no máximo ${maxRows} por vez.` };
   return { problem: null, lines: rows.map((cells, position) => ({ line: position + 2, cell: (field) => (index[field] < 0 ? "" : (cells[index[field]] ?? "").trim().replace(/\s+/g, " ")) })) };
 }
+
+type Cell = string | number;
+
+const cellText = (value: Cell) => {
+  // Texto que começa como fórmula (nome de escola, de turma) a planilha executaria.
+  const text = typeof value === "string" && /^[=+\-@\t]/.test(value) ? `'${value}` : String(value);
+  return /[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+};
+
+/** Com ponto e vírgula e BOM, que o Excel e o LibreOffice abrem em português sem perguntar nada. */
+export const csvText = (rows: ReadonlyArray<ReadonlyArray<Cell>>): string => `﻿${rows.map((row) => row.map(cellText).join(";")).join("\r\n")}\r\n`;

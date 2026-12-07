@@ -12,15 +12,21 @@ export const PANEL_VIEWS = [
   { key: "atividades", label: "Atividades" },
   { key: "perfil", label: "Perfil" },
   { key: "familia", label: "Família" },
+  { key: "demandas", label: "Demandas" },
+  { key: "acesso", label: "Acesso" },
   { key: "equipe", label: "Equipe" },
 ] as const;
 export type PanelView = (typeof PANEL_VIEWS)[number]["key"];
 
-/** Equipe (pessoas com acesso e acessos registrados) é só da gestão da rede. */
-export const panelViews = ({ network }: { network: boolean }) => PANEL_VIEWS.filter((view) => network || view.key !== "equipe");
+type Viewer = { network: boolean; management: boolean };
+const MANAGEMENT_VIEWS: readonly string[] = ["demandas", "acesso"];
 
-export function parseView(value: unknown, { network }: { network: boolean }): PanelView {
-  return panelViews({ network }).find((view) => view.key === value)?.key ?? "geral";
+/** Demandas e acesso são de quem gere a escola ou a rede; Equipe (pessoas com acesso e acessos registrados), só da rede. */
+export const panelViews = ({ network, management }: Viewer) =>
+  PANEL_VIEWS.filter((view) => (view.key === "equipe" ? network : management || !MANAGEMENT_VIEWS.includes(view.key)));
+
+export function parseView(value: unknown, viewer: Viewer): PanelView {
+  return panelViews(viewer).find((view) => view.key === value)?.key ?? "geral";
 }
 
 /** As seções do Painel de uma página só, para os endereços guardados (`/painel#aulas`) abrirem a vista certa. */
@@ -131,4 +137,33 @@ export function trendGroupsSentence(groups: ReadonlyArray<{ key: TrendGroupKey; 
     return `${group.items.length} ${group.items.length === 1 ? one : many}`;
   });
   return `${plural(total, "objetivo em acompanhamento", "objetivos em acompanhamento")}: ${parts.join(", ")}.`;
+}
+
+/** O que a tabela "Onde agir" precisa saber de cada estudante; o grupo é a escola (na rede) ou a turma (na escola). */
+export type ActionFacts = {
+  group: { key: string; label: string; detail: string | null };
+  study: boolean; plan: boolean; recent: boolean;
+  alerts: ReadonlyArray<AlertKind>;
+};
+export type ActionRow = ActionFacts["group"] & { students: number; study: number; plan: number; recent: number; withAlerts: number; byKind: { kind: AlertKind; value: number }[] };
+
+/** Uma linha por grupo, as de mais estudantes com aviso primeiro; no empate, a maior parte dos estudantes. */
+export function whereToAct(students: ReadonlyArray<ActionFacts>): ActionRow[] {
+  const groups = new Map<string, ActionFacts[]>();
+  for (const student of students) groups.set(student.group.key, [...(groups.get(student.group.key) ?? []), student]);
+  const count = (list: ActionFacts[], test: (student: ActionFacts) => boolean) => list.filter(test).length;
+  return [...groups.values()]
+    .map((list) => {
+      const kinds = [...new Set(list.flatMap((student) => student.alerts))];
+      return {
+        ...list[0].group,
+        students: list.length,
+        study: count(list, (student) => student.study),
+        plan: count(list, (student) => student.plan),
+        recent: count(list, (student) => student.recent),
+        withAlerts: count(list, (student) => student.alerts.length > 0),
+        byKind: kinds.map((kind) => ({ kind, value: count(list, (student) => student.alerts.includes(kind)) })).sort((a, b) => b.value - a.value),
+      };
+    })
+    .sort((a, b) => b.withAlerts - a.withAlerts || b.withAlerts / b.students - a.withAlerts / a.students || a.label.localeCompare(b.label, "pt-BR"));
 }

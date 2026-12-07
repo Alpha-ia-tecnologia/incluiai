@@ -197,4 +197,6 @@ export function objectiveFromItem(itemId: string, answers: Answers): ObjectiveDr
 export const REASSESS_WEEKS = REVIEW_WEEKS;
 export const reassessmentDue = (lastAppliedAt: Date | null, now: Date = new Date()) => !lastAppliedAt || now.getTime() - lastAppliedAt.getTime() > REASSESS_WEEKS * 7 * DAY_MS;
 
-export const smallNumber = (count: number) => (count > 0 && count < 5 ? "menos de 5" : String(count));
+/** Abaixo disto, o número poderia apontar um estudante: a rede vê "menos de 5". */
+export const SMALL_NUMBER = 5;
+export const smallNumber = (count: number) => (count > 0 && count < SMALL_NUMBER ? `menos de ${SMALL_NUMBER}` : String(count));

@@ -10,8 +10,10 @@ import { can } from "./roles";
 import { ALERTS, objectiveTrend, studentAlerts, type StudentAlert } from "./insights";
 import { JOURNEY_STEPS, getStudentNextStep, journeyFacts } from "./student-journey";
 import { parseCaseStudy } from "./case-study";
+import { demandRows } from "./demands";
+import { attendanceBySchool, firstSteps, movements, reviewsOnTime } from "./permanence";
 import { censusReference } from "./federal-guidance";
-import { recentRecord, scoreChange, scoreOn, type SchoolAlerts, type ScoreFacts } from "./panel-overview";
+import { recentRecord, scoreChange, scoreOn, whereToAct, type SchoolAlerts, type ScoreFacts } from "./panel-overview";
 import { stepsFor } from "./support-steps";
 import { parseJson, splitItems, readList } from "./format";
 import { aiProviders } from "./agents/capabilities";
@@ -124,12 +126,12 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
   const schoolId = fixed ?? (network && schools.some((school) => school.id === requested) ? requested : null);
   const studentWhere = { status: "ativo", ...(schoolId ? { schoolId } : {}) };
 
-  const [students, classCount, users, accessByAction, actors, proposals, images, resources, resourceActivities, networkStudents] = await Promise.all([
+  const [students, classCount, users, accessByAction, actors, proposals, images, resources, resourceActivities, networkStudents, aeeSessions, planReviews, enrollmentEvents] = await Promise.all([
     prisma.student.findMany({
       where: studentWhere,
       orderBy: { name: "asc" },
       include: {
-        school: { select: { name: true } },
+        school: { select: { id: true, name: true, region: true } },
         caseStudy: { select: { status: true, content: true, concludedAt: true, updatedAt: true } },
         profile: { select: { expressiveChannel: true, barriers: true, sensoryProfile: true, readingSupport: true, writingSupport: true } },
         plans: { include: { objectives: true } },
@@ -157,6 +159,10 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
     prisma.resourceActivity.count(),
     // A escola de cada estudante ativo da rede, para pôr família e terapeuta na escola certa na tabela de uso.
     network ? prisma.student.findMany({ where: { status: "ativo" }, select: { id: true, schoolId: true } }) : [],
+    prisma.aeeSession.findMany({ where: { student: studentWhere }, select: { studentId: true, date: true, status: true }, orderBy: { date: "asc" } }),
+    prisma.planReview.findMany({ where: { plan: { student: studentWhere } }, select: { reviewedAt: true, onTime: true } }),
+    // A escola do evento é a de onde o estudante saiu; quem já saiu também conta.
+    prisma.enrollmentEvent.findMany({ where: schoolId ? { schoolId } : {}, select: { kind: true, date: true, reason: true } }),
   ]);
 
   type ScopedStudent = (typeof students)[number];
@@ -234,6 +240,16 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       };
     })
     .filter((school) => school.students > 0);
+  // "Onde agir": na rede, uma linha por escola; dentro de uma escola, por turma. A turma usa a chave do filtro da lista.
+  const actionRows = whereToAct(students.map((student, index) => ({
+    group: network && !schoolId
+      ? { key: student.schoolId, label: student.school.name, detail: null }
+      : { key: `${student.schoolId}|${student.className}`, label: student.className, detail: student.gradeYear },
+    study: student.caseStudy?.status === "concluido",
+    plan: Boolean(activePlanOf(student)),
+    recent: recentRecord(lastRecords[index], now),
+    alerts: [...new Set(alertsByStudent[index].alerts.map((alert) => alert.kind))],
+  })));
   const trendObjectives = activeObjectives.map(({ objective, student }) => {
     const steps = stepsFor(objective, student.diaryEntries);
     const latest = steps.lessons.at(-1);
@@ -246,6 +262,25 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       student: visible(student) ? { id: student.id, name: student.name } : null,
     };
   });
+
+  // Demandas (estudo de caso × PAEE) e acesso e permanência (src/lib/demands.ts e permanence.ts).
+  const demands = demandRows(students.map((student) => ({
+    id: student.id, name: student.name, school: student.school, supportProfessional: student.supportProfessional,
+    study: student.caseStudy?.status === "concluido" ? parseCaseStudy(student.caseStudy.content) : null,
+    plan: activePlanOf(student) ?? null,
+  })));
+  const sessionsOf = new Map<string, { date: Date; status: string }[]>();
+  for (const session of aeeSessions) sessionsOf.set(session.studentId, [...(sessionsOf.get(session.studentId) ?? []), session]);
+  const permanence = {
+    attendance: attendanceBySchool(schools.filter((school) => !schoolId || school.id === schoolId), students.map((student) => ({ schoolId: student.schoolId, sessions: sessionsOf.get(student.id) ?? [] })), { start, now }),
+    first: firstSteps(students.map((student) => ({
+      createdAt: student.createdAt,
+      firstSession: sessionsOf.get(student.id)?.find((session) => session.status === "realizado")?.date ?? null,
+      firstPlan: student.plans.map((plan) => plan.createdAt).sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
+    })), { start, now }),
+    reviews: { ...reviewsOnTime(planReviews, { start, now }), overdue: count((student) => { const plan = activePlanOf(student); return !!plan && isPastDay(plan.reviewDate, now); }) },
+    movements: movements(enrollmentEvents, { start, now }),
+  };
 
   const monthCounts = countBy(entries, (entry) => String(monthIndex(entry.date)));
   const todayIndex = monthIndex(now);
@@ -369,7 +404,10 @@ export async function loadDashboard(user: SessionUser, options: { period: Dashbo
       coverage: { steps: coverageSteps, censusBacked: backed.filter(Boolean).length, pending },
       objectives: trendObjectives,
       schools: schoolAlerts,
+      where: actionRows,
     },
+    demands: { rows: demands, studies: count((student) => student.caseStudy?.status === "concluido"), plans: withActivePlan },
+    permanence,
     journey: {
       steps: JOURNEY_STEPS.map((step) => ({
         key: step.key, label: step.label, step: step.step,

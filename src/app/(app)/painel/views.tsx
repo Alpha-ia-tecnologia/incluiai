@@ -23,7 +23,7 @@ type Dua = Awaited<ReturnType<typeof duaIndicators>>;
 
 const ACCESS_LABELS: Record<string, string> = { [AUDIT_ACTION.viewed]: "Consultas", [AUDIT_ACTION.created]: "Inclusões", [AUDIT_ACTION.edited]: "Alterações", [AUDIT_ACTION.sent]: "Envios a outros serviços" };
 
-function CardHeader({ title, titleId, hint, help, href, linkLabel }: { title: string; titleId?: string; hint?: string; help?: ReactNode; href?: string; linkLabel?: string }) {
+export function CardHeader({ title, titleId, hint, help, href, linkLabel }: { title: string; titleId?: string; hint?: string; help?: ReactNode; href?: string; linkLabel?: string }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
@@ -36,7 +36,7 @@ function CardHeader({ title, titleId, hint, help, href, linkLabel }: { title: st
   );
 }
 
-function View({ id, title, description, help, note, children }: { id: string; title: string; description?: string; help?: ReactNode; note?: ReactNode; children: ReactNode }) {
+export function View({ id, title, description, help, note, children }: { id: string; title: string; description?: string; help?: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-24">
       <div className="mb-3.5 px-1">

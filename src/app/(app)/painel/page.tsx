@@ -15,10 +15,12 @@ import { PrintButton } from "@/components/print-button";
 import { MoreMenu } from "@/components/more-menu";
 import { AutoFilterForm } from "@/components/auto-filter-form";
 import { ACTION_ICONS, AREA_ICONS, PART_ICONS } from "@/components/icons";
-import type { LucideIcon } from "lucide-react";
+import { DoorOpen, HandHelping, type LucideIcon } from "lucide-react";
 import { ScoreStrip } from "./score";
 import { LegacyAnchor } from "./legacy-anchor";
 import { Overview } from "./overview";
+import { WhereToAct } from "./where-to-act";
+import { AccessView, DemandsView } from "./network-views";
 import { ActivitiesView, FamilyView, LessonsView, ObjectivesView, ProfileView, TeamView } from "./views";
 import { redirectToLogin } from "@/lib/login-redirect";
 
@@ -30,6 +32,8 @@ const VIEW_ICONS: Record<PanelView, LucideIcon> = {
   atividades: PART_ICONS.atividade,
   perfil: PART_ICONS.comoAprende,
   familia: AREA_ICONS.familia,
+  demandas: HandHelping,
+  acesso: DoorOpen,
   equipe: AREA_ICONS.pessoas,
 };
 
@@ -45,8 +49,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const period = parsePeriod(filters.periodo);
   const data = await loadDashboard(user, { period, school: filters.escola });
   const { scope, overview: o } = data;
-  const views = panelViews({ network: scope.network });
-  const view = parseView(filters.vista, { network: scope.network });
+  const viewer = { network: scope.network, management: can(user.role, "management") };
+  const views = panelViews(viewer);
+  const view = parseView(filters.vista, viewer);
   const dua = view === "atividades" ? await duaIndicators(user, { start: scope.start, now: scope.now, schoolId: scope.schoolId, schoolName: scope.schoolName }) : null;
   const periodText = PERIODS[period].toLowerCase();
 
@@ -61,7 +66,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     return query ? `/painel?${query}` : "/painel";
   };
 
-  const sheetHref = `/painel/planilha?${new URLSearchParams({ periodo: period, ...(scope.network && scope.schoolId ? { escola: scope.schoolId } : {}) })}`;
+  const byStudentSchool = scope.network && !scope.schoolId;
+  // Na rede, a linha abre o Painel da escola; na escola, a lista da turma. A Secretaria não abre lista com nomes.
+  const whereHref = byStudentSchool ? (row: { key: string }) => `/painel?${new URLSearchParams({ escola: row.key, ...(period === "ano" ? {} : { periodo: period }) })}`
+    : can(user.role, "seeNames") ? (row: { key: string }) => `/estudantes?${new URLSearchParams({ turma: row.key })}` : null;
+  const exportParams = { periodo: period, ...(scope.network && scope.schoolId ? { escola: scope.schoolId } : {}) };
+  const sheetHref = `/painel/planilha?${new URLSearchParams({ ...exportParams, ...(view === "geral" ? {} : { vista: view }) })}`;
   const lede = (
     <>
       <span className="font-medium text-ink">{scope.schoolName ?? "Toda a rede"}</span>
@@ -75,6 +85,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <PrintButton label="Imprimir" className={menuItemCls} />
       <PrintButton label="Salvar em PDF" pdf className={menuItemCls} />
       <a href={sheetHref} download className={menuItemCls}><ACTION_ICONS.exportarPlanilha size={16} aria-hidden /> Planilha (CSV)</a>
+      {can(user.role, "management") ? <Link href={`/painel/relatorio?${new URLSearchParams(exportParams)}`} className={menuItemCls}><PART_ICONS.relatorios size={16} aria-hidden /> {scope.network ? "Relatório da rede" : "Relatório da escola"}</Link> : null}
     </MoreMenu>
   ) : null;
 
@@ -134,6 +145,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <>
           <LegacyAnchor anchors={LEGACY_ANCHORS} />
           <ScoreStrip data={data} />
+          <WhereToAct rows={data.questions.where} by={byStudentSchool ? "escola" : "turma"} hrefOf={whereHref} />
           <Overview data={data} nominal={can(user.role, "seeNames")} canCensus={can(user.role, "importCensus") || can(user.role, "configureCensus")} periodText={periodText} />
         </>
       ) : view === "objetivos" ? <ObjectivesView data={data} periodText={periodText} />
@@ -141,7 +153,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           : view === "atividades" ? <ActivitiesView data={data} dua={dua} periodText={periodText} canConfigureAi={can(user.role, "configureAi")} canPlanDua={can(user.role, "planDua")} />
             : view === "perfil" ? <ProfileView data={data} periodText={periodText} />
               : view === "familia" ? <FamilyView data={data} consentBoard={can(user.role, "editRecord")} />
-                : <TeamView data={data} periodText={periodText} />}
+                : view === "demandas" ? <DemandsView data={data} nominal={can(user.role, "seeNames")} />
+                  : view === "acesso" ? <AccessView data={data} nominal={can(user.role, "seeNames")} periodText={periodText} />
+                    : <TeamView data={data} periodText={periodText} />}
     </>
   );
 }

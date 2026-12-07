@@ -1,22 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, schoolsNeedingHelp, scoreChange, scoreOn, trendGroupOf, trendGroupsSentence } from "./panel-overview.ts";
+import { LEGACY_ANCHORS, SCHOOL_HELP_SHARE, advancingCount, groupByTrend, needsHelp, panelViews, parseView, recentRecord, schoolsNeedingHelp, scoreChange, scoreOn, trendGroupOf, trendGroupsSentence, whereToAct } from "./panel-overview.ts";
 
 const NOW = new Date("2026-11-18T15:00:00-03:00");
 const day = (offset) => new Date(NOW.getTime() + offset * 86_400_000);
 
-test("vistas: a Visão geral é o padrão; Equipe só para a rede; endereço desconhecido cai na Visão geral", () => {
-  assert.deepEqual(panelViews({ network: false }).map((view) => view.key), ["geral", "objetivos", "aulas", "atividades", "perfil", "familia"]);
-  assert.equal(panelViews({ network: true }).at(-1).key, "equipe");
-  assert.equal(parseView(undefined, { network: true }), "geral");
-  assert.equal(parseView("aulas", { network: false }), "aulas");
-  assert.equal(parseView("equipe", { network: false }), "geral");
-  assert.equal(parseView("equipe", { network: true }), "equipe");
-  assert.equal(parseView("ia", { network: true }), "geral");
+const TEACHER = { network: false, management: false };
+const SCHOOL = { network: false, management: true };
+const NETWORK = { network: true, management: true };
+
+test("vistas: a Visão geral é o padrão; demandas e acesso para quem gere; Equipe só para a rede; endereço desconhecido cai na Visão geral", () => {
+  assert.deepEqual(panelViews(TEACHER).map((view) => view.key), ["geral", "objetivos", "aulas", "atividades", "perfil", "familia"]);
+  assert.deepEqual(panelViews(SCHOOL).map((view) => view.key).slice(-2), ["demandas", "acesso"]);
+  assert.equal(panelViews(NETWORK).at(-1).key, "equipe");
+  assert.equal(parseView(undefined, NETWORK), "geral");
+  assert.equal(parseView("aulas", TEACHER), "aulas");
+  assert.equal(parseView("demandas", TEACHER), "geral");
+  assert.equal(parseView("demandas", SCHOOL), "demandas");
+  assert.equal(parseView("equipe", SCHOOL), "geral");
+  assert.equal(parseView("equipe", NETWORK), "equipe");
+  assert.equal(parseView("ia", NETWORK), "geral");
 });
 
 test("âncoras antigas levam a uma vista que existe", () => {
-  const keys = new Set(panelViews({ network: true }).map((view) => view.key));
+  const keys = new Set(panelViews(NETWORK).map((view) => view.key));
   for (const view of Object.values(LEGACY_ANCHORS)) assert.ok(keys.has(view), view);
   assert.equal(LEGACY_ANCHORS.dua, "atividades");
   assert.equal(LEGACY_ANCHORS.atencao, undefined, "#atencao continua na Visão geral");
@@ -88,4 +95,30 @@ test("placar: a diferença desde o início do período, e nenhuma quando o perí
   const now = { censo: 3, estudo: 2, plano: 4, registro: 1 };
   assert.deepEqual(scoreChange(now, { censo: 1, estudo: 2, plano: 5, registro: 1 }), { censo: 2, estudo: 0, plano: -1, registro: 0 });
   assert.equal(scoreChange(now, null), null);
+});
+
+test("onde agir: uma linha por escola ou turma, as de mais avisos primeiro", () => {
+  const student = (label, facts = {}) => ({ group: { key: label, label, detail: null }, study: false, plan: false, recent: false, alerts: [], ...facts });
+  const rows = whereToAct([
+    student("EMEF Um", { study: true, plan: true, recent: true }),
+    student("EMEF Um"),
+    student("EMEF Dois", { alerts: ["sem_registro", "plano_vencido"], plan: true }),
+    student("EMEF Dois", { alerts: ["sem_registro"] }),
+    student("EMEF Dois"),
+    student("EMEF Três", { alerts: ["sem_registro"], study: true }),
+    student("EMEF Alfa", { alerts: ["plano_vencido"] }),
+  ]);
+  assert.deepEqual(rows.map((row) => [row.label, row.students, row.study, row.plan, row.recent, row.withAlerts]), [
+    ["EMEF Dois", 3, 0, 1, 0, 2],
+    ["EMEF Alfa", 1, 0, 0, 0, 1],
+    ["EMEF Três", 1, 1, 0, 0, 1],
+    ["EMEF Um", 2, 1, 1, 1, 0],
+  ]);
+  assert.deepEqual(rows[0].byKind, [{ kind: "sem_registro", value: 2 }, { kind: "plano_vencido", value: 1 }]);
+  assert.deepEqual(whereToAct([]), []);
+});
+
+test("onde agir: com o mesmo número de avisos, primeiro a que tem a maior parte dos estudantes com aviso", () => {
+  const group = (label, total) => Array.from({ length: total }, (_, index) => ({ group: { key: label, label, detail: null }, study: false, plan: false, recent: false, alerts: index ? [] : ["sem_registro"] }));
+  assert.deepEqual(whereToAct([...group("Grande", 10), ...group("Pequena", 2)]).map((row) => row.label), ["Pequena", "Grande"]);
 });
