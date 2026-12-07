@@ -3988,6 +3988,42 @@ if (!ONLY_WAIT) {
     await ctx.close();
   });
 
+  if (danteHref) await section("sem conexão: o aviso, a tela que fica e a volta", async () => {
+    const { ctx, page, errors } = await openSession(browser, { width: 390, height: 844, isMobile: true, hasTouch: true });
+    const notice = () => page.evaluate(() => { const box = document.querySelector("[data-conexao]"); return { phase: box?.getAttribute("data-conexao"), text: box?.innerText.replace(/\s+/g, " ").trim() ?? "" }; });
+    const phase = (value) => until(page, (expected) => document.querySelector("[data-conexao]")?.getAttribute("data-conexao") === expected, { timeout: 15000 }, value);
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}${danteHref}/atendimentos-aee`, { waitUntil: "networkidle2" });
+    check("sem conexão: com internet, nada aparece", (await notice()).phase === "ligada" && (await notice()).text === "");
+    const typed = "Observação escrita antes de a internet cair.";
+    await fill(page, 'form textarea[name="note"]', typed);
+    await page.setOfflineMode(true);
+    check("sem conexão: a tela avisa, com Tentar agora", await phase("caiu") && (await notice()).text.includes("Sem conexão. O que está nesta tela continua aqui.") && (await notice()).text.includes("Tentar agora"), JSON.stringify(await notice()));
+    const box = await page.$eval("[data-conexao]", (element) => { const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right, height: rect.height, page: document.documentElement.scrollWidth }; });
+    check("sem conexão: o aviso cabe no celular e é baixo", box.left >= 0 && box.right <= 390 && box.page <= 390 && box.height <= 100, JSON.stringify(box));
+    const path = new URL(page.url()).pathname;
+    await page.$eval('nav a[href="/estudantes"], main a[href="/estudantes"]', (link) => link.click());
+    await until(page, () => document.querySelector("[data-conexao]")?.innerText.includes("nada foi enviado"), { timeout: 5000 });
+    await clickByText(page, "Registrar atendimento");
+    await sleep(1500);
+    const kept = await page.evaluate(() => ({ path: location.pathname, note: document.querySelector('form textarea[name="note"]')?.value, alert: [...document.querySelectorAll('form [role="alert"]')].map((item) => item.textContent).join() }));
+    check("sem conexão: tocar num link ou enviar não sai da tela, e o texto fica", kept.path === path && kept.note === typed && kept.alert === "" && (await notice()).text.includes("nada foi enviado"), JSON.stringify(kept));
+    await page.setOfflineMode(false);
+    await clickByText(page, "Tentar agora").catch(() => {});
+    check("sem conexão: avisa que voltou", await phase("voltou") && (await notice()).text === "A conexão voltou. Pode tentar de novo.", JSON.stringify(await notice()));
+    check("sem conexão: e o aviso some sozinho", await phase("ligada"));
+    await page.$eval('nav a[href="/estudantes"], main a[href="/estudantes"]', (link) => link.click());
+    check("sem conexão: com a internet de volta, o link abre", await until(page, () => location.pathname === "/estudantes", { timeout: 15000 }));
+    check("sem conexão: sem erros de cliente", errors.filter((error) => !/ERR_INTERNET_DISCONNECTED|Failed to (fetch|load)/.test(error)).length === 0, errors.join("; "));
+    await ctx.close();
+
+    const guest = await newSession();
+    await guest.page.goto(`${BASE}/login`, { waitUntil: "networkidle2" });
+    await guest.page.setOfflineMode(true);
+    check("sem conexão: vale também na entrada", await until(guest.page, () => document.querySelector("[data-conexao]")?.getAttribute("data-conexao") === "caiu", { timeout: 15000 }));
+    await guest.page.setOfflineMode(false);
+    await guest.ctx.close();
+  });
   if (danteHref) await section("central de privacidade: encarregado, pedido da família, cópia e guarda de quem saiu", async () => {
     const STAMP = Date.now().toString(36).slice(-5);
     const DPO = `Encarregado ${STAMP}`;

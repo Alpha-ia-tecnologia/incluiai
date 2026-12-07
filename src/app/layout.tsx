@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import { TEXT_SCALE_SCRIPT } from "@/lib/text-scale";
+import { ConnectionNotice } from "@/components/connection-notice";
 import { VLibras } from "@/components/vlibras";
 import { currentTenant } from "@/lib/prisma";
 import { brandOf, brandVersion } from "@/lib/tenant";
@@ -62,6 +63,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full">
         {children}
+        <ConnectionNotice />
         <VLibras />
       </body>
     </html>

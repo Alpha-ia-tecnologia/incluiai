@@ -1,3 +1,4 @@
+import { watchConnection } from "@/components/connection-store";
 import { beginNavigation, watchSubmissions } from "@/components/loading-store";
 
 // A cada troca de rota do App Router (link, router.push/replace dos filtros, redirecionamento depois de
@@ -7,4 +8,5 @@ export function onRouterTransitionStart(url: string, navigationType: "push" | "r
   if (navigationType !== "traverse") beginNavigation(url);
 }
 
+watchConnection();
 watchSubmissions();
