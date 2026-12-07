@@ -107,10 +107,10 @@ function nominalQueue(facts: QueueFacts, now: Date): Queue {
     push(recent, item({ key: `aula-${id}`, kind: "aula", title: records.length === 1 ? "Aula registrada" : `${records.length} aulas registradas`, detail: authors.length ? `por ${listNames(authors)}` : null, href: `/estudantes/${id}/diario#historico-registros`, date: newest(records) }, id));
   }
   for (const note of fresh(facts.familyNotes)) {
-    push(recent, item({ key: `conquista-${note.studentId}-${note.date.getTime()}`, kind: "conquista", title: "Conquista contada pela família", detail: `${note.author}: “${note.note}”`, href: `/estudantes/${note.studentId}`, date: note.date }, note.studentId));
+    push(recent, item({ key: `conquista-${note.studentId}-${note.date.getTime()}`, kind: "conquista", title: "Conquista contada pela família", detail: `${note.author}: “${note.note}”`, href: `/estudantes/${note.studentId}/familia#contou`, date: note.date }, note.studentId));
   }
   for (const checkIn of fresh(facts.checkIns)) {
-    push(recent, item({ key: `semana-${checkIn.studentId}-${checkIn.date.getTime()}`, kind: "semana", title: "A família contou como foi a semana", detail: checkIn.author, href: `/estudantes/${checkIn.studentId}/diario`, date: checkIn.date }, checkIn.studentId));
+    push(recent, item({ key: `semana-${checkIn.studentId}-${checkIn.date.getTime()}`, kind: "semana", title: "A família contou como foi a semana", detail: checkIn.author, href: `/estudantes/${checkIn.studentId}/familia#contou`, date: checkIn.date }, checkIn.studentId));
   }
   for (const report of fresh(facts.guidance)) {
     push(recent, item({ key: `orientacao-${report.studentId}-${report.date.getTime()}`, kind: "orientacao", title: "Nova orientação do terapeuta", detail: report.author, href: `/estudantes/${report.studentId}`, date: report.date }, report.studentId));

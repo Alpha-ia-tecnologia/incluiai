@@ -179,7 +179,7 @@ export async function saveFamilyNote(user: SessionUser, studentId: string, note:
   if (!text) throw new UserError("Escreva o que aconteceu.");
   const saved = await prisma.familyNote.create({ data: { studentId, note: text, author: author.trim() || "Família" } });
   // A família lê "A escola vai ver": a equipe recebe o aviso no sino (e por e-mail, se escolheu).
-  if (can(user.role, "familyPortal")) await notifyTeam(studentId, "familia_conquista", `/estudantes/${studentId}`);
+  if (can(user.role, "familyPortal")) await notifyTeam(studentId, "familia_conquista", `/estudantes/${studentId}/familia#contou`);
   invalidateStudent(studentId);
   return saved;
 }

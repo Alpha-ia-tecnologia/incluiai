@@ -19,6 +19,11 @@ test("títulos dos avisos e a resposta da semana", () => {
   assert.equal(noticeTitle("relatorio_validado", "Dante"), "O relatório do período de Dante está disponível");
   assert.equal(noticeTitle("familia_conquista", "Dante"), "A família de Dante contou uma conquista de casa");
   assert.equal(noticeTitle("atividade_casa_feita", "Dante"), "A família de Dante fez a atividade de casa");
+  assert.equal(noticeTitle("recado_escola", "Dante"), "A escola deixou um recado sobre Dante");
+  assert.equal(noticeTitle("reuniao_marcada", "Dante"), "A escola marcou uma reunião sobre Dante");
+  assert.equal(noticeTitle("reuniao_cancelada", "Dante"), "A escola cancelou a reunião sobre Dante");
+  assert.equal(noticeTitle("recado_respondido", "Dante"), "A família de Dante respondeu ao recado da escola");
+  assert.equal(noticeTitle("escola_respondeu", "Dante"), "A escola respondeu o que vocês contaram sobre Dante");
   assert.deepEqual(cleanCheckIn([" Dormiu bem ", "Dormiu bem", ""], "  "), { answers: ["Dormiu bem"], note: null });
   assert.deepEqual(cleanCheckIn([], "Foi ao parque."), { answers: [], note: "Foi ao parque." });
   assert.match(cleanCheckIn([], " ").error, /Marque pelo menos uma opção/);

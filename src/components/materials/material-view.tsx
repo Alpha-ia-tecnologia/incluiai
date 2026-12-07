@@ -27,6 +27,7 @@ export type MaterialRow = {
   status: string;
   approvedBy: string | null;
   approvedAt: Date | null;
+  familyOpenedAt?: Date | null;
   trace: string | null;
   createdAt: Date;
   images: { cardIndex: number; altText: string; createdAt: Date }[];
@@ -122,6 +123,7 @@ export function MaterialView({ studentId, material, objective, imagesOn, printMo
             Criado em {formatDate(material.createdAt)}
             {material.topic ? ` · situação: ${material.topic}` : ""}
             {approved && material.approvedBy ? ` · aprovado por ${material.approvedBy}${material.approvedAt ? ` em ${formatDate(material.approvedAt)}` : ""}` : ""}
+            {canEdit && material.familyOpenedAt ? ` · aberto pela família em ${formatDate(material.familyOpenedAt)}` : ""}
           </p>
           {objective ? <p className="mt-1 text-sm text-ink-soft"><span className="font-medium text-ink">Objetivo do plano:</span> {withoutSupportCodes(objective)}</p> : null}
         </div>

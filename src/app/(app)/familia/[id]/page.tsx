@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, ChevronDown, CircleCheck, FileText, HandHeart, Home, NotebookPen, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
-import { weekStart, formatDate } from "@/lib/dates";
+import { weekStart, formatDate, formatDateShort } from "@/lib/dates";
 import { sessionClock } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { requireFamilyPortal } from "@/lib/page-context";
@@ -15,12 +15,14 @@ import { periodLabel, reportData } from "@/lib/reports";
 import { stepsFor } from "@/lib/support-steps";
 import { familyGoalSentence, familyGoalTitle, familyWeek, pickGoals, weekWindow, type WeekItem } from "@/lib/family-portal";
 import { withoutCodes } from "@/lib/without-codes";
+import { toldList, type ToldItem } from "@/lib/school-family-core";
 import { activityImageUrl, imageWidthOf } from "@/lib/images/activity-image";
 import { CONTENT_ID } from "@/lib/landmarks";
 import { JourneyProgress } from "@/components/journey-ui";
 import { PendingButton } from "@/components/pending-button";
 import { ActionForm } from "@/components/action-form";
 import { FamilyDevice } from "@/components/family-device";
+import { FamilyMessages } from "@/components/family-messages";
 import { ReadAloud } from "@/components/read-aloud";
 import { TextSizeControl } from "@/components/text-size-control";
 import { PageHero, Card, SectionTitle } from "@/components/ui";
@@ -53,6 +55,8 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
     include: {
       plans: { where: { status: "ativo" }, include: { objectives: { where: { status: "ativo" }, orderBy: { createdAt: "asc" } } } },
       familyNotes: { orderBy: { date: "desc" } },
+      checkIns: { orderBy: { createdAt: "desc" } },
+      schoolMessages: { orderBy: { createdAt: "desc" }, take: 20 },
       timeline: { where: { type: "conquista" }, orderBy: { date: "desc" }, take: 10 },
       diaryEntries: { orderBy: { date: "asc" }, select: { id: true, date: true, supportLevel: true, participation: true, objectiveId: true } },
       aeeSessions: { where: { date: { gte: week.since } }, select: { date: true, status: true } },
@@ -98,7 +102,8 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
   });
   const lastLesson = student.diaryEntries.at(-1);
   const homeActivities = student.activities.map((activity) => ({ activity, doneAt: student.familyNotes.find((note) => note.note === homeActivityNote(activity.title))?.date }));
-  const [recentNotes, olderNotes] = [student.familyNotes.slice(0, NOTES_SHOWN), student.familyNotes.slice(NOTES_SHOWN)];
+  const told = toldList(student.familyNotes, student.checkIns.map((item) => ({ ...item, answers: readList(item.answers) })));
+  const [recentNotes, olderNotes] = [told.slice(0, NOTES_SHOWN), told.slice(NOTES_SHOWN)];
 
   return (
     <>
@@ -113,6 +118,8 @@ export default async function FamilyStudentPage({ params }: { params: Promise<{ 
       />
 
       <div className="grid max-w-3xl gap-5">
+        <FamilyMessages messages={student.schoolMessages} canAnswer={isFamily} />
+
         <Card id="semana" className="scroll-mt-24">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <SectionTitle>Esta semana na escola</SectionTitle>
@@ -301,13 +308,14 @@ function WeekLine({ item }: { item: WeekItem }) {
   );
 }
 
-function NoteList({ notes }: { notes: { id: string; note: string; author: string; date: Date }[] }) {
+function NoteList({ notes }: { notes: ToldItem[] }) {
   return (
     <ul className="divide-y divide-line">
       {notes.map((note) => (
-        <li key={note.id} className="py-2.5">
-          <p className="text-sm leading-relaxed text-ink">“{withoutCodes(note.note)}”</p>
-          <p className="mt-0.5 text-sm text-ink-soft">{note.author} · {formatDate(note.date)}</p>
+        <li key={`${note.kind}-${note.id}`} className="py-2.5">
+          <p className="text-sm leading-relaxed text-ink">“{withoutCodes(note.text)}”</p>
+          <p className="mt-0.5 text-sm text-ink-soft">{note.author} · {formatDate(note.date)}{note.seenAt ? <> · <span className="text-green">visto pela escola em {formatDateShort(note.seenAt)}</span></> : null}</p>
+          {note.reply ? <p className="mt-2 rounded-xl bg-surface-muted px-3 py-2 text-sm leading-relaxed text-ink"><span className="text-ink-soft">A escola respondeu:</span> {note.reply}</p> : null}
         </li>
       ))}
     </ul>

@@ -3216,6 +3216,96 @@ if (!ONLY_WAIT) {
     check("avisos: sem erros de cliente (equipe)", errors.length === 0, errors.join("; "));
     await ctx.close();
   });
+  if (danteHref) await section("ciclo escola e família: recado, reunião, visto e resposta curta", async () => {
+    const STAMP = Date.now().toString(36).slice(-5);
+    const MESSAGE = `Amanhã tem passeio no parque ${STAMP}`;
+    const PLACE = `Sala do AEE ${STAMP}`;
+    const REPLY = `Que bom! Vamos usar isso na aula ${STAMP}`;
+    const day = addDays(brDay(), 3);
+    const { ctx, page, errors } = await newSession();
+    await login(page, "professor_aee");
+    await page.goto(`${BASE}${danteHref}/familia`, { waitUntil: "networkidle2" });
+    const rowOf = (where, text) => where.evaluate((wanted) => [...document.querySelectorAll("#recados li, #contou li, #contar li")].find((item) => item.textContent.includes(wanted))?.innerText ?? "", text);
+
+    // O dia da reunião só aparece no convite; um dia que já passou não vai, e o que foi escrito fica.
+    const dateShown = () => page.$eval("#recado-dia", (input) => input.checkVisibility());
+    const asMessage = await dateShown();
+    await page.$eval('input[name="kind"][value="reuniao"]', (radio) => radio.click());
+    const asMeeting = await dateShown();
+    const setValue = (selector, value) => page.$eval(selector, (input, text) => { input.value = text; }, value);
+    await setValue("#recado-dia", addDays(brDay(), -1));
+    await setValue("#recado-hora", "14:00");
+    await fill(page, "#recado-lugar", PLACE);
+    await clickByText(page, "Enviar à família");
+    const refused = await until(page, () => document.querySelector("#recados [role=alert]")?.textContent.includes("já passaram"));
+    check("recado: o convite pede dia e hora, e não aceita dia que passou", !asMessage && asMeeting && refused && (await page.$eval("#recado-lugar", (input) => input.value)) === PLACE, JSON.stringify({ asMessage, asMeeting, refused }));
+    await setValue("#recado-dia", day);
+    await clickByText(page, "Enviar à família");
+    await until(page, (place) => [...document.querySelectorAll("#recados li")].some((item) => item.textContent.includes(place)), {}, PLACE);
+    await until(page, () => document.querySelector("#recado-lugar")?.value === "");
+    await page.$eval('input[name="kind"][value="recado"]', (radio) => radio.click());
+    await fill(page, "#recado-texto", MESSAGE);
+    await clickByText(page, "Enviar à família");
+    await until(page, (text) => [...document.querySelectorAll("#recados li")].some((item) => item.textContent.includes(text)), {}, MESSAGE);
+    const sent = [await rowOf(page, MESSAGE), await rowOf(page, PLACE)];
+    check("recado: a escola manda o recado e o convite, e vê que ainda não há resposta", sent.every((text) => text.includes("Sem resposta")) && sent[1].includes("às 14:00"), JSON.stringify(sent));
+    // O que a família contou: visto com um toque, ou uma resposta curta.
+    const told = await page.evaluate(() => [...document.querySelectorAll("#contou li")].slice(0, 2).map((item) => item.querySelector("p")?.textContent.replace(/[“”]/g, "") ?? ""));
+    if (told.length === 2) {
+      await page.evaluate(() => [...document.querySelectorAll("#contou li")][0].querySelector("details").setAttribute("open", ""));
+      const area = await page.$("#contou li:first-child textarea");
+      await area.type(REPLY);
+      await page.evaluate(() => document.querySelector("#contou li:first-child details form button[type=submit]").click());
+      await until(page, (reply) => [...document.querySelectorAll("#contou li p")].some((item) => item.textContent.includes(reply) && item.textContent.includes("Resposta da escola")), {}, REPLY);
+      await page.evaluate(() => [...document.querySelectorAll("#contou li")][1].querySelector("form button[type=submit]").click());
+      await until(page, () => [...document.querySelectorAll("#contou li")][1]?.textContent.includes("visto por"));
+      const rows = [await rowOf(page, told[0]), await rowOf(page, told[1])];
+      check("visto: a escola responde ou marca como visto", rows[0].includes(REPLY) && rows.every((text) => text.includes("visto por")), JSON.stringify(rows));
+    } else check("visto: a família contou algo para a escola ver", false, `${told.length} registros`);
+
+    const family = await newSession();
+    const portal = new URL(await login(family.page, "familia")).pathname;
+    const shown = [await rowOf(family.page, MESSAGE), await rowOf(family.page, PLACE)];
+    check("recado: a família vê o recado e a reunião, com as respostas de um toque", shown[0].includes("Ciente") && shown[1].includes("Vou") && shown[1].includes("Não posso ir"), JSON.stringify(shown));
+    const answerRow = (text, button) => family.page.evaluate((wanted, label) => [...[...document.querySelectorAll("#recados li")].find((item) => item.textContent.includes(wanted)).querySelectorAll("button")].find((item) => item.textContent.includes(label)).click(), text, button);
+    await answerRow(MESSAGE, "Ciente");
+    await until(family.page, () => document.querySelector("#recados").textContent.includes("Vocês marcaram que leram"));
+    await answerRow(PLACE, "Vou");
+    await until(family.page, () => document.querySelector("#recados").textContent.includes("Vocês avisaram que vão"));
+    const told2 = (await textOf(family.page));
+    check("visto: a família vê a resposta e o visto da escola", told2.includes(REPLY) && told2.includes("visto pela escola em"));
+    await family.page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    const notices = await textOf(family.page);
+    check("recado: a família é avisada no sino", [`A escola deixou um recado sobre ${DANTE_FIRST}`, `A escola marcou uma reunião sobre ${DANTE_FIRST}`, `A escola respondeu o que vocês contaram sobre ${DANTE_FIRST}`].every((text) => notices.includes(text)));
+    // Abrir um material conta para a escola.
+    await family.page.goto(`${BASE}${portal}`, { waitUntil: "networkidle2" });
+    const material = await family.page.$eval('#materiais a[href*="/materiais/"]', (link) => link.getAttribute("href")).catch(() => null);
+    if (material) {
+      await family.page.goto(`${BASE}${material}`, { waitUntil: "networkidle2" });
+      await page.goto(`${BASE}${danteHref}/materiais`, { waitUntil: "networkidle2" });
+      const card = await page.$eval(`#material-${material.split("/").pop()}`, (item) => item.innerText).catch(() => "");
+      check("materiais: a escola vê quando a família abriu", card.includes("Aberto pela família em"), card);
+    }
+
+    await page.goto(`${BASE}${danteHref}/familia`, { waitUntil: "networkidle2" });
+    const answered = [await rowOf(page, MESSAGE), await rowOf(page, PLACE)];
+    check("recado: a escola vê a resposta", answered[0].includes("Ciente") && answered[0].includes("Resposta de") && answered[1].includes("Vai à reunião"), JSON.stringify(answered));
+    await page.evaluate((place) => {
+      const row = [...document.querySelectorAll("#recados li")].find((item) => item.textContent.includes(place));
+      row.querySelector("details").open = true;
+      row.querySelector("details button").click();
+    }, PLACE);
+    await until(page, (place) => [...document.querySelectorAll("#recados li")].find((item) => item.textContent.includes(place))?.textContent.includes("Cancelada"), {}, PLACE);
+    await family.page.goto(`${BASE}${portal}`, { waitUntil: "networkidle2" });
+    const gone = await family.page.evaluate(() => document.querySelector("#recados")?.innerText ?? "");
+    check("recado: a reunião cancelada aparece assim para a família", gone.includes("A escola cancelou a reunião"), gone);
+    await page.goto(`${BASE}/avisos`, { waitUntil: "networkidle2" });
+    check("recado: a equipe é avisada da resposta da reunião", (await textOf(page)).includes(`A família de ${DANTE_FIRST} respondeu ao recado da escola`));
+    check("ciclo escola e família: sem erros de cliente", [...errors, ...family.errors].length === 0, [...errors, ...family.errors].join("; "));
+    await family.ctx.close();
+    await ctx.close();
+  });
+
   await section("códigos só para a equipe", async () => {
     // Escala de apoio (IND, SUP, VERB, MOD, FIS-P, FIS-T) e BNCC: só nas telas da equipe.
     // Depois de "avisos": abrir /avisos zera o sino que aquela seção confere.

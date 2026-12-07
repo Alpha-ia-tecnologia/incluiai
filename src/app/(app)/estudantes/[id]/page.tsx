@@ -356,6 +356,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
                 </li>
               ))}
             </ul>
+            {can.edit ? <Link href={`/estudantes/${id}/familia#contou`} className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline">Ver tudo e responder</Link> : null}
           </Card>
         ) : null}
 

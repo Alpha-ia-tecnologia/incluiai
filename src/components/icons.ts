@@ -62,6 +62,7 @@ export const TAB_ICONS: Record<string, LucideIcon> = {
   atividades: PART_ICONS.atividade,
   diario: PART_ICONS.registro,
   "linha-do-tempo": PART_ICONS.evolucao,
+  familia: AREA_ICONS.familia,
   sondagem: PART_ICONS.sondagem,
   "atendimentos-aee": PART_ICONS.atendimentos,
   materiais: PART_ICONS.materiais,

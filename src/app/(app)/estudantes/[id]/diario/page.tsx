@@ -11,7 +11,7 @@ import { roleLabel } from "@/lib/roles";
 import { comparesOverTime, sinceFirst, weeklyCounts } from "@/lib/series";
 import { goalNote, stepsByObjective } from "@/lib/support-steps";
 import { PageHeader, Card, SectionHeading, SectionTitle, Badge, EmptyState } from "@/components/ui";
-import { buttonCls } from "@/components/form-styles";
+import { buttonCls, linkCls } from "@/components/form-styles";
 import { ACTION_ICONS, PART_ICONS } from "@/components/icons";
 import { ColumnChart } from "@/components/viz/charts";
 import { DataBoard, DataCard, StatTile } from "@/components/viz/cards";
@@ -74,7 +74,7 @@ export default async function DiaryPage({ params, searchParams }: { params: Prom
         <Card className="mb-6 max-w-3xl bg-sky-soft/60">
           <SectionTitle>Da família, nesta semana</SectionTitle>
           <p className="text-sm leading-relaxed text-ink">{readList(checkIn.answers).join(", ") || "Sem opções marcadas."}{checkIn.note ? ` "${checkIn.note}"` : ""}</p>
-          <p className="mt-1 text-sm text-ink-soft">Respondido por {checkIn.authorName} em {formatDate(checkIn.createdAt)}.</p>
+          <p className="mt-1 text-sm text-ink-soft">Respondido por {checkIn.authorName} em {formatDate(checkIn.createdAt)}. <Link href={`/estudantes/${id}/familia#contou`} className={linkCls}>Responder à família</Link></p>
         </Card>
       ) : null}
 

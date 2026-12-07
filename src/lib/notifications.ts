@@ -36,13 +36,24 @@ export async function notifyTeam(studentId: string, kind: NoticeKind, href: stri
   await deliver(await schoolRecipients(student.schoolId, "teamNotices"), studentId, kind, href);
 }
 
+const onlyOnce = (people: Recipient[]) => [...new Map(people.map((person) => [person.id, person])).values()];
+
+/** O AEE, a coordenação e quem mandou o recado (que pode ser da sala comum). */
+export async function notifyAuthorAndTeam(studentId: string, authorId: string, kind: NoticeKind, href: string) {
+  const prisma = await db();
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { schoolId: true } });
+  if (!student) return;
+  const author = await prisma.user.findFirst({ where: { id: authorId, schoolId: student.schoolId, deactivatedAt: null }, select: { id: true, email: true, notifyByEmail: true } });
+  await deliver(onlyOnce([...(await schoolRecipients(student.schoolId, "teamNotices")), ...(author ? [author] : [])]), studentId, kind, href);
+}
+
 /** A coordenação, a gestão e o AEE da escola do estudante (quem faz a matrícula e quem acompanha). */
 export async function notifySchool(studentId: string, kind: NoticeKind, href: string) {
   const prisma = await db();
   const student = await prisma.student.findUnique({ where: { id: studentId }, select: { schoolId: true } });
   if (!student) return;
   const [managers, team] = await Promise.all([schoolRecipients(student.schoolId, "management"), schoolRecipients(student.schoolId, "teamNotices")]);
-  await deliver([...new Map([...managers, ...team].map((person) => [person.id, person])).values()], studentId, kind, href);
+  await deliver(onlyOnce([...managers, ...team]), studentId, kind, href);
 }
 
 export async function unreadNotices(userId: string): Promise<{ unread: number; latest: string | null }> {
@@ -77,13 +88,14 @@ export async function saveCheckIn(user: SessionUser, studentId: string, answers:
   const key = { studentId_weekStart: { studentId, weekStart: week } };
   const fields = { userId: user.id, authorName: user.name, answers: writeList(clean.answers), note: clean.note };
   if (await prisma.familyCheckIn.findUnique({ where: key, select: { id: true } })) {
-    await prisma.familyCheckIn.update({ where: key, data: fields });
+    // A resposta mudou: o "visto" da escola era da anterior.
+    await prisma.familyCheckIn.update({ where: key, data: { ...fields, seenAt: null, seenBy: null } });
     invalidateStudent(studentId);
     return;
   }
   await prisma.familyCheckIn.create({ data: { studentId, weekStart: week, ...fields } });
   await prisma.timelineEvent.create({ data: { studentId, type: "familia", title: "A família contou como foi a semana", description: [clean.answers.join(", "), clean.note].filter(Boolean).join(". ").slice(0, 400) } });
-  await notifyTeam(studentId, "checkin_respondido", `/estudantes/${studentId}/diario`);
+  await notifyTeam(studentId, "checkin_respondido", `/estudantes/${studentId}/familia#contou`);
   invalidateStudent(studentId);
 }
 

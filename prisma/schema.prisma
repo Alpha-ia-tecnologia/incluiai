@@ -73,6 +73,7 @@ model Student {
   adaptedTasks          AdaptedTask[]
   assessments           Assessment[]
   checkIns              FamilyCheckIn[]
+  schoolMessages        SchoolMessage[]
   intersectorReports IntersectorReport[]
   materials          Material[]
   caseStudy          CaseStudy?
@@ -458,6 +459,7 @@ model Material {
   status      String          @default("sugerido") // sugerido | aprovado
   approvedBy  String?
   approvedAt  DateTime?
+  familyOpenedAt DateTime? // a primeira vez que a família abriu no portal
   trace       String? // JSON: etapas da geração (anonimização, agentes, regras)
   createdAt   DateTime        @default(now())
   images      MaterialImage[]
@@ -772,8 +774,33 @@ model FamilyNote {
   date      DateTime @default(now())
   note      String
   author    String
+  // "Visto pela escola" e, se houver, a resposta curta dela.
+  seenAt    DateTime?
+  seenBy    String?
+  reply     String?
 
   @@index([studentId, date])
+}
+
+// Recado da escola à família, com resposta de um toque: "Ciente" ou, no convite
+// para reunião (meetingAt), "Vou" e "Não posso ir". Não é uma conversa.
+model SchoolMessage {
+  id         String    @id @default(cuid())
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  text       String
+  meetingAt  DateTime?
+  place      String?
+  authorId   String
+  authorName String
+  authorRole String
+  createdAt  DateTime  @default(now())
+  canceledAt DateTime?
+  answer     String? // ciente | vou | nao_posso
+  answeredAt DateTime?
+  answeredBy String?
+
+  @@index([studentId, createdAt])
 }
 
 // Log de auditoria — item 14 (LGPD)
@@ -1144,6 +1171,9 @@ model FamilyCheckIn {
   answers    String // JSON: opções marcadas
   note       String?
   createdAt  DateTime @default(now())
+  seenAt     DateTime?
+  seenBy     String?
+  reply      String?
 
   @@unique([studentId, weekStart])
 }

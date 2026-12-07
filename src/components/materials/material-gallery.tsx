@@ -14,6 +14,8 @@ export type MaterialSummary = {
   kindLabel: string;
   approved: boolean;
   createdAt: Date;
+  /** Quando a família abriu pela primeira vez; só a escola vê. */
+  openedAt: Date | null;
   cards: number;
   activities: number;
   thumb: { at: Date } | null;
@@ -21,7 +23,7 @@ export type MaterialSummary = {
 };
 
 
-export function materialSummary(material: { id: string; title: string; kind: string; status: string; content: string; createdAt: Date; images: { createdAt: Date }[] }): MaterialSummary {
+export function materialSummary(material: { id: string; title: string; kind: string; status: string; content: string; createdAt: Date; familyOpenedAt?: Date | null; images: { createdAt: Date }[] }): MaterialSummary {
   const content = normalizeMaterialContent(parseJson<unknown>(material.content, {}));
   const first = content.cards[0];
   return {
@@ -30,6 +32,7 @@ export function materialSummary(material: { id: string; title: string; kind: str
     kindLabel: MATERIAL_KIND_LABEL[material.kind as MaterialKind] ?? material.kind,
     approved: material.status === "aprovado",
     createdAt: material.createdAt,
+    openedAt: material.familyOpenedAt ?? null,
     cards: content.cards.length,
     activities: content.activities.length,
     thumb: material.images[0] ? { at: material.images[0].createdAt } : null,
@@ -55,6 +58,7 @@ export function MaterialGalleryCard({ studentId, material, href }: { studentId: 
       <h3 id={titleId} className="mt-2 break-words font-display text-xl font-medium leading-snug text-ink">{material.title}</h3>
       <p className="mt-1 text-sm tabular-nums text-ink-soft">
         Criado em {formatDate(material.createdAt)} · {plural(material.cards, "cartão", "cartões")} · {plural(material.activities, "atividade", "atividades")}
+        {material.openedAt ? <span className="block text-green">Aberto pela família em {formatDate(material.openedAt)}</span> : null}
       </p>
       <div className="mt-auto pt-4">
         <ButtonLink href={href ?? `/estudantes/${studentId}/materiais/${material.id}`} variant="secondary">

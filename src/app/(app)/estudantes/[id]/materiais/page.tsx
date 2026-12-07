@@ -34,7 +34,7 @@ export default async function MaterialsPage({ params, searchParams }: { params: 
     prisma.material.findMany({
       where: { studentId: id },
       orderBy: { createdAt: "desc" },
-      select: { id: true, kind: true, title: true, status: true, content: true, createdAt: true, images: { where: { cardIndex: 0 }, select: { createdAt: true } } },
+      select: { id: true, kind: true, title: true, status: true, content: true, createdAt: true, familyOpenedAt: true, images: { where: { cardIndex: 0 }, select: { createdAt: true } } },
     }),
     team ? prisma.objective.findMany({ where: { plan: { studentId: id, status: "ativo" }, status: "ativo" }, select: { id: true, description: true }, orderBy: { createdAt: "asc" } }) : [],
   ]);
