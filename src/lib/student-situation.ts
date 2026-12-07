@@ -20,9 +20,10 @@ export const SITUATION_FILTERS = [
   { value: "atencao", label: "Pedem atenção" },
   { value: "afazer", label: "A fazer" },
   { value: "emdia", label: "Em dia" },
+  { value: "inativo", label: "Encerrados" },
 ] as const;
 
-const STUDENT_STATUS: Record<string, string> = { transferido: "Transferido", inativo: "Inativo" };
+const STUDENT_STATUS: Record<string, string> = { transferido: "Transferido", inativo: "Encerrado" };
 
 const situation = (kind: SituationKind, label: string, weight = 0): StudentSituation => ({ kind, label, group: GROUP[kind], rank: RANK[kind], weight });
 

@@ -1,6 +1,7 @@
 ﻿import { BnccTag } from "@/components/bncc-tag";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { missingText } from "@/lib/enrollment";
 import { db } from "@/lib/prisma";
 import { SUMMARY_SECTION } from "@/lib/audit";
 import { studentAlerts, strategiesThatWorked } from "@/lib/insights";
@@ -110,6 +111,7 @@ export default async function StudentOverview({ params }: { params: Promise<{ id
         {student.aeeFrequency ? <div className="flex justify-between gap-4"><dt className="text-ink-soft">AEE</dt><dd className="text-right text-ink">{student.aeeFrequency}</dd></div> : null}
         <div className="flex justify-between gap-4"><dt className="text-ink-soft">Profissional de apoio</dt><dd className="text-right text-ink">{student.supportProfessional ? "Sim" : "Não"}</dd></div>
       </dl>
+      {can.edit ? <Link href={`/estudantes/${student.id}/cadastro`} className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong hover:underline">{missingText(student) ? "Completar o cadastro" : "Editar o cadastro"}</Link> : null}
       {people.length ? (
         <>
           <h3 className="mb-2 mt-4 border-t border-line pt-4 text-sm font-medium text-ink">Família e terapeutas</h3>

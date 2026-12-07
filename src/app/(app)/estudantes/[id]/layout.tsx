@@ -3,12 +3,13 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { NOT_FOUND_TITLE, titleWithin } from "@/lib/page-title";
 import { studentContext, studentForTitle } from "@/lib/page-context";
-import { ageFrom, formatTime } from "@/lib/dates";
+import { ageFrom, formatDate, formatTime } from "@/lib/dates";
+import { lastExit } from "@/lib/enrollments";
 import { STAGES, SHIFTS } from "@/lib/scale";
 import { can as allowed } from "@/lib/roles";
 import { Avatar, Badge, IconLink, StatusBadge } from "@/components/ui";
 import { MoreMenu } from "@/components/more-menu";
-import { menuItemCls } from "@/components/form-styles";
+import { linkCls, menuItemCls } from "@/components/form-styles";
 import { ACTION_ICONS, PART_ICONS } from "@/components/icons";
 import { StudentTabs } from "@/components/student-tabs";
 import { StudentHead } from "@/components/student-head";
@@ -34,11 +35,15 @@ export default async function StudentLayout({
   const { user, student, grant, can } = await studentContext(id);
   const head = can.edit ? await loadRecordHead(id, student.status) : null;
   const base = `/estudantes/${id}`;
+  // Quem já saiu não tem próximo passo: a ficha diz quando e por que encerrou.
+  const closed = student.status !== "ativo";
+  const exit = closed && can.edit ? await lastExit(id) : null;
   const urgent = head && (head.situation.kind === "late" || head.situation.kind === "warn" || head.situation.kind === "off") ? head.situation : null;
   const more = [
     { href: `${base}/linha-do-tempo`, label: "Ver a evolução", icon: PART_ICONS.evolucao },
     allowed(user.role, "dossier") ? { href: `${base}/dossie/imprimir`, label: "Imprimir o dossiê", icon: ACTION_ICONS.imprimir } : null,
     { href: `${base}/relatorios`, label: "Relatórios", icon: PART_ICONS.relatorios },
+    can.edit ? { href: `${base}/cadastro`, label: "Editar o cadastro", icon: ACTION_ICONS.editar } : null,
     can.edit ? { href: `${base}/carteirinha`, label: "Carteirinha", icon: PART_ICONS.carteirinha } : null,
   ].filter((item) => item !== null);
 
@@ -66,12 +71,19 @@ export default async function StudentLayout({
               <MoreMenu text="Mais" label="Mais ações do estudante">
                 {more.map((item) => <Link key={item.href} href={item.href} className={menuItemCls}><item.icon size={16} aria-hidden /> {item.label}</Link>)}
               </MoreMenu>
-              <NextStepActions actions={head.actions} planHref={`${base}/ppi`} />
+              <NextStepActions actions={closed ? [] : head.actions} planHref={`${base}/ppi`} />
             </div>
           ) : null}
         </div>
         <StudentTabs studentId={student.id} can={{ edit: can.edit, dua: can.dua }} marks={head?.marks ?? {}} />
       </StudentHead>
+
+      {closed ? (
+        <p role="status" className="mb-6 rounded-2xl bg-surface-muted px-4 py-3 text-sm leading-relaxed text-ink">
+          <span className="font-medium">Acompanhamento encerrado{exit ? ` em ${formatDate(exit.date)}` : ""}.</span>{exit ? ` ${exit.label}.` : ""} O histórico continua aqui.
+          {can.edit ? <> <Link href={`${base}/cadastro#matricula`} className={linkCls}>Ver a matrícula</Link></> : null}
+        </p>
+      ) : null}
 
       {grant ? (
         <p role="status" className="mb-6 rounded-2xl bg-amber-soft px-4 py-3 text-sm leading-relaxed text-amber">

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchesWhere } from "./prisma-where.fixture.mjs";
-import { canAccessSchool, canAccessStudent, canWorkWithStudent, familyActivityWhere, fixedSchoolId, isFamilyActivity, isFamilyMaterial, isFamilyOf, isTherapistOf, landingFor, linkedStudentIds, schoolScopeWhere, studentPathFor, studentScopeWhere } from "./policy.ts";
+import { canAccessSchool, canAccessStudent, canWorkWithStudent, familyActivityWhere, fixedSchoolId, isFamilyActivity, isFamilyMaterial, isFamilyOf, isTherapistOf, landingFor, linkedStudentIds, schoolScopeWhere, studentPathFor, studentScopeWhere, canManageEnrollment } from "./policy.ts";
 
 const user = (role, schoolId = null, studentIds = []) => ({ role, schoolId, studentIds });
 const STUDENTS = [{ id: "a1", schoolId: "A" }, { id: "a2", schoolId: "A" }, { id: "b1", schoolId: "B" }];
@@ -52,6 +52,14 @@ test("equipe do estudante: quem edita a ficha e alcança o estudante", () => {
   assert.equal(canWorkWithStudent(user("professor_aee", "A"), b1), false);
   assert.equal(canWorkWithStudent(user("secretaria"), a1), false);
   assert.equal(canWorkWithStudent(user("familia", null, ["a1"]), a1), false);
+});
+
+test("vida escolar (transferir, encerrar, virar o ano): só a coordenação e a gestão da escola do estudante", () => {
+  assert.equal(canManageEnrollment(user("coordenacao", "A"), a1), true);
+  assert.equal(canManageEnrollment(user("gestao", "A"), a1), true);
+  assert.equal(canManageEnrollment(user("gestao", "A"), b1), false);
+  assert.equal(canManageEnrollment(user("professor_aee", "A"), a1), false);
+  assert.equal(canManageEnrollment(user("secretaria"), a1), false, "a Secretaria não altera a ficha");
 });
 
 test("família e terapeuta de um estudante", () => {

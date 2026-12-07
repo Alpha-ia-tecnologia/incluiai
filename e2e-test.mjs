@@ -3345,6 +3345,111 @@ if (!ONLY_WAIT) {
     unlinkSync(filePath);
   });
   // O widget vem do jsDelivr.
+  // Depois do Censo: "Aluna Nova do Censo" entrou sem ano, turno nem responsável.
+  await section("cadastro vivo: completar, editar, encerrar, virar o ano e transferir", async () => {
+    const NEW_STUDENT = "Aluna Nova do Censo";
+    const { ctx, page, errors } = await newSession();
+    await login(page, "coordenacao");
+    const pending = await page.evaluate(() => [...document.querySelectorAll('[data-queue-kind="cadastro"]')].map((row) => ({ href: row.getAttribute("href"), text: row.textContent })));
+    check("cadastro: o Início avisa a coordenação dos cadastros a completar", pending.length === 1 && pending[0].href === "/estudantes/completar" && /Cadastros? a completar/.test(pending[0].text), JSON.stringify(pending));
+    await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
+    check("cadastro: a lista leva aos cadastros a completar", await page.evaluate(() => /cadastros? a completar/.test(document.querySelector('a[href="/estudantes/completar"]')?.textContent ?? "")));
+
+    await page.goto(`${BASE}/estudantes/completar`, { waitUntil: "networkidle2" });
+    const row = await page.evaluate((name) => {
+      const item = [...document.querySelectorAll("[data-a-completar]")].find((li) => li.textContent.includes(name));
+      return item ? { id: item.dataset.aCompletar, text: item.innerText, fields: [...item.querySelectorAll("input, select")].map((field) => field.name.split("-")[0]) } : null;
+    }, NEW_STUDENT);
+    check("cadastro: a linha diz o que falta e só pede isso", Boolean(row) && row.text.includes("Falta ano, turno e responsável") && row.fields.join(",") === "gradeYear,shift,guardianName,guardianPhone", JSON.stringify(row));
+    const id = row.id;
+    await page.select(`[id="gradeYear-${id}"]`, "2º ano");
+    await page.type(`[id="guardianName-${id}"]`, "Rita de Souza");
+    await clickByText(page, "Salvar tudo");
+    await until(page, () => /cadastros? salvos?/.test(document.body.innerText), { timeout: 15000 });
+    check("cadastro: dá para salvar só o que se sabe; o resto continua na fila", await page.evaluate((key) => document.querySelector(`[data-a-completar="${key}"]`)?.innerText.includes("Falta turno"), id));
+    await page.select(`[id="shift-${id}"]`, "manha");
+    await clickByText(page, "Salvar tudo");
+    await until(page, (key) => !document.querySelector(`[data-a-completar="${key}"]`), { timeout: 15000 }, id);
+    check("cadastro: completo, sai da fila", !(await page.$(`[data-a-completar="${id}"]`)));
+
+    const registry = `${BASE}/estudantes/${id}/cadastro`;
+    await page.goto(registry, { waitUntil: "networkidle2" });
+    check("cadastro: a ficha abre com o que foi completado", await page.evaluate(() => document.getElementById("cadastro-ano")?.value === "2º ano" && document.getElementById("cadastro-responsavel")?.value === "Rita de Souza"));
+    await fill(page, "#cadastro-telefone", "(98) 98888-0000");
+    await page.select("#cadastro-turma", "__outro__");
+    await page.waitForSelector("#cadastro-turma-outro");
+    await fill(page, "#cadastro-turma-outro", "Turma Virada");
+    await clickByText(page, "Salvar cadastro");
+    await until(page, () => document.body.innerText.includes("Cadastro salvo."), { timeout: 15000 });
+    await page.goto(registry, { waitUntil: "networkidle2" });
+    check("cadastro: a edição fica gravada", await page.evaluate(() => document.getElementById("cadastro-telefone")?.value === "(98) 98888-0000" && document.getElementById("cadastro-turma-outro")?.value === "Turma Virada"));
+
+    const teacher = await newSession();
+    await login(teacher.page, "professor_sala");
+    await teacher.page.goto(registry, { waitUntil: "networkidle2" });
+    const teacherView = await textOf(teacher.page);
+    check("cadastro: a professora edita os dados, mas não transfere nem encerra", teacherView.includes("Salvar cadastro") && !teacherView.includes("Transferir para outra escola") && !teacherView.includes("Encerrar o acompanhamento"), teacherView.slice(0, 200));
+    await teacher.ctx.close();
+
+    // Encerrar com motivo: sai da lista, fica no filtro e na busca, e volta quando precisar.
+    await clickByText(page, "Encerrar o acompanhamento", "summary");
+    await page.select("#encerrar-motivo", "parou");
+    await page.evaluate(() => document.querySelector("#encerrar-motivo").closest("form").querySelector("button[type=submit], button:not([type])").click());
+    await page.waitForFunction(() => location.search.includes("aviso=encerrado"), { timeout: 15000 });
+    await page.goto(`${BASE}/estudantes/${id}`, { waitUntil: "networkidle2" });
+    let text = await textOf(page);
+    check("cadastro: a ficha encerrada diz quando e por quê, sem próximo passo", text.includes("Acompanhamento encerrado em") && text.includes("Parou de frequentar") && !text.includes("Próximo passo"), text.slice(0, 300));
+    await page.goto(`${BASE}/estudantes`, { waitUntil: "networkidle2" });
+    check("cadastro: quem encerrou sai da lista", !(await contentText(page)).includes(NEW_STUDENT));
+    await page.goto(`${BASE}/estudantes?situacao=inativo`, { waitUntil: "networkidle2" });
+    check("cadastro: o filtro Encerrados mostra quem saiu", (await contentText(page)).includes(NEW_STUDENT));
+    await page.goto(`${BASE}/estudantes?q=${encodeURIComponent(NEW_STUDENT)}`, { waitUntil: "networkidle2" });
+    check("cadastro: a busca pelo nome também encontra quem saiu", (await contentText(page)).includes(NEW_STUDENT));
+    await page.goto(registry, { waitUntil: "networkidle2" });
+    await clickByText(page, "Voltar a acompanhar");
+    await page.waitForFunction(() => location.search.includes("aviso=retomado"), { timeout: 15000 });
+    await until(page, () => document.body.innerText.includes("Em acompanhamento"), { timeout: 10000 });
+    text = await textOf(page);
+    check("cadastro: dá para retomar, e o histórico guarda a saída e a volta", text.includes("Acompanhamento retomado") && text.includes("Acompanhamento encerrado") && text.includes("Parou de frequentar"), text.slice(-500));
+
+    // Virada do ano da turma dela.
+    await page.goto(`${BASE}/cadastros/virada`, { waitUntil: "networkidle2" });
+    const classKey = await page.$$eval("#virada-turma option", (options) => options.find((option) => option.textContent.includes("Turma Virada"))?.value ?? "");
+    await page.goto(`${BASE}/cadastros/virada?turma=${encodeURIComponent(classKey)}`, { waitUntil: "networkidle2" });
+    const turn = await page.evaluate((key) => ({
+      checked: document.querySelector(`[data-virada="${key}"] input[type=radio]:checked`)?.value,
+      labels: [...document.querySelectorAll(`[data-virada="${key}"] label`)].map((label) => label.textContent.trim()),
+    }), id);
+    check("virada: avançar já vem marcado, com o ano novo à vista", turn.checked === "avanca" && turn.labels.includes("Avança para 3º ano") && turn.labels.includes("Continua em 2º ano"), JSON.stringify(turn));
+    await clickByText(page, "Virar o ano da turma");
+    await page.waitForFunction(() => location.search.includes("feito="), { timeout: 15000 });
+    await until(page, () => document.body.innerText.includes("1 estudante avançou."), { timeout: 10000 });
+    await page.goto(registry, { waitUntil: "networkidle2" });
+    check("virada: o estudante está no ano novo, e o histórico diz de onde veio", (await page.$eval("#cadastro-ano", (select) => select.value)) === "3º ano" && (await textOf(page)).includes("2º ano, Turma Virada → 3º ano, Turma Virada"));
+
+    // Transferência: a ficha vai inteira; a escola antiga deixa de ver.
+    await clickByText(page, "Transferir para outra escola da rede", "summary");
+    const target = await page.$$eval("#transferir-escola option", (options) => options.filter((option) => option.value).map((option) => ({ value: option.value, label: option.textContent }))[0]);
+    await page.select("#transferir-escola", target.value);
+    await clickExact(page, "Transferir");
+    await page.waitForFunction(() => location.search.includes("aviso=transferido"), { timeout: 15000 });
+    await until(page, () => document.body.innerText.includes("Transferência feita."), { timeout: 10000 });
+    check("transferência: confirma e sai da lista da escola antiga", !(await contentText(page)).includes(NEW_STUDENT));
+    await page.goto(registry, { waitUntil: "networkidle2" });
+    check("transferência: a escola antiga não abre mais a ficha", !new URL(page.url()).pathname.startsWith("/estudantes/"), page.url());
+    check("cadastro vivo: sem erros de cliente", errors.length === 0, errors.join("; "));
+    await ctx.close();
+
+    const network = await newSession();
+    await login(network.page, "secretaria");
+    await network.page.goto(`${BASE}/estudantes?q=${encodeURIComponent(NEW_STUDENT)}`, { waitUntil: "networkidle2" });
+    const found = await contentText(network.page);
+    check("transferência: na rede, o estudante aparece na escola nova", found.includes(NEW_STUDENT) && found.includes(target.label), found.slice(0, 300));
+    await network.page.goto(`${BASE}/cadastros/virada`, { waitUntil: "networkidle2" });
+    check("virada: a Secretaria não vira o ano (a ficha é da escola)", new URL(network.page.url()).pathname === "/cadastros", network.page.url());
+    await network.ctx.close();
+  });
+
   await section("vlibras", async () => {
     const { ctx, page, errors } = await newSession();
     const sent = [];

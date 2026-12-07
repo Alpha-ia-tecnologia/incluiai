@@ -85,8 +85,28 @@ model Student {
   healthReports      HealthReport[]
   card               StudentCard?
   formDrafts         FormDraft[]
+  enrollment         EnrollmentEvent[]
 
   @@index([schoolId])
+}
+
+// Vida escolar: mudança de escola, virada do ano, saída e retorno (src/lib/enrollments.ts).
+model EnrollmentEvent {
+  id           String   @id @default(cuid())
+  studentId    String
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  kind         String // transferencia | ano | saida | retorno
+  schoolId     String // a escola do estudante quando aconteceu
+  toSchoolId   String? // transferência: a escola nova
+  reason       String? // saída: src/lib/enrollment.ts (EXIT_REASONS)
+  detail       String? // em palavras: "2º ano, Turma B → 3º ano, Turma B"
+  date         DateTime @default(now()) // o dia em que valeu
+  authorName   String
+  authorRole   String
+  createdAt    DateTime @default(now())
+
+  @@index([studentId, date])
+  @@index([schoolId, date])
 }
 
 // Proposta de plano preparada pelos agentes (ou pelas regras). Fica separada

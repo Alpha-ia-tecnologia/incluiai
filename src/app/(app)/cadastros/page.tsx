@@ -9,12 +9,12 @@ import { createSchool, createClass, deleteClass } from "@/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { PendingButton } from "@/components/pending-button";
 import { SHIFTS } from "@/lib/scale";
-import { PageHeader, Card, SectionTitle, EmptyState, IconButton } from "@/components/ui";
+import { ButtonLink, PageHeader, Card, SectionTitle, EmptyState, IconButton } from "@/components/ui";
 import { ACTION_ICONS, AREA_ICONS } from "@/components/icons";
 import { plural } from "@/lib/format";
 import { ChoiceField } from "@/components/choice-field";
 import { CLASS_NAME_OPTIONS, GRADE_YEAR_OPTIONS, REGION_OPTIONS } from "@/lib/form-options";
-import { MapPin, Save, School as SchoolIcon, Users } from "lucide-react";
+import { CalendarCheck, MapPin, Save, School as SchoolIcon, Users } from "lucide-react";
 import { buttonCls, inputCls, labelCls, BUTTON_CLS } from "@/components/form-styles";
 import { redirectToLogin } from "@/lib/login-redirect";
 
@@ -36,7 +36,7 @@ export default async function RegistriesPage() {
   const ownSchool = Boolean(fixedSchoolId(user));
   const schools = await prisma.school.findMany({
     where: schoolScopeWhere(user),
-    include: { classes: { orderBy: { name: "asc" } }, _count: { select: { students: true } } },
+    include: { classes: { orderBy: { name: "asc" } }, _count: { select: { students: { where: { status: "ativo" } } } } },
     orderBy: { name: "asc" },
   });
   const regionOptions = [...new Set([...REGION_OPTIONS, ...schools.map((school) => school.region)])];
@@ -52,6 +52,7 @@ export default async function RegistriesPage() {
         lede={schools.length ? [plural(schools.length, "escola", "escolas"), plural(classCount, "turma", "turmas"), plural(studentCount, "estudante", "estudantes")].join(" · ") : undefined}
         actions={
           <>
+            {can(user.role, "editRecord") ? <ButtonLink href="/cadastros/virada" variant="quiet" icon={CalendarCheck}>Virada do ano</ButtonLink> : null}
             <a href="#nova-turma" className={buttonCls(ownSchool ? "primary" : "quiet")}><ACTION_ICONS.criar size={16} aria-hidden /> Nova turma</a>
             {ownSchool ? null : <a href="#nova-escola" className={buttonCls("primary")}><NewSchoolIcon size={16} aria-hidden /> Nova escola</a>}
           </>

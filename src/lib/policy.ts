@@ -41,6 +41,9 @@ export function studentScopeWhere(user: Viewer): { schoolId?: string; id?: { in:
 
 export const canWorkWithStudent = (user: Viewer, student: StudentRef): boolean => can(user.role, "editRecord") && canAccessStudent(user, student);
 
+/** Transferir, encerrar, reativar e virar o ano: a coordenação e a gestão, na própria escola. */
+export const canManageEnrollment = (user: Viewer, student: StudentRef): boolean => can(user.role, "management") && canWorkWithStudent(user, student);
+
 export const isFamilyOf = (user: Linked, studentId: string): boolean => can(user.role, "familyPortal") && user.studentIds.includes(studentId);
 
 export const isTherapistOf = (user: Linked, studentId: string): boolean => can(user.role, "intersectorReports") && user.studentIds.includes(studentId);

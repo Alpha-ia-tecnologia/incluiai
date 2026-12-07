@@ -17,6 +17,7 @@ const ACTIONS: Record<QueueKind, { label: string; icon: LucideIcon }> = {
   estudo: { label: "Continuar", icon: PART_ICONS.estudoDeCaso },
   evolucao: { label: "Ver evolução", icon: PART_ICONS.evolucao },
   sugestao: { label: "Avaliar", icon: PART_ICONS.atividade },
+  cadastro: { label: "Completar", icon: PART_ICONS.resumo },
   novo: { label: "Abrir ficha", icon: PART_ICONS.resumo },
   aula: { label: "Ver registros", icon: PART_ICONS.registro },
   semana: { label: "Ver registros", icon: PART_ICONS.registro },

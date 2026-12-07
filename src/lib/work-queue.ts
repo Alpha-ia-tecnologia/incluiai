@@ -5,6 +5,7 @@ import { studentScopeWhere } from "./policy";
 import { can } from "./roles";
 import { studentAlerts } from "./insights";
 import { REASSESS_WEEKS } from "./assessment";
+import { incompleteWhere } from "./enrollment";
 import { buildQueue, queueSince, type Queue } from "./work-queue-core";
 
 const RECENT_ENTRIES = 40;
@@ -16,7 +17,7 @@ export async function loadWorkQueue(user: SessionUser, now: Date = new Date()): 
   const since = queueSince(now);
   const scoped = { status: "ativo", ...studentScopeWhere(user) };
   const inScope = { student: scoped };
-  const [students, records, familyNotes, checkIns, guidance, suggestions, planDrafts] = await Promise.all([
+  const [students, records, familyNotes, checkIns, guidance, suggestions, planDrafts, incompleteRegistries] = await Promise.all([
     prisma.student.findMany({
       where: scoped,
       select: {
@@ -39,6 +40,7 @@ export async function loadWorkQueue(user: SessionUser, now: Date = new Date()): 
     prisma.intersectorReport.findMany({ where: { ...inScope, createdAt: { gte: since } }, select: { studentId: true, createdAt: true, authorName: true } }),
     prisma.activity.findMany({ where: { ...inScope, status: "sugerida" }, select: { studentId: true, createdAt: true } }),
     prisma.planDraft.findMany({ where: inScope, select: { studentId: true, createdAt: true } }),
+    can(user.role, "management") && can(user.role, "editRecord") ? prisma.student.count({ where: { AND: [scoped, incompleteWhere] } }) : 0,
   ]);
   const queue = buildQueue({
     students: students.map((student) => {
@@ -62,6 +64,7 @@ export async function loadWorkQueue(user: SessionUser, now: Date = new Date()): 
     guidance: guidance.map((item) => ({ studentId: item.studentId, date: item.createdAt, author: item.authorName })),
     suggestions: suggestions.map((item) => ({ studentId: item.studentId, date: item.createdAt })),
     planDrafts: planDrafts.map((item) => ({ studentId: item.studentId, date: item.createdAt })),
+    incompleteRegistries,
   }, { now, nominal: can(user.role, "seeNames") });
   return { queue, students: students.length };
 }

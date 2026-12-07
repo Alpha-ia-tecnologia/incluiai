@@ -36,6 +36,15 @@ export async function notifyTeam(studentId: string, kind: NoticeKind, href: stri
   await deliver(await schoolRecipients(student.schoolId, "teamNotices"), studentId, kind, href);
 }
 
+/** A coordenação, a gestão e o AEE da escola do estudante (quem faz a matrícula e quem acompanha). */
+export async function notifySchool(studentId: string, kind: NoticeKind, href: string) {
+  const prisma = await db();
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { schoolId: true } });
+  if (!student) return;
+  const [managers, team] = await Promise.all([schoolRecipients(student.schoolId, "management"), schoolRecipients(student.schoolId, "teamNotices")]);
+  await deliver([...new Map([...managers, ...team].map((person) => [person.id, person])).values()], studentId, kind, href);
+}
+
 export async function unreadNotices(userId: string): Promise<{ unread: number; latest: string | null }> {
   const prisma = await db();
   const where = { userId, readAt: null };

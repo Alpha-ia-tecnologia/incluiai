@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { actionHere, getStudentNextStep } from "./student-journey.ts";
-import { compareSituation, journeyStage, nextActions, studentSituation, trailMarks } from "./student-situation.ts";
+import { SITUATION_FILTERS, compareSituation, journeyStage, nextActions, studentSituation, trailMarks } from "./student-situation.ts";
 
 const NOW = new Date("2026-12-03T15:00:00Z");
 const facts = (extra = {}) => ({ id: "e1", caseStudy: null, hasProfile: false, hasPlan: false, hasObjective: false, hasPreparedActivity: false, hasDiary: false, ...extra });
@@ -77,4 +77,9 @@ test("marcas das abas: feito, próximo passo e o alerta da parte", () => {
   assert.equal(late.ppi.kind, "late");
   assert.equal(late.diario.kind, "late");
   assert.equal(late.perfil.kind, "done");
+});
+
+test("estudante encerrado: a situação diz que encerrou e o filtro da lista o encontra", () => {
+  assert.equal(of(ready, { status: "inativo" }).label, "Encerrado");
+  assert.equal(SITUATION_FILTERS.find((item) => item.value === "inativo")?.label, "Encerrados");
 });

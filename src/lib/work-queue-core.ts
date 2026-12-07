@@ -9,7 +9,7 @@ export const QUEUE_VISIBLE = 6;
 
 export type QueueKind =
   | "aula" | "conquista" | "semana" | "orientacao" | "sugestao" | "proposta" | "novo"
-  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil";
+  | "revisao" | "sem_registro" | "evolucao" | "estudo" | "aee" | "sondagem" | "perfil" | "cadastro";
 
 export type QueueItem = {
   key: string;
@@ -50,6 +50,8 @@ export type QueueFacts = {
   guidance: ReadonlyArray<Dated & { author: string }>;
   suggestions: ReadonlyArray<Dated>;
   planDrafts: ReadonlyArray<Dated>;
+  /** Cadastros com campos "A informar" (do Censo), para quem cuida da matrícula. */
+  incompleteRegistries?: number;
 };
 
 export const queueSince = (now: Date) => dayStart(addDays(brDay(now), -1));
@@ -154,6 +156,11 @@ function nominalQueue(facts: QueueFacts, now: Date): Queue {
     }
   }
 
+  const incomplete = facts.incompleteRegistries ?? 0;
+  if (incomplete) {
+    due.push({ key: "cadastros", kind: "cadastro", title: incomplete === 1 ? "Cadastro a completar" : "Cadastros a completar", subject: null, detail: "ano, turma, turno ou responsável", href: "/estudantes/completar", date: null, when: plural(incomplete, "estudante", "estudantes"), count: null, crossed: false });
+  }
+
   const time = (entry: QueueItem) => entry.date?.getTime() ?? 0;
   const name = (a: QueueItem, b: QueueItem) => (a.subject ?? "").localeCompare(b.subject ?? "", "pt-BR");
   recent.sort((a, b) => time(b) - time(a) || name(a, b));
@@ -192,6 +199,7 @@ export const QUEUE_FILTERS = [
   { key: "registro", label: "Registro", kinds: ["sem_registro", "aee"] },
   { key: "plano", label: "Plano", kinds: ["revisao", "proposta", "estudo", "evolucao", "sondagem", "perfil"] },
   { key: "atividade", label: "Atividade", kinds: ["sugestao"] },
+  { key: "cadastro", label: "Cadastro", kinds: ["cadastro"] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; kinds: ReadonlyArray<QueueKind> }>;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number]["key"];
 
@@ -211,6 +219,7 @@ export function queueBadge(item: QueueItem, fresh: boolean): QueueBadge | null {
   if (item.kind === "sondagem") return { kind: "late", label: `Venceu ${when}` };
   if (item.kind === "perfil") return { kind: "todo", label: `Revisto ${when}` };
   if (item.kind === "evolucao") return { kind: "warn", label: capitalized(when) };
+  if (item.kind === "cadastro") return { kind: "todo", label: when };
   if (item.kind === "estudo") return { kind: "doing", label: "Em andamento" };
   if (DECISIONS.includes(item.kind)) return fresh ? { kind: "info", label: "Nova" } : { kind: "todo", label: capitalized(when) };
   return { kind: "info", label: capitalized(when) };

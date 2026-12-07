@@ -83,7 +83,7 @@ export default async function CensusImportPage({ params }: { params: Promise<{ i
         {by("create").length ? (
           <section aria-labelledby="previa-cadastrar" className="grid min-w-0 gap-3">
             <h2 id="previa-cadastrar" className="text-base font-medium text-ink">Cadastrar ({by("create").length})</h2>
-            <p className="text-sm text-ink-soft">Etapa estimada pela idade. Ano, turno e responsável ficam &ldquo;A informar&rdquo;.</p>
+            <p className="text-sm text-ink-soft">Etapa estimada pela idade. Ano, turno e responsável ficam &ldquo;A informar&rdquo;; complete em Estudantes › Cadastros a completar.</p>
             <ul className="grid min-w-0 gap-3">
               {by("create").map((item) => (
                 <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-paper-raised p-4">

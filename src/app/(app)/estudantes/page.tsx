@@ -26,6 +26,8 @@ import { StepTrack } from "./step-track";
 import { LessonPicker } from "./lesson-picker";
 import { ArrowRight, ArrowUpDown, LayoutGrid, List, Sprout, Users, X } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import { CreatedNotice } from "@/components/created-notice";
+import { missingFields } from "@/lib/enrollment";
 import type { Metadata } from "next";
 import { param, readActivitiesBatch, type SearchParams } from "@/lib/search-params";
 import { redirectToLogin } from "@/lib/login-redirect";
@@ -61,6 +63,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const requestedAction = param(params.acao);
   const action = ["registrar", "preparar", "acompanhar"].includes(requestedAction) ? requestedAction : "";
   const lote = readActivitiesBatch(params);
+  const transferred = param(params.aviso) === "transferido";
   const user = await getCurrentUser();
   if (!user) return redirectToLogin();
   if (!can(user.role, "pedagogical")) redirect("/");
@@ -69,18 +72,23 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     include: { school: true, ...JOURNEY_SELECT },
     orderBy: { name: "asc" },
   });
+  // Quem já saiu (transferido ou encerrado) só aparece na busca pelo nome ou no filtro Encerrados.
+  const active = allStudents.filter((student) => student.status === "ativo");
+  const closed = allStudents.length - active.length;
+  const showClosed = requestedAction !== "registrar" && (Boolean(query) || situationFilter === "inativo");
   const classes = Array.from(
-    new Map(allStudents.map((student) => [`${student.schoolId}|${student.className}`, { key: `${student.schoolId}|${student.className}`, className: student.className, school: student.school.name }])).values()
+    new Map(active.map((student) => [`${student.schoolId}|${student.className}`, { key: `${student.schoolId}|${student.className}`, className: student.className, school: student.school.name }])).values()
   ).sort((a, b) => a.className.localeCompare(b.className, "pt-BR"));
-  const schools = new Set(allStudents.map((student) => student.school.name));
+  const schools = new Set(active.map((student) => student.school.name));
   // Registrar a aula da turma de uma vez: turmas com 2 estudantes ativos ou mais.
   const activeByClass = new Map<string, number>();
-  for (const student of allStudents) if (student.status === "ativo") activeByClass.set(classKeyOf(student), (activeByClass.get(classKeyOf(student)) ?? 0) + 1);
+  for (const student of active) activeByClass.set(classKeyOf(student), (activeByClass.get(classKeyOf(student)) ?? 0) + 1);
   const sheetClasses = can(user.role, "editRecord") ? classes.filter((item) => (activeByClass.get(item.key) ?? 0) >= 2) : [];
   const nominal = can(user.role, "seeNames");
+  const incomplete = can(user.role, "management") && can(user.role, "editRecord") ? active.filter((student) => missingFields(student).length).length : 0;
   const searching = query.length >= 3;
   const registering = action === "registrar";
-  const students = allStudents.filter((student) =>
+  const students = (showClosed ? allStudents : active).filter((student) =>
     (!query || normalized(student.name).includes(normalized(query))) &&
     (!selectedClass || `${student.schoolId}|${student.className}` === selectedClass)
   );
@@ -114,7 +122,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     return { student, facts, next, first, stage: journeyStage(facts, next), situation, steps: steps?.data.lessons.length ? steps : null, lastRecord };
   });
   const stageCounts = new Map(STAGE_FILTERS.map((item) => [item.value, rows.filter((row) => row.stage.key === item.value).length]));
-  const situationCounts = new Map(SITUATION_FILTERS.map((item) => [item.value, rows.filter((row) => row.situation.group === item.value).length]));
+  const situationCounts = new Map(SITUATION_FILTERS.map((item) => [item.value as string, item.value === "inativo" ? closed : rows.filter((row) => row.situation.group === item.value).length]));
+  const situationOptions = SITUATION_FILTERS.filter((item) => item.value !== "inativo" || closed > 0);
   const listed = rows
     .filter((row) => (!stageFilter || row.stage.key === stageFilter) && (!situationFilter || row.situation.group === situationFilter))
     .sort((a, b) => (order === "nome" ? 0 : compareSituation(a.situation, b.situation)) || a.student.name.localeCompare(b.student.name, "pt-BR"));
@@ -140,23 +149,23 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const title = registering ? "Para quem você quer registrar a aula?" : action === "preparar" ? "Para quem vamos preparar uma atividade?" : action === "acompanhar" ? "Quem você quer acompanhar?" : "Estudantes";
   const scope = schools.size === 1 ? [...schools][0] : schools.size > 1 ? `${schools.size} escolas` : "";
   // O total de estudantes aparece uma vez: no cabeçalho da lista, quando ela é a de quem acompanha.
-  const totalInHeader = !registering && !action && nominal && allStudents.length > 0;
+  const totalInHeader = !registering && !action && nominal && active.length > 0;
   const lede = registering ? undefined
     : action ? "Procure pelo nome ou escolha uma turma. Depois, escolha o estudante para continuar."
-    : totalInHeader ? [plural(allStudents.length, "estudante", "estudantes"), scope].filter(Boolean).join(" · ")
+    : totalInHeader ? [plural(active.length, "estudante", "estudantes"), scope].filter(Boolean).join(" · ")
     : "Encontre um estudante pelo nome para abrir a ficha.";
   const canEdit = can(user.role, "editRecord");
   const canDossier = can(user.role, "dossier");
   // Abaixo dos filtros, só a contagem que o filtro mudou e a ordem.
   const listCount = listed.length !== candidates.length ? `${listed.length} de ${candidates.length} estudantes`
-    : totalInHeader && listed.length === allStudents.length ? ""
+    : totalInHeader && listed.length === active.length && !showClosed ? ""
     : plural(listed.length, "estudante", "estudantes");
   const listOrder = listed.length > 1 && nominal ? (order === "situacao" ? "mais urgentes primeiro" : "em ordem alfabética") : "";
   const listStatus = [listCount, listOrder].filter(Boolean).join(" · ").replace(/^./, (letter) => letter.toUpperCase());
 
-  const rowAction = (studentId: string, next: StudentNextStep, first: StudentNextStep): RowAction => {
+  const rowAction = ({ id: studentId, status }: { id: string; status: string }, next: StudentNextStep, first: StudentNextStep): RowAction => {
     const base = `/estudantes/${studentId}`;
-    if (!nominal || !canEdit || action === "acompanhar") return { href: base, label: "Ver acompanhamento", icon: PART_ICONS.resumo };
+    if (status !== "ativo" || !nominal || !canEdit || action === "acompanhar") return { href: base, label: "Ver acompanhamento", icon: PART_ICONS.resumo };
     if (action === "preparar" && next.step >= STEP.atividade) return { href: `${base}/atividades`, label: "Preparar atividade", icon: PART_ICONS.atividade };
     return { href: first.href, label: first.short, icon: STEP_ICONS[first.step] ?? PART_ICONS.resumo };
   };
@@ -221,6 +230,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
       {lote !== null ? <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl bg-green-soft p-5 text-sm leading-relaxed"><Sprout size={20} className="sprout-mark shrink-0 text-green" aria-hidden /><p>{lote} estudante(s) receberam sugestões de atividade. Abra as atividades de cada estudante para avaliar o que será aplicado.</p></div> : null}
 
+      {transferred ? <CreatedNotice className="mb-6">Transferência feita. A escola nova já vê a ficha, com todo o histórico.</CreatedNotice> : null}
+      {incomplete && !action ? (
+        <p className="mb-4 text-sm text-ink">
+          <Link href="/estudantes/completar" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-action-ink underline underline-offset-4">{plural(incomplete, "cadastro a completar", "cadastros a completar")} <ArrowRight size={15} aria-hidden /></Link>
+        </p>
+      ) : null}
+
       {allStudents.length ? (
         <>
           <AutoFilterForm label="Filtrar estudantes" className="mb-3 flex min-w-0 flex-wrap items-end gap-2">
@@ -252,7 +268,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                     <label htmlFor="student-situation" className="sr-only">Situação</label>
                     <select id="student-situation" name="situacao" defaultValue={situationFilter} className={`${inputBoxCls} w-full`}>
                       <option value="">Todas as situações</option>
-                      {SITUATION_FILTERS.map((item) => <option key={item.value} value={item.value}>{item.label} ({situationCounts.get(item.value) ?? 0})</option>)}
+                      {situationOptions.map((item) => <option key={item.value} value={item.value}>{item.label} ({situationCounts.get(item.value) ?? 0})</option>)}
                     </select>
                   </div>
                 </>
@@ -328,7 +344,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                   </thead>
                   <tbody>
                     {listed.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
-                      const main = rowAction(student.id, next, first);
+                      const main = rowAction(student, next, first);
                       return (
                         <tr key={student.id}>
                           <td>
@@ -357,7 +373,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               ) : null}
               <ul className={`grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${showTable ? "xl:hidden" : ""}`}>
                 {listed.map(({ student, next, first, stage, situation, steps, lastRecord }) => {
-                  const main = rowAction(student.id, next, first);
+                  const main = rowAction(student, next, first);
                   return (
                     <li key={student.id}>
                       <article className="flex h-full min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper-raised p-4">

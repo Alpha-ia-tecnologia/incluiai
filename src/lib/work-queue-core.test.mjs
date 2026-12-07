@@ -203,3 +203,13 @@ test("sem nomes (Secretaria): faltas e falta de atendimento no AEE contadas, lig
   assert.equal(row.href, "/painel#atencao");
   assert.equal(row.crossed, true);
 });
+
+test("cadastros a completar: uma linha para todos, no filtro Cadastro; sem nenhum, nada", () => {
+  const { pending, filters } = homeQueue(queue({ incompleteRegistries: 3 }));
+  assert.deepEqual(pending.map((row) => [row.kind, row.title, row.href, row.badge.kind, row.badge.label]), [["cadastro", "Cadastros a completar", "/estudantes/completar", "todo", "3 estudantes"]]);
+  assert.deepEqual(filters, ["cadastro"]);
+  const [one] = homeQueue(queue({ incompleteRegistries: 1 })).pending;
+  assert.deepEqual([one.title, one.badge.label], ["Cadastro a completar", "1 estudante"]);
+  assert.equal(homeQueue(queue({ incompleteRegistries: 0 })).pending.length, 0);
+  assert.equal(homeQueue(queue({})).pending.length, 0);
+});

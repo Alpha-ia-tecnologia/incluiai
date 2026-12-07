@@ -198,6 +198,7 @@ await account("professor_sala", "professor", async (page) => {
 });
 
 await account("coordenacao", "coordenacao", async (page) => {
+  const student = await firstLink(page, "/estudantes", "main a[data-student-link]");
   const accountLink = await firstMatching(page, "/usuarios", /^\/usuarios\/(?!nova$)[^/?#]+$/);
   const censusSchool = await firstLink(page, "/censo", 'main a[href^="/censo/escolas/"]');
   let censusPreview = null;
@@ -210,7 +211,7 @@ await account("coordenacao", "coordenacao", async (page) => {
     await page.evaluate(() => [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Ler o arquivo"))?.click());
     if (await until(page, () => location.pathname.startsWith("/censo/importacoes/"), { timeout: 30000 })) censusPreview = new URL(page.url()).pathname;
   }
-  return [["censo", "/censo"], censusSchool && ["censo_escola", censusSchool], censusPreview && ["censo_previa", censusPreview], ["painel", "/painel"], ...["objetivos", "aulas", "atividades", "perfil", "familia"].map((view) => [`painel_${view}`, `/painel?vista=${view}`]), ["dossie", "/dossie"], ["dossie_pendentes", "/dossie?filtro=pendentes"], ["cadastros", "/cadastros"], ["jornada", "/jornada"], ["estudantes", "/estudantes"], ["estudantes_importar", "/estudantes/importar"], ["usuarios", "/usuarios"], ["usuarios_nova", "/usuarios/nova"], accountLink && ["usuario", accountLink]];
+  return [["censo", "/censo"], censusSchool && ["censo_escola", censusSchool], censusPreview && ["censo_previa", censusPreview], ["painel", "/painel"], ...["objetivos", "aulas", "atividades", "perfil", "familia"].map((view) => [`painel_${view}`, `/painel?vista=${view}`]), ["dossie", "/dossie"], ["dossie_pendentes", "/dossie?filtro=pendentes"], ["cadastros", "/cadastros"], ["virada", "/cadastros/virada"], ["completar", "/estudantes/completar"], student && ["cadastro", `${student}/cadastro`], ["jornada", "/jornada"], ["estudantes", "/estudantes"], ["estudantes_importar", "/estudantes/importar"], ["usuarios", "/usuarios"], ["usuarios_nova", "/usuarios/nova"], accountLink && ["usuario", accountLink]];
 });
 
 await account("secretaria", "secretaria", async (page) => {
